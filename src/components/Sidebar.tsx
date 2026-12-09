@@ -6,7 +6,8 @@ import {
   LogOut,
   ShieldCheck,
   Activity,
-  History
+  History,
+  FileStack
 } from "lucide-react";
 
 interface SidebarProps {
@@ -45,12 +46,14 @@ export default function Sidebar({
   const teacherMenuItems = [
     { id: "dashboard", label: "Console Overview", icon: LayoutDashboard },
     { id: "generator", label: "AI Generator", icon: Brain },
+    { id: "paper_builder", label: "Paper Builder", icon: FileStack },
     { id: "assessments", label: "My Assessments", icon: ClipboardCheck },
     { id: "live_sessions", label: "Conducted Sessions", icon: Activity }
   ];
 
   const recruiterMenuItems = [
     { id: "generator", label: "AI Generator", icon: Brain },
+    { id: "paper_builder", label: "Paper Builder", icon: FileStack },
     { id: "dashboard", label: "Console Overview", icon: LayoutDashboard },
     { id: "candidates", label: "Candidate Registry", icon: Users },
     { id: "sessions", label: "Sessions Conducted", icon: History },
@@ -59,6 +62,7 @@ export default function Sidebar({
 
   const directorMenuItems = [
     { id: "generator", label: "AI Generator", icon: Brain },
+    { id: "paper_builder", label: "Paper Builder", icon: FileStack },
     { id: "dashboard", label: "Console Overview", icon: LayoutDashboard },
     { id: "teachers", label: "Teacher Registry", icon: Users },
     { id: "sessions", label: "Sessions Conducted", icon: History },

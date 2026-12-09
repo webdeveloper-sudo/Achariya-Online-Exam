@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { candidatePaper, isStaffRequest } from "@/lib/paper/live";
 
 export async function GET(
   request: Request,
@@ -21,6 +22,8 @@ export async function GET(
             title: true,
             duration: true,
             questions: true,
+            paper: true,
+            format: true,
             teaching: true,
             department: true,
             position: true,
@@ -64,6 +67,7 @@ export async function GET(
       assessment: {
         ...session.assessment,
         questions: safeQuestions,
+        paper: candidatePaper(session.assessment, session.status === "COMPLETED" || isStaffRequest(request)),
       },
       participants: session.participants,
     });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { legacyTotal } from "@/lib/paper/totals";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
 
@@ -57,7 +58,7 @@ export async function GET(request: Request) {
           const qs = typeof session.assessment.questions === "string"
             ? JSON.parse(session.assessment.questions)
             : session.assessment.questions;
-          totalQuestions = Array.isArray(qs) ? qs.length : 0;
+          totalQuestions = legacyTotal(qs);
         } catch {
           totalQuestions = 0;
         }
@@ -71,6 +72,7 @@ export async function GET(request: Request) {
         endedAt: session.endedAt,
         createdAt: session.createdAt,
         assessmentId: session.assessmentId,
+        audience: session.audience === "students" ? "students" : "teachers",
         assessment: {
           title: session.assessment?.title || "Untitled Assessment",
           position: session.assessment?.position || "N/A",

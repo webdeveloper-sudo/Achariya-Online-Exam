@@ -7,6 +7,7 @@ import {
   Calendar, Search, RefreshCw, Trophy, Users, Activity, ArrowRight
 } from "lucide-react";
 import Loader from "@/components/Loader";
+import { AudienceBadge, AudienceTabs, audienceOf, useAudienceTab } from "@/components/director/Audience";
 
 export default function DirectorSessionsPage() {
   const router = useRouter();
@@ -14,6 +15,7 @@ export default function DirectorSessionsPage() {
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [tab, setTab] = useAudienceTab();
 
   useEffect(() => {
     const t = localStorage.getItem("directorToken");
@@ -47,17 +49,23 @@ export default function DirectorSessionsPage() {
     }
   };
 
-  const filtered = sessions.filter((s) =>
+  // Sessions of the selected Teachers / Students tab; the stats below cover this tab only.
+  const counts = {
+    teachers: sessions.filter((s) => audienceOf(s.audience) === "teachers").length,
+    students: sessions.filter((s) => audienceOf(s.audience) === "students").length,
+  };
+  const tabSessions = sessions.filter((s) => audienceOf(s.audience) === tab);
+  const filtered = tabSessions.filter((s) =>
     s.assessment.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     (s.assessment.position || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
     s.token.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const totalSessions = sessions.length;
-  const totalTeachers = sessions.reduce((acc, curr) => acc + curr.stats.participantCount, 0);
+  const totalSessions = tabSessions.length;
+  const totalTeachers = tabSessions.reduce((acc, curr) => acc + curr.stats.participantCount, 0);
   const avgTurnout = totalSessions > 0 ? (totalTeachers / totalSessions).toFixed(1) : "0";
 
-  const completedSessions = sessions.filter((s) => s.status === "COMPLETED");
+  const completedSessions = tabSessions.filter((s) => s.status === "COMPLETED");
   const overallAvgScore = completedSessions.length > 0
     ? (completedSessions.reduce((acc, curr) => acc + curr.stats.avgScore, 0) / completedSessions.length).toFixed(1)
     : "0";
@@ -69,7 +77,7 @@ export default function DirectorSessionsPage() {
         <div>
           <h2 className="text-3xl font-black text-gray-900">Sessions Conducted</h2>
           <p className="text-sm text-gray-500 mt-1">
-            Browse and audit all real-time teacher examination rooms initiated under your account.
+            Browse and audit the live {tab === "students" ? "student" : "teacher"} examination rooms started under your account.
           </p>
         </div>
         <div className="flex items-center gap-3 w-full md:w-auto">
@@ -91,6 +99,8 @@ export default function DirectorSessionsPage() {
         </div>
       </div>
 
+      <AudienceTabs value={tab} onChange={setTab} counts={counts} />
+
       {/* Aggregate Metric widgets */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
         <div className="bg-white/80 border border-gray-200 rounded-none p-6 shadow-sm backdrop-blur-sm">
@@ -108,7 +118,7 @@ export default function DirectorSessionsPage() {
             <Users size={18} className="text-blue-600" />
           </div>
           <p className="text-4xl font-black text-gray-900">{loading ? "—" : avgTurnout}</p>
-          <p className="text-[10px] text-gray-400 mt-1">Teachers per session</p>
+          <p className="text-[10px] text-gray-400 mt-1">{tab === "students" ? "Students" : "Teachers"} per session</p>
         </div>
 
         <div className="bg-white/80 border border-gray-200 rounded-none p-6 shadow-sm backdrop-blur-sm">
@@ -117,7 +127,7 @@ export default function DirectorSessionsPage() {
             <Trophy size={18} className="text-emerald-600" />
           </div>
           <p className="text-4xl font-black text-emerald-600">{loading ? "—" : `${overallAvgScore} Qs`}</p>
-          <p className="text-[10px] text-gray-400 mt-1">Across all completed teacher evaluation sessions</p>
+          <p className="text-[10px] text-gray-400 mt-1">Across all completed {tab === "students" ? "student" : "teacher"} sessions</p>
         </div>
       </div>
 
@@ -131,7 +141,7 @@ export default function DirectorSessionsPage() {
             {searchQuery ? "No conducted rooms match your search" : "No live session history found"}
           </p>
           <p className="text-xs text-gray-400 max-w-sm text-center leading-relaxed">
-            Invite teachers in real-time by going to the <Link href="/director/assessments" className="text-blue-600 font-bold hover:underline">Assessments Repository</Link> and clicking &quot;Host Live&quot; on any paper!
+            Invite {tab} in real time by going to the <Link href="/director/assessments" className="text-blue-600 font-bold hover:underline">Assessments Repository</Link> and clicking &quot;Host Live&quot; on any paper!
           </p>
         </div>
       ) : (
@@ -171,6 +181,7 @@ export default function DirectorSessionsPage() {
                       )}
                       {session.status}
                     </span>
+                    <AudienceBadge audience={session.audience} />
                     <span className="text-[10px] text-gray-400 font-bold flex items-center gap-1">
                       <Calendar size={11} />
                       {formattedTime}
@@ -192,7 +203,7 @@ export default function DirectorSessionsPage() {
                 {/* Score Stats */}
                 <div className="grid grid-cols-3 gap-2 py-3 border-t border-b border-gray-100 my-4 bg-gray-50/50 px-2 text-center">
                   <div className="space-y-0.5">
-                    <span className="text-[9px] font-bold text-gray-400 block uppercase">Teachers</span>
+                    <span className="text-[9px] font-bold text-gray-400 block uppercase">{tab === "students" ? "Students" : "Teachers"}</span>
                     <span className="text-sm font-black text-gray-800 flex items-center justify-center gap-1">
                       <Users size={12} className="text-gray-400" />
                       {session.stats.participantCount}

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import mammoth from "mammoth";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { parseQuestionPaperPdf } from "@/lib/pdf-question-parser";
 
 // @ts-ignore — pdf-parse v1.1.1 has no TS types
 const pdfParse = require("pdf-parse");
@@ -26,84 +25,30 @@ function extractPageRange(text: string): { start: number; end: number } | null {
 
 export async function POST(request: Request) {
   try {
-    const formData = await request.formData();
-    const files = formData.getAll("file") as File[];
-    const validFiles = files.filter(
-      (f) => f && typeof f.name === "string" && f.size > 0,
-    );
-
-    const pdfClassification = (
-      formData.get("pdfClassification")?.toString() ||
-      formData.get("pdfType")?.toString() ||
-      ""
-    ).trim();
-    const contextText = (formData.get("contextText")?.toString() || "").trim();
-
-    // ── Direct Question Paper Parsing Pipeline (Zero AI) ──────────────────
-    if (
-      pdfClassification === "question_paper_with_answers" ||
-      pdfClassification === "question_paper_without_answers"
-    ) {
-      if (validFiles.length === 0) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: "Please upload a Question Paper PDF document.",
-          },
-          { status: 400 },
-        );
-      }
-      const primaryFile = validFiles[0];
-      const fileExt = primaryFile.name.split(".").pop()?.toLowerCase();
-      if (fileExt !== "pdf") {
-        return NextResponse.json(
-          {
-            success: false,
-            message: "Direct Question Paper parsing requires a PDF document.",
-          },
-          { status: 400 },
-        );
-      }
-
-      const arrayBuffer = await primaryFile.arrayBuffer();
-      const pdfBuffer = Buffer.from(arrayBuffer);
-
-      const parseResult = await parseQuestionPaperPdf(pdfBuffer, {
-        mode: pdfClassification,
-        contextText,
-      });
-
-      return NextResponse.json(parseResult, {
-        status: parseResult.success ? 200 : 400,
-      });
-    }
-
     if (!process.env.GOOGLE_AI_API_KEY) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Google AI API Key is not configured on the server.",
-        },
-        { status: 500 },
+        { success: false, message: "Google AI API Key is not configured on the server." },
+        { status: 500 }
       );
     }
 
+    const formData = await request.formData();
+    const files = formData.getAll("file") as File[];
+    const validFiles = files.filter(f => f && typeof f.name === "string" && f.size > 0);
+
     const numQuestionsVal = formData.get("numQuestions");
     const questionTypesVal = formData.get("questionTypes");
-
+    
     // Optional contextual parameters
+    const contextText = (formData.get("contextText")?.toString() || "").trim();
     const difficulty = (formData.get("difficulty")?.toString() || "").trim();
     const topic = (formData.get("topic")?.toString() || "").trim();
-
+    
     // Recruiter-specific parameters
     const position = (formData.get("position")?.toString() || "").trim();
     const department = (formData.get("department")?.toString() || "").trim();
-    const teachingType = (
-      formData.get("teachingType")?.toString() || ""
-    ).trim(); // teaching or non teaching
-    let generationMode = (
-      formData.get("generationMode")?.toString() || ""
-    ).trim();
+    const teachingType = (formData.get("teachingType")?.toString() || "").trim(); // teaching or non teaching
+    let generationMode = (formData.get("generationMode")?.toString() || "").trim();
 
     if (!generationMode) {
       if (validFiles.length > 0 && contextText) {
@@ -117,26 +62,14 @@ export async function POST(request: Request) {
       }
     }
 
-    if (
-      (generationMode === "pdf_only" || generationMode === "pdf_context") &&
-      validFiles.length === 0
-    ) {
+    if ((generationMode === "pdf_only" || generationMode === "pdf_context") && validFiles.length === 0) {
       return NextResponse.json(
-        {
-          success: false,
-          message:
-            "No documents uploaded. Please upload at least one document.",
-        },
-        { status: 400 },
+        { success: false, message: "No documents uploaded. Please upload at least one document." },
+        { status: 400 }
       );
     }
 
-    const numQuestions = numQuestionsVal
-      ? Math.min(
-          Math.max(parseInt(numQuestionsVal.toString(), 10) || 10, 1),
-          100,
-        )
-      : 10;
+    const numQuestions = numQuestionsVal ? parseInt(numQuestionsVal.toString(), 10) : 10;
     const questionTypes = questionTypesVal
       ? questionTypesVal.toString()
       : "multiple_choice,true_false,short_answer";
@@ -145,19 +78,19 @@ export async function POST(request: Request) {
       let pageCount = 0;
       const pagerender = async (pageData: any) => {
         pageCount++;
-        return pageData.getTextContent().then((textContent: any) => {
-          let lastY,
-            text = "";
-          for (let item of textContent.items) {
-            if (lastY == item.transform[5] || !lastY) {
-              text += item.str;
-            } else {
-              text += "\n" + item.str;
+        return pageData.getTextContent()
+          .then((textContent: any) => {
+            let lastY, text = "";
+            for (let item of textContent.items) {
+              if (lastY == item.transform[5] || !lastY) {
+                text += item.str;
+              } else {
+                text += "\n" + item.str;
+              }
+              lastY = item.transform[5];
             }
-            lastY = item.transform[5];
-          }
-          return `\n--- PAGE ${pageCount} ---\n${text}`;
-        });
+            return `\n--- PAGE ${pageCount} ---\n${text}`;
+          });
       };
 
       const parsed = await pdfParse(dataBuffer, { pagerender });
@@ -184,28 +117,24 @@ export async function POST(request: Request) {
             pageCount = parsedPdf.pageCount;
           } catch (pdfErr) {
             return NextResponse.json(
-              {
-                success: false,
-                message: `Failed to parse PDF document "${file.name}".`,
+              { 
+                success: false, 
+                message: `Failed to parse PDF document "${file.name}".` 
               },
-              { status: 400 },
+              { status: 400 }
             );
           }
 
           const pageRange = extractPageRange(contextText);
 
           if (pageRange) {
-            if (
-              pageRange.start < 1 ||
-              pageRange.end > pageCount ||
-              pageRange.start > pageRange.end
-            ) {
+            if (pageRange.start < 1 || pageRange.end > pageCount || pageRange.start > pageRange.end) {
               return NextResponse.json(
-                {
-                  success: false,
-                  message: `Requested page range (${pageRange.start} to ${pageRange.end}) is invalid for file "${file.name}".`,
+                { 
+                  success: false, 
+                  message: `Requested page range (${pageRange.start} to ${pageRange.end}) is invalid for file "${file.name}".` 
                 },
-                { status: 400 },
+                { status: 400 }
               );
             }
             const pageSplit = text.split(/--- PAGE \d+ ---/);
@@ -233,22 +162,18 @@ export async function POST(request: Request) {
 
       if (!extractedText) {
         return NextResponse.json(
-          {
-            success: false,
-            message: "Could not extract text from the document.",
-          },
-          { status: 400 },
+          { success: false, message: "Could not extract text from the document." },
+          { status: 400 }
         );
       }
 
       if (extractedText.length > 15000 && contextText) {
         const pageRegex = /pages?\s+\d+(\s*(?:to|-)\s*\d+)?/gi;
         const cleanContextText = contextText.replace(pageRegex, "");
-        const keywords = cleanContextText
-          .toLowerCase()
+        const keywords = cleanContextText.toLowerCase()
           .replace(/[^\w\s]/g, "")
           .split(/\s+/)
-          .filter((w) => w.length > 3);
+          .filter(w => w.length > 3);
 
         if (keywords.length > 0) {
           const rawChunks = extractedText.split(/\n\n+/);
@@ -264,10 +189,10 @@ export async function POST(request: Request) {
           }
           if (currentChunk) chunks.push(currentChunk);
 
-          const scoredChunks = chunks.map((chunk) => {
+          const scoredChunks = chunks.map(chunk => {
             const lower = chunk.toLowerCase();
             let score = 0;
-            keywords.forEach((keyword) => {
+            keywords.forEach(keyword => {
               if (lower.includes(keyword)) {
                 score += 10;
               }
@@ -275,7 +200,7 @@ export async function POST(request: Request) {
             return { chunk, score };
           });
 
-          const hasMatches = scoredChunks.some((sc) => sc.score > 0);
+          const hasMatches = scoredChunks.some(sc => sc.score > 0);
           if (hasMatches) {
             scoredChunks.sort((a, b) => b.score - a.score);
             let limit = 45000;
@@ -348,24 +273,17 @@ ${contextText}
     let lastError: any = null;
 
     const modelsToTry = [
+      "gemini-1.5-flash",
       "gemini-2.5-flash",
-      "gemini-2.0-flash",
       "gemini-2.5-flash-lite",
-      "gemini-2.0-flash-lite",
       "gemini-1.5-pro",
+      "gemini-flash-latest"
     ];
 
     for (const modelName of modelsToTry) {
       try {
         console.log(`[HR AI Gen] Trying model: ${modelName}`);
-        const model = genAI.getGenerativeModel({
-          model: modelName,
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.3,
-            maxOutputTokens: 65536,
-          },
-        });
+        const model = genAI.getGenerativeModel({ model: modelName });
         const result = await model.generateContent(prompt);
         const response = await result.response;
         const text = response.text();
@@ -383,76 +301,29 @@ ${contextText}
       throw lastError || new Error("All fallback Gemini models failed.");
     }
 
-    // ── Resilient JSON Parsing & Auto-Repair ─────────────────────────────
-    let clean = textResponse
-      .replace(/```json/gi, "")
-      .replace(/```/gi, "")
-      .trim();
-    let questions: any[] = [];
+    textResponse = textResponse.replace(/```json/g, "").replace(/```/g, "").trim();
 
-    // 1. Direct JSON parse
+    let parsedResponse: any;
     try {
-      const parsed = JSON.parse(clean);
-      if (Array.isArray(parsed)) {
-        questions = parsed;
-      } else if (parsed && Array.isArray(parsed.questions)) {
-        questions = parsed.questions;
-      }
-    } catch {
-      // 2. Auto-repair truncated JSON output
-      try {
-        const lastBrace = clean.lastIndexOf("}");
-        if (lastBrace !== -1) {
-          let candidate = clean.slice(0, lastBrace + 1);
-          if (!candidate.includes('"questions"')) {
-            candidate = `{"questions": [${candidate}]}`;
-          } else if (!candidate.trim().endsWith("]}")) {
-            candidate = candidate + "\n]}";
-          }
-          const parsed = JSON.parse(candidate);
-          if (
-            parsed &&
-            Array.isArray(parsed.questions) &&
-            parsed.questions.length > 0
-          ) {
-            questions = parsed.questions;
-          }
-        }
-      } catch {
-        // 3. Fallback: Regex extraction of individual valid question objects
-        const objectRegex =
-          /\{[\s\r\n]*"id"[\s\S]*?"(?:explanation|correctAnswer)"\s*:\s*"(?:[^"\\]|\\.)*"\s*\}/g;
-        let match;
-        while ((match = objectRegex.exec(clean)) !== null) {
-          try {
-            const q = JSON.parse(match[0]);
-            if (q && q.question) questions.push(q);
-          } catch {}
-        }
-      }
-    }
-
-    if (!questions || questions.length === 0) {
-      console.error("Error parsing LLM response as JSON:", textResponse);
+      parsedResponse = JSON.parse(textResponse);
+    } catch (parseErr) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Failed to parse AI response into strict JSON format.",
-        },
-        { status: 500 },
+        { success: false, message: "Failed to parse AI response into strict JSON format." },
+        { status: 500 }
       );
     }
 
     return NextResponse.json({
       success: true,
       message: "Questions generated successfully",
-      questions,
+      questions: parsedResponse.questions || [],
     });
+
   } catch (error: any) {
     console.error("Error generating recruitment questions:", error);
     return NextResponse.json(
       { success: false, message: "Internal server error: " + error.message },
-      { status: 500 },
+      { status: 500 }
     );
   }
 }

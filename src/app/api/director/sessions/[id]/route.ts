@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { legacyTotal } from "@/lib/paper/totals";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
 
@@ -102,7 +103,7 @@ export async function GET(
         const qs = typeof session.assessment.questions === "string"
           ? JSON.parse(session.assessment.questions)
           : session.assessment.questions;
-        totalQuestions = Array.isArray(qs) ? qs.length : 0;
+        totalQuestions = legacyTotal(qs);
       } catch {
         totalQuestions = 0;
       }
@@ -226,7 +227,7 @@ export async function POST(
       }
     }
 
-    const totalQuestions = Array.isArray(assessmentQuestions) ? assessmentQuestions.length : 0;
+    const totalQuestions = legacyTotal(assessmentQuestions);
     const scorePercentage = totalQuestions > 0 && participant.score !== null ? ((participant.score / totalQuestions) * 100).toFixed(0) : "0";
 
     // Build Email body

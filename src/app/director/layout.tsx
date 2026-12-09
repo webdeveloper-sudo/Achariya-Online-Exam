@@ -29,7 +29,9 @@ export default function DirectorLayout({ children }: { children: React.ReactNode
 
   // Derive active tab for director sidebar
   let activeTab = "dashboard";
-  if (pathname.includes("/director/generate")) {
+  if (pathname.includes("/director/paper-builder")) {
+    activeTab = "paper_builder";
+  } else if (pathname.includes("/director/generate")) {
     activeTab = "generator";
   } else if (pathname.includes("/director/teachers")) {
     activeTab = "teachers";
@@ -42,6 +44,8 @@ export default function DirectorLayout({ children }: { children: React.ReactNode
   const handleTabChange = (tab: string) => {
     if (tab === "dashboard") {
       router.push("/director/dashboard");
+    } else if (tab === "paper_builder") {
+      router.push("/director/paper-builder");
     } else if (tab === "generator") {
       router.push("/director/generate");
     } else if (tab === "teachers") {

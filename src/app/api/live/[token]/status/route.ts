@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { candidatePaper, isStaffRequest } from "@/lib/paper/live";
 
 /**
  * GET /api/live/[token]/status
@@ -24,6 +25,8 @@ export async function GET(
             subject: true,
             lesson: true,
             questions: true,
+            paper: true,
+            format: true,
             createdByTeacherName: true,
           },
         },
@@ -57,7 +60,10 @@ export async function GET(
       assessmentId: session.assessmentId,
       startedAt: session.startedAt,
       endedAt: session.endedAt,
-      assessment: session.assessment,
+      assessment: {
+        ...session.assessment,
+        paper: candidatePaper(session.assessment, session.status === "COMPLETED" || isStaffRequest(_request)),
+      },
       participants: session.participants,
     });
   } catch (error: unknown) {

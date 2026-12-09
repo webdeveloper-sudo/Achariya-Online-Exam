@@ -208,14 +208,6 @@ body {
   padding-left: 3rem !important;
 }
 
-.input-field.pr-11 {
-  padding-right: 2.75rem !important;
-}
-
-.input-field.pr-12 {
-  padding-right: 3rem !important;
-}
-
 .input-field:focus {
   border-color: #20407D;
   box-shadow: 0 0 0 2px rgba(32, 64, 125, 0.15);

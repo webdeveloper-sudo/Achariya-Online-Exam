@@ -99,31 +99,6 @@ export async function PUT(
       questions,
     } = body;
 
-    let sanitizedQuestions = assessment.questions;
-    if (questions !== undefined) {
-      const parsedQuestions = typeof questions === "string" ? JSON.parse(questions) : questions;
-      if (Array.isArray(parsedQuestions)) {
-        const seenIds = new Set<string>();
-        sanitizedQuestions = parsedQuestions.map((q: any, idx: number) => {
-          let qId = q.id !== undefined && q.id !== null ? String(q.id).trim() : "";
-          if (!qId || seenIds.has(qId)) {
-            qId = `q-${idx + 1}-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
-          }
-          seenIds.add(qId);
-          let ca = (q.correctAnswer || "").trim();
-          if (!ca) {
-            ca =
-              q.options && q.options.length > 0
-                ? q.options[0]
-                : q.type === "true_false"
-                  ? "True"
-                  : "Option A";
-          }
-          return { ...q, id: qId, correctAnswer: ca };
-        });
-      }
-    }
-
     const updated = await prisma.recruitmentAssessment.update({
       where: { id },
       data: {
@@ -136,7 +111,7 @@ export async function PUT(
         day: day !== undefined ? day : assessment.day,
         position: position !== undefined ? position : assessment.position,
         recruitmentFor: recruitmentFor !== undefined ? recruitmentFor : assessment.recruitmentFor,
-        questions: sanitizedQuestions as any,
+        questions: questions !== undefined ? (typeof questions === "string" ? JSON.parse(questions) : questions) : assessment.questions,
       },
     });
 
@@ -187,32 +162,8 @@ export async function DELETE(
       return NextResponse.json({ message: "Access Denied: You cannot delete assessments created by other recruiters." }, { status: 403 });
     }
 
-    await prisma.$transaction(async (tx) => {
-      // Find all live sessions for this assessment
-      const liveSessions = await tx.recruitmentLiveSession.findMany({
-        where: { assessmentId: id },
-        select: { id: true },
-      });
-      const sessionIds = liveSessions.map((s) => s.id);
-
-      if (sessionIds.length > 0) {
-        // Delete all participants in these sessions
-        await tx.recruitmentLiveSessionParticipant.deleteMany({
-          where: {
-            sessionId: { in: sessionIds },
-          },
-        });
-
-        // Delete the live sessions
-        await tx.recruitmentLiveSession.deleteMany({
-          where: { assessmentId: id },
-        });
-      }
-
-      // Finally delete the assessment
-      await tx.recruitmentAssessment.delete({
-        where: { id },
-      });
+    await prisma.recruitmentAssessment.delete({
+      where: { id },
     });
 
     return NextResponse.json({

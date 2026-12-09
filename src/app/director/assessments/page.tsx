@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import Loader from "@/components/Loader";
 import { useToast } from "@/components/Toast";
+import { AudienceBadge, AudienceTabs, LaunchAudienceDialog, audienceOf, useAudienceTab, type Audience } from "@/components/director/Audience";
 
 export default function DirectorAssessmentsPage() {
   const router = useRouter();
@@ -19,6 +20,8 @@ export default function DirectorAssessmentsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [deleting, setDeleting] = useState<string | null>(null);
   const [hosting, setHosting] = useState<string | null>(null);
+  const [tab, setTab] = useAudienceTab();
+  const [launch, setLaunch] = useState<any | null>(null); // assessment waiting for "teachers or students?"
 
   useEffect(() => {
     const t = localStorage.getItem("directorToken");
@@ -84,7 +87,7 @@ export default function DirectorAssessmentsPage() {
     }
   };
 
-  const handleHostAssessment = async (id: string) => {
+  const handleHostAssessment = async (id: string, audience: Audience) => {
     if (!token || !id) return;
     setHosting(id);
     const toastId = toast.loading("Creating live evaluation session...");
@@ -95,7 +98,7 @@ export default function DirectorAssessmentsPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ assessmentId: id }),
+        body: JSON.stringify({ assessmentId: id, audience }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -122,10 +125,16 @@ export default function DirectorAssessmentsPage() {
     }
   };
 
-  const displayList = myAssessments.filter((a) =>
-    a.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    a.position.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    a.recruitmentFor.toLowerCase().includes(searchQuery.toLowerCase())
+  const counts = {
+    teachers: myAssessments.filter((a) => audienceOf(a.audience) === "teachers").length,
+    students: myAssessments.filter((a) => audienceOf(a.audience) === "students").length,
+  };
+  const displayList = myAssessments.filter(
+    (a) =>
+      audienceOf(a.audience) === tab &&
+      (a.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        a.position.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        a.recruitmentFor.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   return (
@@ -145,6 +154,21 @@ export default function DirectorAssessmentsPage() {
           <Plus size={14} /> New Assessment
         </Link>
       </div>
+
+      <LaunchAudienceDialog
+        open={!!launch}
+        title={launch?.title}
+        defaultAudience={launch?.audience}
+        busy={hosting !== null}
+        onClose={() => setLaunch(null)}
+        onPick={(audience) => {
+          const id = launch.id;
+          setLaunch(null);
+          handleHostAssessment(id, audience);
+        }}
+      />
+
+      <AudienceTabs value={tab} onChange={setTab} counts={counts} />
 
       {/* Controls */}
       <div className="flex flex-col w-full sm:flex-row gap-4 items-start sm:items-center">
@@ -171,7 +195,7 @@ export default function DirectorAssessmentsPage() {
         <div className="bg-white/40 border border-dashed border-gray-300 rounded-none h-64 flex flex-col items-center justify-center gap-3 text-gray-400 shadow-sm backdrop-blur-sm">
           <FolderOpen size={40} className="text-gray-300" />
           <p className="font-bold text-gray-600">
-            {searchQuery ? "No results match your search" : "No assessments saved yet"}
+            {searchQuery ? "No results match your search" : `No assessments for ${tab} yet`}
           </p>
           {!searchQuery && (
             <Link href="/director/generate" className="text-xs font-bold text-blue-600 hover:underline">
@@ -189,8 +213,11 @@ export default function DirectorAssessmentsPage() {
                 <div>
                   {/* Badge */}
                   <div className="flex items-center justify-between mb-4">
-                    <span className="text-[10px] text-blue-600 font-bold bg-blue-50 px-2 py-0.5 border border-blue-100">
-                      Private Template
+                    <span className="flex items-center gap-1.5">
+                      <AudienceBadge audience={a.audience} />
+                      {a.format === 2 && (
+                        <span className="text-[10px] text-amber-700 font-bold bg-amber-50 px-2 py-0.5 border border-amber-200">Paper Builder</span>
+                      )}
                     </span>
                     <span className="text-[10px] text-gray-400">{new Date(a.createdAt).toLocaleDateString()}</span>
                   </div>
@@ -222,7 +249,7 @@ export default function DirectorAssessmentsPage() {
                   {/* Actions */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                     <button
-                      onClick={() => handleHostAssessment(a.id)}
+                      onClick={() => setLaunch(a)}
                       disabled={hosting !== null}
                       className="flex-1 bg-blue-600 hover:bg-blue-700 border border-blue-600 hover:border-blue-700 text-white px-3 py-2 rounded-none text-[11px] font-black text-center transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-sm"
                     >

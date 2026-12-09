@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { legacyTotal } from "@/lib/paper/totals";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
 
@@ -76,7 +77,7 @@ export async function GET(
           const qs = typeof a.session.assessment.questions === "string"
             ? JSON.parse(a.session.assessment.questions)
             : a.session.assessment.questions;
-          totalQuestions = Array.isArray(qs) ? qs.length : 0;
+          totalQuestions = legacyTotal(qs);
         } catch {
           totalQuestions = 0;
         }

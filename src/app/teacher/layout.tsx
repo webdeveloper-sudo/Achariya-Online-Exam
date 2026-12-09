@@ -29,7 +29,9 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
 
   // Derive active tab for standard sidebar
   let activeTab = "dashboard";
-  if (pathname.includes("/teacher/generate")) {
+  if (pathname.includes("/teacher/paper-builder")) {
+    activeTab = "paper_builder";
+  } else if (pathname.includes("/teacher/generate")) {
     activeTab = "generator";
   } else if (pathname.includes("/teacher/assessments")) {
     activeTab = "assessments";
@@ -40,6 +42,8 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
   const handleTabChange = (tab: string) => {
     if (tab === "dashboard") {
       router.push("/teacher/dashboard");
+    } else if (tab === "paper_builder") {
+      router.push("/teacher/paper-builder");
     } else if (tab === "generator") {
       router.push("/teacher/generate");
     } else if (tab === "assessments") {

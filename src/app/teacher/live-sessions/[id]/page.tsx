@@ -9,49 +9,6 @@ import {
 } from "lucide-react";
 import Loader from "@/components/Loader";
 
-function evaluateObjectiveAnswer(
-  pAnswer: string,
-  correctAnswer: string,
-  options?: string[]
-): boolean {
-  if (!pAnswer || !correctAnswer) return false;
-  const pNorm = String(pAnswer).trim().toLowerCase();
-  const cNorm = String(correctAnswer).trim().toLowerCase();
-
-  if (pNorm === cNorm) return true;
-
-  if (options && Array.isArray(options) && options.length > 0) {
-    if (/^[a-f]$/i.test(cNorm)) {
-      const idx = cNorm.charCodeAt(0) - 97;
-      if (idx >= 0 && idx < options.length && pNorm === options[idx].trim().toLowerCase()) {
-        return true;
-      }
-    }
-
-    if (/^[1-6]$/.test(cNorm)) {
-      const idx = parseInt(cNorm, 10) - 1;
-      if (idx >= 0 && idx < options.length && pNorm === options[idx].trim().toLowerCase()) {
-        return true;
-      }
-    }
-
-    if (/^[a-f]$/i.test(pNorm)) {
-      const idx = pNorm.charCodeAt(0) - 97;
-      if (idx >= 0 && idx < options.length && options[idx].trim().toLowerCase() === cNorm) {
-        return true;
-      }
-    }
-
-    const cleanP = pNorm.replace(/^(\([a-d1-4]\)|[a-d1-4][\)\.\:\-–—\s])\s*/i, "").trim();
-    const cleanC = cNorm.replace(/^(\([a-d1-4]\)|[a-d1-4][\)\.\:\-–—\s])\s*/i, "").trim();
-    if (cleanP && cleanC && cleanP === cleanC) return true;
-    if (cleanP && cleanP === cNorm) return true;
-    if (cleanC && cleanC === pNorm) return true;
-  }
-
-  return false;
-}
-
 export default function TeacherLiveSessionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const unwrappedParams = use(params);
@@ -251,14 +208,8 @@ export default function TeacherLiveSessionDetailPage({ params }: { params: Promi
 
                     const answersArray = Array.isArray(assessmentQuestions)
                       ? assessmentQuestions.map((q: any, qIdx: number) => {
-                          const studentAnswer =
-                            studentAnswers[q.id] ||
-                            studentAnswers[String(qIdx + 1)] ||
-                            studentAnswers[String(qIdx)] ||
-                            studentAnswers[`q-${qIdx + 1}`] ||
-                            studentAnswers[`q_${qIdx + 1}`] ||
-                            "No Answer";
-                          const isCorrect = evaluateObjectiveAnswer(studentAnswer, q.correctAnswer, q.options);
+                          const studentAnswer = studentAnswers[q.id] || "No Answer";
+                          const isCorrect = studentAnswer === q.correctAnswer;
                           return {
                             questionIndex: qIdx,
                             questionText: q.question,
@@ -339,6 +290,15 @@ export default function TeacherLiveSessionDetailPage({ params }: { params: Promi
 
                           {/* Actions */}
                           <td className="px-6 py-4 text-center">
+                            {p.scoreDetail && (
+                              <button
+                                onClick={() => router.push(`/teacher/paper-review/${p.id}`)}
+                                className={`p-1.5 border rounded-none transition-all flex items-center gap-1 font-bold text-[10px] mx-auto mb-1 cursor-pointer ${p.scoreDetail.needsReview ? "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100" : "bg-white border-gray-300 text-gray-700 hover:border-blue-300"}`}
+                                title="Open the marking review for writing and speaking answers"
+                              >
+                                {p.scoreDetail.needsReview ? "Review marks" : "Marks"}
+                              </button>
+                            )}
                             <button
                               onClick={() => toggleStudentExpand(p.id)}
                               className="p-1.5 bg-white border border-gray-300 hover:border-gray-400 rounded-none text-gray-650 hover:text-gray-900 transition-all flex items-center gap-1 font-bold text-[10px] mx-auto cursor-pointer"

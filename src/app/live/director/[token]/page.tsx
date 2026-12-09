@@ -3,6 +3,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Loader from "@/components/Loader";
+import PaperPlayer from "@/components/paper/PaperPlayer";
+import { mediaNeeds, requestMediaAccess, uploadCandidateRecording } from "@/lib/paper/client";
+import { ConfirmDialog } from "@/components/paper/ui";
 import {
   Clock, AlertTriangle, RefreshCw, CheckCircle2,
   ShieldAlert, FileText, ArrowRight, Maximize, User, Mail, Phone, GraduationCap, Building2, Briefcase
@@ -60,6 +63,8 @@ export default function TeacherLivePage() {
   // Fullscreen enforcement
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showFullscreenWarning, setShowFullscreenWarning] = useState(false);
+  const [confirmSubmit, setConfirmSubmit] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Join form states
   const [formUserId, setFormUserId] = useState("");
@@ -297,6 +302,7 @@ export default function TeacherLivePage() {
   }, [sessionStatus, participantId, submitted, isTerminated]);
 
   const registerTabSwitch = async () => {
+    if (typeof window !== "undefined" && Date.now() < ((window as any).__paperIgnoreBlurUntil || 0)) return;
     if (submitted || isTerminated) return;
 
     const now = Date.now();
@@ -383,6 +389,9 @@ export default function TeacherLivePage() {
       setIsFullscreen(true);
       setShowFullscreenWarning(false);
     } catch {
+      // e.g. the click's user activation expired while a permission prompt was open:
+      // show the "return to fullscreen" button so one more click enters it.
+      if (document.fullscreenEnabled) setShowFullscreenWarning(true);
       // Non-fatal fallback
     }
   };
@@ -456,6 +465,15 @@ export default function TeacherLivePage() {
     setSubmittingJoin(true);
     setJoinError(null);
 
+    // Ask for the microphone / camera now, before going fullscreen, so the
+    // browser prompt never appears (and blurs the window) during the test.
+    const mediaError = await requestMediaAccess(mediaNeeds((assessment as any)?.paper));
+    if (mediaError) {
+      setJoinError(mediaError);
+      setSubmittingJoin(false);
+      return;
+    }
+
     try {
       const res = await fetch(`/api/director/live/${token}/join`, {
         method: "POST",
@@ -512,10 +530,8 @@ export default function TeacherLivePage() {
   };
 
   // Submission triggers
-  const handleManualSubmit = async () => {
-    if (!confirm("Are you sure you want to finalize and submit your answers? This action is irreversible.")) return;
-    await submitAssessment();
-  };
+  // In-page confirmation: window.confirm() blurs the window and counts as a tab switch.
+  const handleManualSubmit = () => setConfirmSubmit(true);
 
   const handleAutoSubmit = async () => {
     await submitAssessment();
@@ -543,7 +559,7 @@ export default function TeacherLivePage() {
       saveToLocalState(answersRef.current, tabSwitchesRef.current, false, true);
       fetchSessionStatus();
     } catch (e: any) {
-      alert("Failed to submit: " + e.message);
+      setSubmitError("Failed to submit: " + e.message);
       setLoading(false);
     }
   };
@@ -1098,6 +1114,24 @@ export default function TeacherLivePage() {
                 </span>
               </div>
 
+              <ConfirmDialog
+                open={confirmSubmit}
+                title="Submit your answers?"
+                message="You cannot change your answers after submitting."
+                confirmLabel="Submit"
+                cancelLabel="Keep working"
+                onCancel={() => setConfirmSubmit(false)}
+                onConfirm={() => {
+                  setConfirmSubmit(false);
+                  submitAssessment();
+                }}
+              />
+              {submitError && (
+                <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[300] bg-red-50 border border-red-200 text-red-700 text-xs font-bold px-4 py-3 flex items-center gap-3 shadow-sm">
+                  {submitError}
+                  <button onClick={() => { setSubmitError(null); submitAssessment(); }} className="underline cursor-pointer">Try again</button>
+                </div>
+              )}
               <button
                 onClick={handleManualSubmit}
                 className="bg-blue-600 hover:bg-blue-700 border border-blue-600 text-white px-4 py-2 rounded-none text-xs font-bold transition-all shadow-sm"
@@ -1120,90 +1154,97 @@ export default function TeacherLivePage() {
             </div>
           </div>
 
+          {(assessment as any)?.paper ? (
+            <PaperPlayer
+              paper={(assessment as any).paper}
+              answers={answers}
+              setAnswer={(id, value) => {
+                const newAnswers = { ...answersRef.current, [id]: value };
+                answersRef.current = newAnswers;
+                setAnswers(newAnswers);
+                saveToLocalState(newAnswers, tabSwitchesRef.current, isTerminated, submitted);
+              }}
+              storagePrefix={`paper_director_${token}_${participantId}`}
+              uploadRecording={(blob) => uploadCandidateRecording("director", token, participantId!, blob)}
+              onFinish={handleAutoSubmit}
+            />
+          ) : (
           <div className="space-y-6 pb-20">
-            {questions.map((q: any, idx: number) => {
-              const qKey = q.id !== undefined && q.id !== null ? String(q.id) : `q_${idx + 1}`;
-              const hasOptions =
-                (q.options && Array.isArray(q.options) && q.options.length > 0) ||
-                q.type === "multiple_choice" ||
-                q.type === "diagram_mcq" ||
-                q.type === "true_false" ||
-                q.type === "odd_one_out" ||
-                q.type === "match_the_following";
-
-              return (
-                <div key={qKey} className="bg-white border border-gray-200 rounded-none p-6 md:p-8 space-y-6 shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <span className="h-7 w-7 rounded-none bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0">
-                      {idx + 1}
-                    </span>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                      {(q.type || "question").replace(/_/g, " ")}
-                    </span>
-                  </div>
-
-                  {/* Diagram image */}
-                  {(q.imageUrl || (q.images && q.images.length > 0)) && (
-                    <div className="rounded-none border border-violet-100 bg-violet-50/20 p-2">
-                      <img
-                        src={q.imageUrl || q.images[0]}
-                        alt={`Diagram for Q${idx + 1}`}
-                        className="w-full max-h-64 object-contain mx-auto"
-                      />
-                    </div>
-                  )}
-
-                  <h3 className="text-base font-bold text-gray-900 leading-relaxed">{q.question}</h3>
-
-                  {hasOptions ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {(q.options && q.options.length > 0 ? q.options : ["True", "False"]).map((opt: string, optIdx: number) => {
-                        const optLabel = String.fromCharCode(65 + optIdx);
-                        const isSelected = answers[qKey] === opt;
-
-                        return (
-                          <button
-                            key={optIdx}
-                            onClick={() => {
-                              const newAnswers = { ...answers, [qKey]: opt };
-                              setAnswers(newAnswers);
-                              saveToLocalState(newAnswers, tabSwitches, isTerminated, submitted);
-                            }}
-                            className={`flex items-center gap-3 text-left p-4 rounded-none border text-sm font-medium transition-all ${
-                              isSelected
-                                ? "bg-blue-50 border-blue-400 text-gray-900 font-bold ring-2 ring-blue-200"
-                                : "bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:text-gray-900"
-                            }`}
-                          >
-                            <span className={`h-6 w-6 rounded-none flex items-center justify-center text-xs font-black border ${
-                              isSelected ? "bg-blue-600 text-white border-blue-600" : "bg-gray-100 text-gray-500 border-gray-200"
-                            }`}>
-                              {optLabel}
-                            </span>
-                            <span className="flex-1">{opt}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="w-full">
-                      <input
-                        type="text"
-                        value={answers[qKey] || ""}
-                        onChange={(e) => {
-                          const newAnswers = { ...answers, [qKey]: e.target.value };
-                          setAnswers(newAnswers);
-                          saveToLocalState(newAnswers, tabSwitches, isTerminated, submitted);
-                        }}
-                        placeholder="Type your answer here..."
-                        className="w-full bg-white border border-gray-300 rounded-none px-4 py-3 text-sm focus:border-blue-600 outline-none transition-all placeholder:text-gray-400 font-bold text-gray-900"
-                      />
-                    </div>
-                  )}
+            {questions.map((q: Question, idx: number) => (
+              <div key={q.id || idx} className="bg-white border border-gray-200 rounded-none p-6 md:p-8 space-y-6 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <span className="h-7 w-7 rounded-none bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0">
+                    {idx + 1}
+                  </span>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                    {q.type.replace(/_/g, " ")}
+                  </span>
                 </div>
-              );
-            })}
+
+                {/* Diagram image — show above question for diagram types */}
+                {(q.type === "diagram_mcq" || q.type === "diagram_short_answer") && q.imageUrl && (
+                  <div className="rounded-none border border-violet-100 bg-violet-50/20 p-2">
+                    <img
+                      src={q.imageUrl}
+                      alt={`Diagram for Q${idx + 1}`}
+                      className="w-full max-h-64 object-contain mx-auto"
+                    />
+                  </div>
+                )}
+
+                <h3 className="text-base font-bold text-gray-900 leading-relaxed">{q.question}</h3>
+
+                {(q.type === "multiple_choice" || q.type === "true_false" || q.type === "diagram_mcq") && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {(q.options && q.options.length > 0 ? q.options : ["True", "False"]).map((opt: string, optIdx: number) => {
+                      const optLabel = String.fromCharCode(65 + optIdx);
+                      const isSelected = answers[q.id] === opt;
+
+                      return (
+                        <button
+                          key={optIdx}
+                          onClick={() => {
+                            const newAnswers = { ...answers, [q.id]: opt };
+                            setAnswers(newAnswers);
+                            saveToLocalState(newAnswers, tabSwitches, isTerminated, submitted);
+                          }}
+                          className={`flex items-center gap-3 text-left p-4 rounded-none border text-sm font-medium transition-all ${
+                            isSelected
+                              ? "bg-blue-50 border-blue-400 text-gray-900 font-bold ring-2 ring-blue-200"
+                              : "bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:text-gray-900"
+                          }`}
+                        >
+                          <span className={`h-6 w-6 rounded-none flex items-center justify-center text-xs font-black border ${
+                            isSelected ? "bg-blue-600 text-white border-blue-600" : "bg-gray-100 text-gray-500 border-gray-200"
+                          }`}>
+                            {optLabel}
+                          </span>
+                          <span className="flex-1">{opt}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {(q.type === "short_answer" || q.type === "diagram_short_answer") && (
+                  <div className="w-full">
+                    <input
+                      type="text"
+                      value={answers[q.id] || ""}
+                      onChange={(e) => {
+                        const newAnswers = { ...answers, [q.id]: e.target.value };
+                        setAnswers(newAnswers);
+                        saveToLocalState(newAnswers, tabSwitches, isTerminated, submitted);
+                      }}
+                      placeholder="Type your answer here..."
+                      className="w-full bg-white border border-gray-300 rounded-none px-4 py-3 text-sm focus:border-blue-600 outline-none transition-all placeholder:text-gray-400 font-bold text-gray-900"
+                    />
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
+          )}
         </main>
       </div>
     );

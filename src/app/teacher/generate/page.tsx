@@ -3,51 +3,29 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
-  UploadCloud,
-  FileText,
-  Sliders,
-  Zap,
-  Loader as LoaderIcon,
-  Plus,
-  Trash2,
-  CheckCircle,
-  AlertCircle,
-  Save,
-  X,
-  GripVertical,
-  Printer,
-  FileDown,
-  Image as ImageIcon,
-  RefreshCw,
-  Edit2,
-  ArrowLeft,
-  Lightbulb,
-  TimerIcon,
+  UploadCloud, FileText, Sliders, Zap, Loader as LoaderIcon, Plus, Trash2,
+  CheckCircle, AlertCircle, Save, X, GripVertical, Printer, FileDown,
+  Image as ImageIcon, RefreshCw, Edit2, ArrowLeft, Lightbulb, TimerIcon
 } from "lucide-react";
 import Loader from "@/components/Loader";
 import dynamic from "next/dynamic";
 
 const PDFDownloadLink = dynamic(
-  () =>
-    import("@react-pdf/renderer").then((m) => ({ default: m.PDFDownloadLink })),
-  { ssr: false },
+  () => import("@react-pdf/renderer").then((m) => ({ default: m.PDFDownloadLink })),
+  { ssr: false }
 );
 
 import QuestionBankPDFDocument from "@/components/teacher/QuestionBankPDFDocument";
 
 interface Question {
   id: string;
-  type: string; // "multiple_choice" | "true_false" | "short_answer" | "diagram_mcq" | "diagram_short_answer" | "fill_in_the_blanks" | "match_the_following" | "odd_one_out" | "long_answer"
+  type: string; // "multiple_choice" | "true_false" | "short_answer" | "diagram_mcq" | "diagram_short_answer"
   question: string;
   options: string[];
   correctAnswer: string;
   explanation?: string;
-  imageUrl?: string; // Cloudinary URL (after save) or temporary preview URL
-  images?: string[]; // Array of image URLs
-  sharedImageId?: string;
-  requiresReview?: boolean;
-  confidence?: number;
-  imagePending?: boolean; // true = temporary URL/base64, not yet uploaded to Cloudinary
+  imageUrl?: string; // Cloudinary URL (after save) or base64 (pending upload)
+  imagePending?: boolean; // true = base64, not yet uploaded to Cloudinary
   imageGenerating?: boolean; // true = AI is currently generating image
 }
 
@@ -166,26 +144,9 @@ export default function GeneratePage() {
 
   // Generator form
   const [files, setFiles] = useState<File[]>([]);
-  const [pdfClassification, setPdfClassification] = useState<
-    | "syllabus"
-    | "question_paper_with_answers"
-    | "question_paper_without_answers"
-  >("syllabus");
-  const [generationMode, setGenerationMode] = useState<
-    "pdf_only" | "pdf_context" | "text_only"
-  >("pdf_only");
+  const [generationMode, setGenerationMode] = useState<"pdf_only" | "pdf_context" | "text_only">("pdf_only");
   const [contextText, setContextText] = useState("");
-  const [unassignedImages, setUnassignedImages] = useState<
-    { id: string; url: string; pageNumber: number }[]
-  >([]);
-  const [selectedImageForReassign, setSelectedImageForReassign] = useState<{
-    url: string;
-    fromQIdx?: number;
-  } | null>(null);
-  const [showReassignModal, setShowReassignModal] = useState(false);
-  const [targetQuestionForReassign, setTargetQuestionForReassign] =
-    useState<number>(0);
-
+  
   // Advanced configuration
   const [difficulty, setDifficulty] = useState("mixed");
   const [topic, setTopic] = useState("");
@@ -212,12 +173,7 @@ export default function GeneratePage() {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const newImageInputRef = useRef<HTMLInputElement>(null);
 
-  const [editingImageIdx, setEditingImageIdx] = useState<
-    Record<number, boolean>
-  >({});
-  const imageAbortControllersRef = useRef<{ [key: number]: AbortController }>(
-    {},
-  );
+  const [editingImageIdx, setEditingImageIdx] = useState<Record<number, boolean>>({});
   const [isStateLoaded, setIsStateLoaded] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const [formHeight, setFormHeight] = useState<number | null>(null);
@@ -257,8 +213,6 @@ export default function GeneratePage() {
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [saveLoading, setSaveLoading] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [highlightedQuestionIdx, setHighlightedQuestionIdx] = useState<number | null>(null);
   const [saveForm, setSaveForm] = useState({
     title: "",
     duration: 30,
@@ -268,9 +222,7 @@ export default function GeneratePage() {
   });
 
   // Print / Export Popups and layouts states
-  const [activePrintMode, setActivePrintMode] = useState<"print" | "pdf">(
-    "print",
-  );
+  const [activePrintMode, setActivePrintMode] = useState<"print" | "pdf">("print");
   const [showPrintConfigModal, setShowPrintConfigModal] = useState(false);
   const [printConfig, setPrintConfig] = useState({
     assessmentName: "",
@@ -288,90 +240,32 @@ export default function GeneratePage() {
   const openPrintModal = (mode: "print" | "pdf") => {
     setActivePrintMode(mode);
     setPrintConfig({
-      assessmentName:
-        printConfig.assessmentName ||
-        saveForm.title ||
-        (topic || "AI Generated") + " Assessment",
-      schoolName:
-        printConfig.schoolName &&
-        printConfig.schoolName !== "Achariya Higher Secondary School"
-          ? printConfig.schoolName
-          : "ACHARIYA WORLD CLASS EDUCATION",
-      subject:
-        printConfig.subject || saveForm.subject || subjectFromSelection(),
+      assessmentName: printConfig.assessmentName || saveForm.title || (topic || "AI Generated") + " Assessment",
+      schoolName: printConfig.schoolName && printConfig.schoolName !== "Achariya Higher Secondary School" ? printConfig.schoolName : "ACHARIYA WORLD CLASS EDUCATION",
+      subject: printConfig.subject || saveForm.subject || subjectFromSelection(),
       lesson: printConfig.lesson || saveForm.lesson || "Chapter 1",
       grade: printConfig.grade || grade || "5th Grade",
       date: printConfig.date || new Date().toLocaleDateString("en-IN"),
-      day:
-        printConfig.day ||
-        new Date().toLocaleDateString("en-IN", { weekday: "long" }),
+      day: printConfig.day || new Date().toLocaleDateString("en-IN", { weekday: 'long' }),
       duration: printConfig.duration || `${saveForm.duration || 30} Minutes`,
-      generatedBy:
-        printConfig.generatedBy ||
-        teacher?.userName ||
-        teacher?.email?.split("@")[0] ||
-        "",
-      includeAnswers:
-        printConfig.includeAnswers !== undefined
-          ? printConfig.includeAnswers
-          : true,
+      generatedBy: printConfig.generatedBy || teacher?.userName || teacher?.email?.split("@")[0] || "",
+      includeAnswers: printConfig.includeAnswers !== undefined ? printConfig.includeAnswers : true,
     });
     setShowPrintConfigModal(true);
   };
 
   const openSaveModal = () => {
-    // 1. Validate that every question has a correct answer configured
-    const firstUnconfiguredIdx = generatedQuestions.findIndex(
-      (q) => !q.correctAnswer || !q.correctAnswer.trim()
-    );
-
-    if (firstUnconfiguredIdx !== -1) {
-      setHighlightedQuestionIdx(firstUnconfiguredIdx);
-      const qNum = firstUnconfiguredIdx + 1;
-      const errorMsg = `Question #${qNum} has no correct answer configured. Please set the correct answer before saving.`;
-      setValidationError(errorMsg);
-
-      setTimeout(() => {
-        const el = document.getElementById(`question-card-${firstUnconfiguredIdx}`);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-      }, 50);
-
-      return;
-    }
-
-    setValidationError(null);
-    setHighlightedQuestionIdx(null);
-
     setPrintConfig({
-      assessmentName:
-        printConfig.assessmentName ||
-        saveForm.title ||
-        (topic || "AI Generated") + " Assessment",
-      schoolName:
-        printConfig.schoolName &&
-        printConfig.schoolName !== "Achariya Higher Secondary School"
-          ? printConfig.schoolName
-          : "ACHARIYA WORLD CLASS EDUCATION",
-      subject:
-        printConfig.subject || saveForm.subject || subjectFromSelection(),
+      assessmentName: printConfig.assessmentName || saveForm.title || (topic || "AI Generated") + " Assessment",
+      schoolName: printConfig.schoolName && printConfig.schoolName !== "Achariya Higher Secondary School" ? printConfig.schoolName : "ACHARIYA WORLD CLASS EDUCATION",
+      subject: printConfig.subject || saveForm.subject || subjectFromSelection(),
       lesson: printConfig.lesson || saveForm.lesson || "Chapter 1",
       grade: printConfig.grade || grade || "5th Grade",
       date: printConfig.date || new Date().toLocaleDateString("en-IN"),
-      day:
-        printConfig.day ||
-        new Date().toLocaleDateString("en-IN", { weekday: "long" }),
+      day: printConfig.day || new Date().toLocaleDateString("en-IN", { weekday: 'long' }),
       duration: printConfig.duration || `${saveForm.duration || 30} Minutes`,
-      generatedBy:
-        printConfig.generatedBy ||
-        teacher?.userName ||
-        teacher?.email?.split("@")[0] ||
-        "",
-      includeAnswers:
-        printConfig.includeAnswers !== undefined
-          ? printConfig.includeAnswers
-          : true,
+      generatedBy: printConfig.generatedBy || teacher?.userName || teacher?.email?.split("@")[0] || "",
+      includeAnswers: printConfig.includeAnswers !== undefined ? printConfig.includeAnswers : true,
     });
     setShowSaveModal(true);
   };
@@ -380,18 +274,13 @@ export default function GeneratePage() {
     setIsMounted(true);
     const t = localStorage.getItem("teacherToken");
     const u = localStorage.getItem("teacherUser");
-    if (!t || !u) {
-      router.push("/teacher/login");
-      return;
-    }
+    if (!t || !u) { router.push("/teacher/login"); return; }
     setToken(t);
     setTeacher(JSON.parse(u));
 
     // Load saved generator state from localStorage
     try {
-      const savedGenQuestions = localStorage.getItem(
-        "teach_generatedQuestions",
-      );
+      const savedGenQuestions = localStorage.getItem("teach_generatedQuestions");
       if (savedGenQuestions) {
         setGeneratedQuestions(JSON.parse(savedGenQuestions));
       }
@@ -414,9 +303,7 @@ export default function GeneratePage() {
       const savedGrade = localStorage.getItem("teach_grade");
       if (savedGrade) setGrade(savedGrade);
 
-      const savedAssessmentStyle = localStorage.getItem(
-        "teach_assessmentStyle",
-      );
+      const savedAssessmentStyle = localStorage.getItem("teach_assessmentStyle");
       if (savedAssessmentStyle) setAssessmentStyle(savedAssessmentStyle);
 
       const savedNumQuestions = localStorage.getItem("teach_numQuestions");
@@ -427,10 +314,7 @@ export default function GeneratePage() {
         setQuestionTypes(JSON.parse(savedQuestionTypes));
       }
     } catch (err) {
-      console.warn(
-        "Failed to load saved assessment generator state from localStorage:",
-        err,
-      );
+      console.warn("Failed to load saved assessment generator state from localStorage:", err);
     }
     setIsStateLoaded(true);
   }, [router]);
@@ -439,10 +323,7 @@ export default function GeneratePage() {
   useEffect(() => {
     if (!isStateLoaded) return;
     try {
-      localStorage.setItem(
-        "teach_generatedQuestions",
-        JSON.stringify(generatedQuestions),
-      );
+      localStorage.setItem("teach_generatedQuestions", JSON.stringify(generatedQuestions));
       localStorage.setItem("teach_generationMode", generationMode);
       localStorage.setItem("teach_contextText", contextText);
       localStorage.setItem("teach_difficulty", difficulty);
@@ -451,15 +332,9 @@ export default function GeneratePage() {
       localStorage.setItem("teach_grade", grade);
       localStorage.setItem("teach_assessmentStyle", assessmentStyle);
       localStorage.setItem("teach_numQuestions", String(numQuestions));
-      localStorage.setItem(
-        "teach_questionTypes",
-        JSON.stringify(questionTypes),
-      );
+      localStorage.setItem("teach_questionTypes", JSON.stringify(questionTypes));
     } catch (err) {
-      console.warn(
-        "Failed to save assessment generator state to localStorage:",
-        err,
-      );
+      console.warn("Failed to save assessment generator state to localStorage:", err);
     }
   }, [
     isStateLoaded,
@@ -472,7 +347,7 @@ export default function GeneratePage() {
     grade,
     assessmentStyle,
     numQuestions,
-    questionTypes,
+    questionTypes
   ]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -480,7 +355,7 @@ export default function GeneratePage() {
       const selectedFiles = Array.from(e.target.files);
       const validFilesList: File[] = [];
       let err: string | null = null;
-
+      
       for (const f of selectedFiles) {
         const ext = f.name.split(".").pop()?.toLowerCase();
         if (ext !== "pdf" && ext !== "docx" && ext !== "txt") {
@@ -489,18 +364,18 @@ export default function GeneratePage() {
           validFilesList.push(f);
         }
       }
-
+      
       if (err) {
         setGeneratorError(err);
       } else {
-        setFiles((prev) => [...prev, ...validFilesList]);
+        setFiles(prev => [...prev, ...validFilesList]);
         setGeneratorError(null);
       }
     }
   };
 
   const removeFile = (idx: number) => {
-    setFiles((prev) => prev.filter((_, i) => i !== idx));
+    setFiles(prev => prev.filter((_, i) => i !== idx));
   };
 
   const subjectFromSelection = () => {
@@ -511,7 +386,7 @@ export default function GeneratePage() {
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
-
+    
     if (generationMode !== "text_only" && files.length === 0) {
       setGeneratorError("Please upload at least one source document.");
       return;
@@ -521,27 +396,20 @@ export default function GeneratePage() {
       return;
     }
 
-    const types = Object.entries(questionTypes)
-      .filter(([, v]) => v)
-      .map(([k]) => k)
-      .join(",");
-    if (!types) {
-      setGeneratorError("Select at least one question type.");
-      return;
-    }
+    const types = Object.entries(questionTypes).filter(([, v]) => v).map(([k]) => k).join(",");
+    if (!types) { setGeneratorError("Select at least one question type."); return; }
 
     setGeneratorLoading(true);
     setGeneratorError(null);
     setGeneratedQuestions([]);
 
     const formData = new FormData();
-    files.forEach((f) => {
+    files.forEach(f => {
       formData.append("file", f);
     });
     formData.append("numQuestions", numQuestions.toString());
     formData.append("questionTypes", types);
     formData.append("generationMode", generationMode);
-    formData.append("pdfClassification", pdfClassification);
     formData.append("contextText", contextText);
     formData.append("difficulty", difficulty);
     formData.append("topic", topic);
@@ -550,41 +418,26 @@ export default function GeneratePage() {
     formData.append("assessmentStyle", assessmentStyle);
 
     try {
-      const res = await fetch("/api/teacher/assessment/generate", {
-        method: "POST",
-        body: formData,
-      });
-      let data: any = {};
-      try {
-        data = await res.json();
-      } catch {
-        throw new Error(
-          res.status === 500
-            ? "Server error during question generation. Please check Gemini API quotas or try with fewer questions."
-            : `Server returned unexpected response (${res.status}).`,
-        );
-      }
-
+      const res = await fetch("/api/teacher/assessment/generate", { method: "POST", body: formData });
+      const data = await res.json();
       if (res.ok && data.success) {
         const questions: Question[] = data.questions;
-
+        
         let autoTitle = "";
         if (generationMode !== "text_only" && files.length > 0) {
           const firstFile = files[0];
-          const baseName =
-            firstFile.name.substring(0, firstFile.name.lastIndexOf(".")) ||
-            firstFile.name;
+          const baseName = firstFile.name.substring(0, firstFile.name.lastIndexOf(".")) || firstFile.name;
           autoTitle = baseName + " Assessment";
         } else {
           autoTitle = (topic || "AI Generated") + " Assessment";
         }
-
+        
         setSaveForm({
           title: autoTitle,
           duration: 30,
           subject: subjectFromSelection(),
           lesson: "Chapter 1",
-          isPublic: false,
+          isPublic: false
         });
 
         setPrintConfig({
@@ -594,85 +447,56 @@ export default function GeneratePage() {
           lesson: "Chapter 1",
           grade: grade || "5th Grade",
           date: new Date().toLocaleDateString("en-IN"),
-          day: new Date().toLocaleDateString("en-IN", { weekday: "long" }),
+          day: new Date().toLocaleDateString("en-IN", { weekday: 'long' }),
           duration: "30 Minutes",
           generatedBy: teacher?.userName || teacher?.email?.split("@")[0] || "",
           includeAnswers: true,
         });
 
-        // Direct Question Paper Mode (Zero AI) -> Direct preview
-        if (
-          pdfClassification === "question_paper_with_answers" ||
-          pdfClassification === "question_paper_without_answers"
-        ) {
-          setGeneratedQuestions(questions);
-          setUnassignedImages(data.unassignedImages || []);
-          setGeneratorLoading(false);
-          return;
-        }
-
-        // Mark diagram questions as generating for Syllabus AI flow
+        // Mark diagram questions as generating
         const markedQuestions = questions.map((q) =>
           isDiagramType(q.type) ? { ...q, imageGenerating: true } : q,
         );
         setGeneratedQuestions(markedQuestions);
-        setGeneratorLoading(false);
 
-        // Generate images for diagram questions in background asynchronously
-        markedQuestions.forEach((q, idx) => {
+        // Generate images for diagram questions in parallel
+        const imagePromises = markedQuestions.map(async (q, idx) => {
           if (!isDiagramType(q.type)) return;
-          const controller = new AbortController();
-          imageAbortControllersRef.current[idx] = controller;
-
-          fetch("/api/teacher/generate-diagram-image", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              questionText: q.question,
-              context: contextText,
-            }),
-            signal: controller.signal,
-          })
-            .then((res) => res.json())
-            .then((imgData) => {
-              setGeneratedQuestions((prev) => {
-                const updated = [...prev];
-                if (updated[idx]) {
-                  updated[idx] = {
-                    ...updated[idx],
-                    imageGenerating: false,
-                    imageUrl: imgData.success
-                      ? imgData.base64
-                      : updated[idx].imageUrl,
-                    imagePending: imgData.success
-                      ? true
-                      : updated[idx].imagePending,
-                  };
-                }
-                return updated;
-              });
-            })
-            .catch((err) => {
-              if (err?.name !== "AbortError") {
-                setGeneratedQuestions((prev) => {
-                  const updated = [...prev];
-                  if (updated[idx]) {
-                    updated[idx] = { ...updated[idx], imageGenerating: false };
-                  }
-                  return updated;
-                });
-              }
-            })
-            .finally(() => {
-              delete imageAbortControllersRef.current[idx];
+          try {
+            const imgRes = await fetch("/api/teacher/generate-diagram-image", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                questionText: q.question,
+                context: contextText,
+              }),
             });
+            const imgData = await imgRes.json();
+            setGeneratedQuestions((prev) => {
+              const updated = [...prev];
+              updated[idx] = {
+                ...updated[idx],
+                imageGenerating: false,
+                imageUrl: imgData.success ? imgData.base64 : undefined,
+                imagePending: imgData.success ? true : false,
+              };
+              return updated;
+            });
+          } catch {
+            setGeneratedQuestions((prev) => {
+              const updated = [...prev];
+              updated[idx] = { ...updated[idx], imageGenerating: false };
+              return updated;
+            });
+          }
         });
+        await Promise.allSettled(imagePromises);
       } else {
         setGeneratorError(data.message || "Failed to generate questions.");
-        setGeneratorLoading(false);
       }
     } catch (err: any) {
       setGeneratorError("Network error: " + err.message);
+    } finally {
       setGeneratorLoading(false);
     }
   };
@@ -682,8 +506,7 @@ export default function GeneratePage() {
     const title = printConfig.assessmentName.trim();
     const subject = printConfig.subject.trim();
     const lesson = printConfig.lesson ? printConfig.lesson.trim() : "General";
-    const durationNum =
-      parseInt(printConfig.duration.replace(/\D/g, ""), 10) || 30;
+    const durationNum = parseInt(printConfig.duration.replace(/\D/g, ""), 10) || 30;
 
     if (!title || !subject) {
       setSaveError("Assessment Name and Subject are required.");
@@ -700,35 +523,21 @@ export default function GeneratePage() {
         token!,
       );
 
-      // 2. Clean imageGenerating / imagePending flags and ensure non-empty correctAnswer before saving
+      // 2. Clean imageGenerating / imagePending flags before saving
       const cleanQuestions = finalQuestions.map(
-        ({ imageGenerating, imagePending, ...rest }: any) => {
-          let ca = (rest.correctAnswer || "").trim();
-          if (!ca) {
-            ca =
-              rest.options && rest.options.length > 0
-                ? rest.options[0]
-                : rest.type === "true_false"
-                  ? "True"
-                  : "Option A";
-          }
-          return { ...rest, correctAnswer: ca };
-        },
+        ({ imageGenerating, imagePending, ...rest }: any) => rest,
       );
 
       const res = await fetch("/api/teacher/assessment/save", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           title,
           duration: durationNum,
           subject,
           lesson,
           isPublic: saveForm.isPublic,
-          questions: cleanQuestions,
+          questions: cleanQuestions
         }),
       });
       const data = await res.json();
@@ -843,35 +652,13 @@ export default function GeneratePage() {
     reader.readAsDataURL(file);
   };
 
-  const handleCancelImageGeneration = (idx: number) => {
-    if (imageAbortControllersRef.current[idx]) {
-      imageAbortControllersRef.current[idx].abort();
-      delete imageAbortControllersRef.current[idx];
-    }
-    setGeneratedQuestions((prev) => {
-      const updated = [...prev];
-      if (updated[idx]) {
-        updated[idx] = { ...updated[idx], imageGenerating: false };
-      }
-      return updated;
-    });
-    setEditingImageIdx((prev) => ({ ...prev, [idx]: true }));
-  };
-
   const handleRegenerateImage = async (idx: number) => {
     const q = generatedQuestions[idx];
-    if (!q) return;
-
     setGeneratedQuestions((prev) => {
       const updated = [...prev];
       updated[idx] = { ...updated[idx], imageGenerating: true };
       return updated;
     });
-    setEditingImageIdx((prev) => ({ ...prev, [idx]: false }));
-
-    const controller = new AbortController();
-    imageAbortControllersRef.current[idx] = controller;
-
     try {
       const imgRes = await fetch("/api/teacher/generate-diagram-image", {
         method: "POST",
@@ -880,33 +667,24 @@ export default function GeneratePage() {
           questionText: q.question,
           context: contextText,
         }),
-        signal: controller.signal,
       });
       const imgData = await imgRes.json();
       setGeneratedQuestions((prev) => {
         const updated = [...prev];
-        if (updated[idx]) {
-          updated[idx] = {
-            ...updated[idx],
-            imageGenerating: false,
-            imageUrl: imgData.success ? imgData.base64 : updated[idx].imageUrl,
-            imagePending: imgData.success ? true : updated[idx].imagePending,
-          };
-        }
+        updated[idx] = {
+          ...updated[idx],
+          imageGenerating: false,
+          imageUrl: imgData.success ? imgData.base64 : updated[idx].imageUrl,
+          imagePending: imgData.success ? true : updated[idx].imagePending,
+        };
         return updated;
       });
-    } catch (err: any) {
-      if (err?.name !== "AbortError") {
-        setGeneratedQuestions((prev) => {
-          const updated = [...prev];
-          if (updated[idx]) {
-            updated[idx] = { ...updated[idx], imageGenerating: false };
-          }
-          return updated;
-        });
-      }
-    } finally {
-      delete imageAbortControllersRef.current[idx];
+    } catch {
+      setGeneratedQuestions((prev) => {
+        const updated = [...prev];
+        updated[idx] = { ...updated[idx], imageGenerating: false };
+        return updated;
+      });
     }
   };
 
@@ -935,26 +713,14 @@ export default function GeneratePage() {
     const updated = [...generatedQuestions];
     (updated[idx] as any)[field] = value;
     setGeneratedQuestions(updated);
-    if (field === "correctAnswer" && value && String(value).trim()) {
-      if (highlightedQuestionIdx === idx) {
-        setHighlightedQuestionIdx(null);
-        setValidationError(null);
-      }
-    }
   };
   const updateOption = (qIdx: number, optIdx: number, val: string) => {
     const updated = [...generatedQuestions];
-    const prevVal = updated[qIdx].options[optIdx];
-    const isOldCorrect = updated[qIdx].correctAnswer === prevVal;
     updated[qIdx].options[optIdx] = val;
-    if (isOldCorrect) {
-      updated[qIdx].correctAnswer = val;
-    }
     setGeneratedQuestions(updated);
   };
-  const removeQuestion = (idx: number) =>
-    setGeneratedQuestions(generatedQuestions.filter((_, i) => i !== idx));
-
+  const removeQuestion = (idx: number) => setGeneratedQuestions(generatedQuestions.filter((_, i) => i !== idx));
+  
   const addQuestion = () => {
     if (newQuestionForm) {
       setNewQuestionError("Please fill and save the current draft form first.");
@@ -966,7 +732,7 @@ export default function GeneratePage() {
       question: "",
       options: ["", "", "", ""],
       correctAnswer: "",
-      explanation: "",
+      explanation: ""
     });
   };
 
@@ -976,15 +742,10 @@ export default function GeneratePage() {
       setNewQuestionError("Please enter the question text.");
       return;
     }
-
-    if (
-      newQuestionForm.type === "multiple_choice" ||
-      newQuestionForm.type === "diagram_mcq"
-    ) {
+    
+    if (newQuestionForm.type === "multiple_choice" || newQuestionForm.type === "diagram_mcq") {
       if (newQuestionForm.options.some((opt: string) => !opt.trim())) {
-        setNewQuestionError(
-          "Please fill out all option fields for multiple choice questions.",
-        );
+        setNewQuestionError("Please fill out all option fields for multiple choice questions.");
         return;
       }
       if (!newQuestionForm.correctAnswer.trim()) {
@@ -993,40 +754,30 @@ export default function GeneratePage() {
       }
     } else if (newQuestionForm.type === "true_false") {
       if (!newQuestionForm.correctAnswer.trim()) {
-        setNewQuestionError(
-          "Please select the correct option (True or False).",
-        );
+        setNewQuestionError("Please select the correct option (True or False).");
         return;
       }
-    } else if (
-      newQuestionForm.type === "short_answer" ||
-      newQuestionForm.type === "diagram_short_answer"
-    ) {
+    } else if (newQuestionForm.type === "short_answer" || newQuestionForm.type === "diagram_short_answer") {
       if (!newQuestionForm.correctAnswer.trim()) {
         setNewQuestionError("Please enter the correct answer.");
         return;
       }
     }
 
-    const newQs = [
-      ...generatedQuestions,
-      {
-        id: Date.now().toString(),
-        type: newQuestionForm.type,
-        question: newQuestionForm.question.trim(),
-        options:
-          newQuestionForm.type === "multiple_choice" ||
-          newQuestionForm.type === "diagram_mcq"
-            ? newQuestionForm.options.map((o: string) => o.trim())
-            : newQuestionForm.type === "true_false"
-              ? ["True", "False"]
-              : [],
-        correctAnswer: newQuestionForm.correctAnswer.trim(),
-        explanation: (newQuestionForm.explanation || "").trim(),
-        imageUrl: newQuestionForm.imageUrl,
-        imagePending: newQuestionForm.imagePending,
-      },
-    ];
+    const newQs = [...generatedQuestions, {
+      id: Date.now().toString(),
+      type: newQuestionForm.type,
+      question: newQuestionForm.question.trim(),
+      options: (newQuestionForm.type === "multiple_choice" || newQuestionForm.type === "diagram_mcq") 
+        ? newQuestionForm.options.map((o: string) => o.trim()) 
+        : newQuestionForm.type === "true_false" 
+          ? ["True", "False"] 
+          : [],
+      correctAnswer: newQuestionForm.correctAnswer.trim(),
+      explanation: (newQuestionForm.explanation || "").trim(),
+      imageUrl: newQuestionForm.imageUrl,
+      imagePending: newQuestionForm.imagePending
+    }];
 
     setGeneratedQuestions(newQs);
     setNewQuestionForm(null);
@@ -1036,12 +787,9 @@ export default function GeneratePage() {
   return (
     <div className="p-8 space-y-8 animate-in fade-in slide-in-from-bottom duration-300">
       <div className="no-print">
-        <h2 className="text-3xl font-black text-gray-900">
-          AI Question Bank Generator
-        </h2>
+        <h2 className="text-3xl font-black text-gray-900">AI Question Bank Generator</h2>
         <p className="text-sm text-gray-600 mt-1">
-          Upload course syllabi, textbooks, or notes. Gemini AI parses the
-          document and builds a custom exam.
+          Upload course syllabi, textbooks, or notes. Gemini AI parses the document and builds a custom exam.
         </p>
       </div>
 
@@ -1061,7 +809,7 @@ export default function GeneratePage() {
                 {[
                   { id: "pdf_only", label: "PDF Only", icon: FileText },
                   { id: "pdf_context", label: "PDF + Context", icon: Zap },
-                  { id: "text_only", label: "Text Only", icon: Sliders },
+                  { id: "text_only", label: "Text Only", icon: Sliders }
                 ].map((mode) => {
                   const Icon = mode.icon;
                   return (
@@ -1092,65 +840,11 @@ export default function GeneratePage() {
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <FileText size={16} className="text-blue-600" />
-                    <h3 className="text-sm font-bold text-gray-900">
-                      Source Documents
-                    </h3>
+                    <h3 className="text-sm font-bold text-gray-900">Source Documents</h3>
                   </div>
-                  <span className="text-[10px] text-gray-500 font-bold">
-                    {files.length} uploaded
-                  </span>
+                  <span className="text-[10px] text-gray-500 font-bold">{files.length} uploaded</span>
                 </div>
-
-                {/* 3-Option Radio Selector for PDF Classification */}
-                <div className="space-y-1.5 pb-2">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-700 block">
-                    PDF Content Classification
-                  </label>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                    {[
-                      {
-                        id: "syllabus",
-                        label: "Syllabus",
-                        desc: "Extract content & generate questions via AI",
-                      },
-                      {
-                        id: "question_paper_with_answers",
-                        label: "Question Paper with Answers",
-                        desc: "Direct parser; extracts questions, options & answers",
-                      },
-                      {
-                        id: "question_paper_without_answers",
-                        label: "Question Paper without Answers",
-                        desc: "Direct parser; extracts questions & options only",
-                      },
-                    ].map((opt) => (
-                      <label
-                        key={opt.id}
-                        className={`p-2.5 border rounded-none flex flex-col cursor-pointer transition-all ${
-                          pdfClassification === opt.id
-                            ? "border-blue-600 bg-blue-50/60 ring-1 ring-blue-600 text-blue-900"
-                            : "border-gray-200 hover:border-gray-300 bg-white text-gray-700"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="radio"
-                            name="teacherPdfClassification"
-                            value={opt.id}
-                            checked={pdfClassification === opt.id}
-                            onChange={() => setPdfClassification(opt.id as any)}
-                            className="text-blue-600 focus:ring-blue-500 cursor-pointer"
-                          />
-                          <span className="font-bold text-xs">{opt.label}</span>
-                        </div>
-                        <p className="text-[10px] text-gray-500 mt-1 ml-5 leading-tight">
-                          {opt.desc}
-                        </p>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
+                
                 <label className="border-2 border-dashed border-gray-300 hover:border-blue-500 p-6 flex flex-col items-center gap-3 bg-gray-50/50 transition-colors cursor-pointer group relative">
                   <input
                     type="file"
@@ -1163,12 +857,8 @@ export default function GeneratePage() {
                     <UploadCloud size={24} />
                   </div>
                   <div className="text-center">
-                    <p className="font-bold text-gray-700 text-sm">
-                      Click or drag files here
-                    </p>
-                    <p className="text-[10px] text-gray-500 mt-1">
-                      PDF, DOCX, or TXT (Supports multiple)
-                    </p>
+                    <p className="font-bold text-gray-700 text-sm">Click or drag files here</p>
+                    <p className="text-[10px] text-gray-500 mt-1">PDF, DOCX, or TXT (Supports multiple)</p>
                   </div>
                 </label>
 
@@ -1180,16 +870,9 @@ export default function GeneratePage() {
                         className="flex items-center justify-between bg-white border border-gray-200 px-3 py-2 text-xs"
                       >
                         <div className="flex items-center gap-2 truncate max-w-[200px]">
-                          <FileText
-                            size={13}
-                            className="text-blue-600 shrink-0"
-                          />
-                          <span className="font-bold text-blue-600 truncate">
-                            {f.name}
-                          </span>
-                          <span className="text-[9px] text-gray-400 shrink-0">
-                            ({(f.size / 1024).toFixed(1)} KB)
-                          </span>
+                          <FileText size={13} className="text-blue-600 shrink-0" />
+                          <span className="font-bold text-blue-600 truncate">{f.name}</span>
+                          <span className="text-[9px] text-gray-400 shrink-0">({(f.size / 1024).toFixed(1)} KB)</span>
                         </div>
                         <button
                           type="button"
@@ -1210,11 +893,9 @@ export default function GeneratePage() {
               <div className="bg-white/80 border border-gray-200 shadow-sm backdrop-blur-sm p-6 space-y-4">
                 <div className="flex items-center gap-2">
                   <Sliders size={16} className="text-blue-600" />
-                  <h3 className="text-sm font-bold text-gray-900">
-                    Contextual Instructions
-                  </h3>
+                  <h3 className="text-sm font-bold text-gray-900">Contextual Instructions</h3>
                 </div>
-
+                
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
                     What should the AI focus on?
@@ -1240,302 +921,176 @@ export default function GeneratePage() {
               </div>
             )}
 
-            {/* Target Alignment Options Accordion - Only shown for Syllabus / AI text generation */}
-            {generationMode !== "text_only" &&
-              pdfClassification === "syllabus" && (
-                <div className="bg-white/80 border border-gray-200 shadow-sm backdrop-blur-sm p-6 space-y-4">
-                  <button
-                    type="button"
-                    onClick={() => setShowAdvanced(!showAdvanced)}
-                    className="flex items-center justify-between w-full text-left outline-none"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Sliders size={16} className="text-blue-600" />
-                      <h3 className="text-sm font-bold text-gray-900">
-                        Target Alignment Options
-                      </h3>
-                    </div>
-                    <span className="text-[10px] text-blue-600 font-bold hover:underline">
-                      {showAdvanced ? "Hide Options" : "Show Options"}
-                    </span>
-                  </button>
+            {/* Target Alignment Options Accordion */}
+            {generationMode !== "pdf_only" && (
+              <div className="bg-white/80 border border-gray-200 shadow-sm backdrop-blur-sm p-6 space-y-4">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced(!showAdvanced)}
+                  className="flex items-center justify-between w-full text-left outline-none"
+                >
+                  <div className="flex items-center gap-2">
+                    <Sliders size={16} className="text-blue-600" />
+                    <h3 className="text-sm font-bold text-gray-900">Target Alignment Options</h3>
+                  </div>
+                  <span className="text-[10px] text-blue-600 font-bold hover:underline">
+                    {showAdvanced ? "Hide Options" : "Show Options"}
+                  </span>
+                </button>
 
-                  {showAdvanced && (
-                    <div className="space-y-4 pt-2 border-t border-gray-200 animate-in fade-in duration-200">
-                      <div className="grid grid-cols-2 gap-3">
-                        {/* Difficulty */}
-                        <div className="space-y-1">
-                          <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">
-                            Difficulty
-                          </label>
-                          <select
-                            value={difficulty}
-                            onChange={(e) => setDifficulty(e.target.value)}
-                            className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-blue-600 font-bold"
-                          >
-                            <option value="mixed">Mixed Difficulty</option>
-                            <option value="easy">Easy / Recall</option>
-                            <option value="medium">Medium / Conceptual</option>
-                            <option value="hard">
-                              Hard / Critical Thinking
-                            </option>
-                          </select>
-                        </div>
-
-                        {/* Grade */}
-                        <div className="space-y-1">
-                          <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">
-                            Grade Level
-                          </label>
-                          <select
-                            value={grade}
-                            onChange={(e) => setGrade(e.target.value)}
-                            className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-blue-600 font-bold"
-                          >
-                            {[
-                              "1st Grade",
-                              "2nd Grade",
-                              "3rd Grade",
-                              "4th Grade",
-                              "5th Grade",
-                              "6th Grade",
-                              "7th Grade",
-                              "8th Grade",
-                              "9th Grade",
-                              "10th Grade",
-                              "11th Grade",
-                              "12th Grade",
-                            ].map((g) => (
-                              <option key={g} value={g}>
-                                {g}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        {/* Syllabus */}
-                        <div className="space-y-1">
-                          <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">
-                            Syllabus / Board
-                          </label>
-                          <input
-                            type="text"
-                            value={syllabus}
-                            onChange={(e) => setSyllabus(e.target.value)}
-                            placeholder="e.g. CBSE / State Board"
-                            className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-blue-600 font-bold"
-                          />
-                        </div>
-
-                        {/* Assessment Style */}
-                        <div className="space-y-1">
-                          <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">
-                            Style
-                          </label>
-                          <select
-                            value={assessmentStyle}
-                            onChange={(e) => setAssessmentStyle(e.target.value)}
-                            className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-blue-600 font-bold"
-                          >
-                            <option value="standard">Standard Exam</option>
-                            <option value="concept_focused">
-                              Concept Focused
-                            </option>
-                            <option value="application_based">
-                              Application Based
-                            </option>
-                            <option value="hots">
-                              HOTS (Higher-Order Thinking)
-                            </option>
-                          </select>
-                        </div>
-                      </div>
-
-                      {/* Topic */}
+                {showAdvanced && (
+                  <div className="space-y-4 pt-2 border-t border-gray-200 animate-in fade-in duration-200">
+                    <div className="grid grid-cols-2 gap-3">
+                      {/* Difficulty */}
                       <div className="space-y-1">
-                        <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">
-                          Topic / Subject Category
-                        </label>
+                        <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Difficulty</label>
+                        <select
+                           value={difficulty}
+                           onChange={(e) => setDifficulty(e.target.value)}
+                           className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-blue-600 font-bold"
+                        >
+                          <option value="mixed">Mixed Difficulty</option>
+                          <option value="easy">Easy / Recall</option>
+                          <option value="medium">Medium / Conceptual</option>
+                          <option value="hard">Hard / Critical Thinking</option>
+                        </select>
+                      </div>
+
+                      {/* Grade */}
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Grade Level</label>
+                        <select
+                          value={grade}
+                          onChange={(e) => setGrade(e.target.value)}
+                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-blue-600 font-bold"
+                        >
+                          {["1st Grade", "2nd Grade", "3rd Grade", "4th Grade", "5th Grade", "6th Grade", "7th Grade", "8th Grade", "9th Grade", "10th Grade", "11th Grade", "12th Grade"].map((g) => (
+                            <option key={g} value={g}>{g}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      {/* Syllabus */}
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Syllabus / Board</label>
                         <input
                           type="text"
-                          value={topic}
-                          onChange={(e) => setTopic(e.target.value)}
-                          placeholder="e.g. Biology - Photosynthesis"
+                          value={syllabus}
+                          onChange={(e) => setSyllabus(e.target.value)}
+                          placeholder="e.g. CBSE / State Board"
                           className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-blue-600 font-bold"
                         />
                       </div>
-                    </div>
-                  )}
-                </div>
-              )}
 
-            {/* Config Panel: Direct Extraction Mode Notice OR AI Parameter Controls */}
-            {generationMode !== "text_only" &&
-            pdfClassification !== "syllabus" ? (
-              <div className="bg-blue-50/70 border border-blue-200 p-5 space-y-3 shadow-sm">
-                <div className="flex items-center gap-2">
-                  <FileText size={16} className="text-blue-600" />
-                  <h3 className="text-xs font-black text-blue-900 uppercase tracking-wider">
-                    Direct Question Paper Extraction Mode
-                  </h3>
-                </div>
-                <p className="text-xs text-blue-800 leading-relaxed font-medium">
-                  The engine will automatically extract the{" "}
-                  <strong>exact total number of questions</strong> and{" "}
-                  <strong>exact original formats</strong> (MCQ, True/False,
-                  Short Answer, Diagram Questions, etc.) directly from your PDF.
-                  Question count and format filters are bypassed.
-                </p>
-                <div className="pt-1 flex items-center gap-2 text-[10px] text-blue-700 font-bold">
-                  <CheckCircle size={13} className="text-blue-600" />
-                  <span>
-                    {pdfClassification === "question_paper_with_answers"
-                      ? "Extracting questions + answer keys + embedded diagrams"
-                      : "Extracting questions + options + embedded diagrams"}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-white/80 border border-gray-200 shadow-sm backdrop-blur-sm p-6 space-y-5">
-                <div className="flex items-center gap-2 mb-1">
-                  <Sliders size={16} className="text-blue-600" />
-                  <h3 className="text-sm font-bold text-gray-900">
-                    Generator Configuration
-                  </h3>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                      Number of Questions
-                    </label>
-                    <div className="flex items-center gap-1">
-                      <input
-                        type="number"
-                        min={1}
-                        max={100}
-                        value={numQuestions}
-                        onChange={(e) => {
-                          const val = parseInt(e.target.value, 10);
-                          if (!isNaN(val))
-                            setNumQuestions(Math.min(Math.max(val, 1), 100));
-                        }}
-                        className="w-16 text-center border border-gray-300 font-extrabold text-sm py-0.5 px-1 bg-white text-gray-900 outline-none focus:border-blue-600"
-                      />
-                      <span className="text-xs font-bold text-gray-400">
-                        / 100
-                      </span>
-                    </div>
-                  </div>
-                  <input
-                    type="range"
-                    min={5}
-                    max={100}
-                    step={1}
-                    value={numQuestions}
-                    onChange={(e) => setNumQuestions(parseInt(e.target.value))}
-                    className="w-full accent-blue-600 cursor-pointer"
-                  />
-                  <div className="flex justify-between text-[10px] text-gray-400 font-bold">
-                    <span>5</span>
-                    <span>25</span>
-                    <span>50</span>
-                    <span>75</span>
-                    <span>100</span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {[5, 10, 20, 30, 50, 75, 100].map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => setNumQuestions(preset)}
-                        className={`px-2 py-0.5 text-[10px] font-bold border transition-all ${
-                          numQuestions === preset
-                            ? "bg-blue-600 border-blue-600 text-white"
-                            : "bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100"
-                        }`}
-                      >
-                        {preset}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                    Question Types
-                  </label>
-                  {[
-                    { key: "multiple_choice", label: "Multiple Choice (MCQ)" },
-                    { key: "true_false", label: "True / False" },
-                    { key: "short_answer", label: "Short Answer Prompts" },
-                    {
-                      key: "diagram_mcq",
-                      label: "Diagram-Based MCQ (AI Image Generated)",
-                      badge: "NEW",
-                      badgeColor:
-                        "bg-violet-100 text-violet-700 border-violet-200",
-                    },
-                    {
-                      key: "diagram_short_answer",
-                      label: "Diagram-Based Short Answer (AI Image Generated)",
-                      badge: "NEW",
-                      badgeColor:
-                        "bg-violet-100 text-violet-700 border-violet-200",
-                    },
-                  ].map(({ key, label, badge, badgeColor }) => (
-                    <label
-                      key={key}
-                      className="flex items-center gap-3 cursor-pointer group"
-                    >
-                      <div
-                        onClick={() =>
-                          setQuestionTypes({
-                            ...questionTypes,
-                            [key]: !(questionTypes as any)[key],
-                          })
-                        }
-                        className={`h-5 w-5 border-2 flex items-center justify-center transition-all cursor-pointer ${
-                          (questionTypes as any)[key]
-                            ? "bg-blue-600 border-blue-600 text-white"
-                            : "border-gray-300 bg-transparent"
-                        }`}
-                      >
-                        {(questionTypes as any)[key] && (
-                          <CheckCircle size={12} className="text-white" />
-                        )}
-                      </div>
-                      <span className="text-xs text-gray-700 group-hover:text-gray-900 transition-colors flex-1">
-                        {label}
-                      </span>
-                      {badge && (
-                        <span
-                          className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 border rounded-none ${badgeColor}`}
+                      {/* Assessment Style */}
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Style</label>
+                        <select
+                          value={assessmentStyle}
+                          onChange={(e) => setAssessmentStyle(e.target.value)}
+                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-blue-600 font-bold"
                         >
-                          {badge}
-                        </span>
-                      )}
-                    </label>
-                  ))}
-
-                  {(questionTypes.diagram_mcq ||
-                    questionTypes.diagram_short_answer) && (
-                    <div className="mt-2 p-3 bg-violet-50 border border-violet-200 rounded-none flex items-start gap-2">
-                      <ImageIcon
-                        size={13}
-                        className="text-violet-600 shrink-0 mt-0.5"
-                      />
-                      <p className="text-[10px] text-violet-700 font-medium leading-relaxed">
-                        Diagram questions will automatically generate a relevant
-                        educational illustration using AI. Images are saved to
-                        Cloudinary when you save the assessment.
-                      </p>
+                          <option value="standard">Standard Exam</option>
+                          <option value="concept_focused">Concept Focused</option>
+                          <option value="application_based">Application Based</option>
+                          <option value="hots">HOTS (Higher-Order Thinking)</option>
+                        </select>
+                      </div>
                     </div>
-                  )}
-                </div>
+
+                    {/* Topic */}
+                    <div className="space-y-1">
+                      <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Topic / Subject Category</label>
+                      <input
+                        type="text"
+                        value={topic}
+                        onChange={(e) => setTopic(e.target.value)}
+                        placeholder="e.g. Biology - Photosynthesis"
+                        className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-blue-600 font-bold"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             )}
+
+            {/* Config */}
+            <div className="bg-white/80 border border-gray-200 shadow-sm backdrop-blur-sm p-6 space-y-5">
+              <div className="flex items-center gap-2 mb-1">
+                <Sliders size={16} className="text-blue-600" />
+                <h3 className="text-sm font-bold text-gray-900">Generator Configuration</h3>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                  Number of Questions: <span className="text-gray-900 font-extrabold">{numQuestions}</span>
+                </label>
+                <input
+                  type="range" min={5} max={30} value={numQuestions}
+                  onChange={(e) => setNumQuestions(parseInt(e.target.value))}
+                  className="w-full accent-blue-600"
+                />
+                <div className="flex justify-between text-[10px] text-gray-400"><span>5</span><span>30</span></div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Question Types</label>
+                {[
+                  { key: "multiple_choice", label: "Multiple Choice (MCQ)" },
+                  { key: "true_false", label: "True / False" },
+                  { key: "short_answer", label: "Short Answer Prompts" },
+                  {
+                    key: "diagram_mcq",
+                    label: "Diagram-Based MCQ (AI Image Generated)",
+                    badge: "NEW",
+                    badgeColor:
+                      "bg-violet-100 text-violet-700 border-violet-200",
+                  },
+                  {
+                    key: "diagram_short_answer",
+                    label: "Diagram-Based Short Answer (AI Image Generated)",
+                    badge: "NEW",
+                    badgeColor:
+                      "bg-violet-100 text-violet-700 border-violet-200",
+                  },
+                ].map(({ key, label, badge, badgeColor }) => (
+                  <label key={key} className="flex items-center gap-3 cursor-pointer group">
+                    <div
+                      onClick={() => setQuestionTypes({ ...questionTypes, [key]: !(questionTypes as any)[key] })}
+                      className={`h-5 w-5 border-2 flex items-center justify-center transition-all cursor-pointer ${
+                        (questionTypes as any)[key] ? "bg-blue-600 border-blue-600 text-white" : "border-gray-300 bg-transparent"
+                      }`}
+                    >
+                      {(questionTypes as any)[key] && <CheckCircle size={12} className="text-white" />}
+                    </div>
+                    <span className="text-xs text-gray-700 group-hover:text-gray-900 transition-colors flex-1">{label}</span>
+                    {badge && (
+                      <span
+                        className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 border rounded-none ${badgeColor}`}
+                      >
+                        {badge}
+                      </span>
+                    )}
+                  </label>
+                ))}
+
+                {(questionTypes.diagram_mcq ||
+                  questionTypes.diagram_short_answer) && (
+                  <div className="mt-2 p-3 bg-violet-50 border border-violet-200 rounded-none flex items-start gap-2">
+                    <ImageIcon
+                      size={13}
+                      className="text-violet-600 shrink-0 mt-0.5"
+                    />
+                    <p className="text-[10px] text-violet-700 font-medium leading-relaxed">
+                      Diagram questions will automatically generate a relevant
+                      educational illustration using AI. Images are saved to
+                      Cloudinary when you save the assessment.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
 
             {generatorError && (
               <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 text-xs text-red-600">
@@ -1549,36 +1104,20 @@ export default function GeneratePage() {
               disabled={
                 generatorLoading ||
                 (generationMode === "pdf_only" && files.length === 0) ||
-                (generationMode === "pdf_context" &&
-                  (files.length === 0 || !contextText.trim())) ||
+                (generationMode === "pdf_context" && (files.length === 0 || !contextText.trim())) ||
                 (generationMode === "text_only" && !contextText.trim())
               }
-              className="w-full bg-brand-red hover:bg-[#b01f1f] disabled:opacity-50 disabled:cursor-not-allowed py-4 font-black text-sm flex items-center justify-center gap-2 transition-all shadow-sm text-white animate-in cursor-pointer"
+              className="w-full bg-brand-red hover:bg-[#b01f1f] disabled:opacity-50 disabled:cursor-not-allowed py-4 font-black text-sm flex items-center justify-center gap-2 transition-all shadow-sm text-white animate-in"
             >
               {generatorLoading ? (
                 <>
-                  <LoaderIcon size={16} className="animate-spin text-white" />
-                  {generationMode !== "text_only" &&
-                  pdfClassification !== "syllabus"
-                    ? "Parsing Question Paper PDF..."
-                    : generationMode === "text_only"
-                      ? "Generating Questions..."
-                      : "Processing Documents..."}
+                  <LoaderIcon size={16} className="animate-spin text-white" /> 
+                  {generationMode === "text_only" ? "Generating Questions..." : "Processing Documents..."}
                 </>
               ) : (
                 <>
-                  {generationMode !== "text_only" &&
-                  pdfClassification !== "syllabus" ? (
-                    <>
-                      <FileText size={16} />
-                      Extract Questions From Paper
-                    </>
-                  ) : (
-                    <>
-                      <Zap size={16} />
-                      Execute Gemini Generator
-                    </>
-                  )}
+                  <Zap size={16} /> 
+                  Execute Gemini Generator
                 </>
               )}
             </button>
@@ -1589,11 +1128,7 @@ export default function GeneratePage() {
         <div className="lg:col-span-3 space-y-6 print-page relative h-full overflow-y-auto custom-scrollbar bg-white/20 border border-gray-200 rounded-none px-6 pb-6 space-y-4 shadow-sm backdrop-blur-sm">
           {/* Print Watermark */}
           <div className="print-watermark-container">
-            <img
-              src="/images/ACHARIYA-lOGO-OUTLINE-01.png"
-              className="print-watermark-image"
-              alt="Watermark"
-            />
+            <img src="/images/ACHARIYA-lOGO-OUTLINE-01.png" className="print-watermark-image" alt="Watermark" />
           </div>
 
           {/* Print Styles */}
@@ -1658,45 +1193,34 @@ export default function GeneratePage() {
                   {printConfig.schoolName}
                 </div>
               )}
-
+              
               {/* Three Column Top Row */}
               <div className="grid grid-cols-3 items-center gap-4 text-xs font-semibold">
                 {/* Left Column: Date */}
                 <div className="text-left text-slate-700">
-                  <span className="block font-bold text-slate-500 uppercase tracking-wider text-[9px]">
-                    Date
-                  </span>
-                  <span className="text-slate-900 font-extrabold text-[11px] mt-0.5 block">
-                    {printConfig.date}
-                  </span>
+                  <span className="block font-bold text-slate-500 uppercase tracking-wider text-[9px]">Date</span>
+                  <span className="text-slate-900 font-extrabold text-[11px] mt-0.5 block">{printConfig.date}</span>
                 </div>
-
+                
                 {/* Center Column: Title, and Subject & Lesson below */}
                 <div className="text-center space-y-1">
                   <h1 className="text-xl font-black tracking-tight uppercase text-black leading-tight">
                     {printConfig.assessmentName}
                   </h1>
                   <p className="text-[10px] text-slate-600 font-bold uppercase tracking-wide">
-                    {printConfig.subject}
-                    {printConfig.lesson ? ` · ${printConfig.lesson}` : ""}
+                    {printConfig.subject}{printConfig.lesson ? ` · ${printConfig.lesson}` : ""}
                   </p>
                 </div>
-
+                
                 {/* Right Column: Duration */}
                 <div className="text-right text-slate-700">
-                  <span className="block font-bold text-slate-500 uppercase tracking-wider text-[9px]">
-                    Duration
-                  </span>
-                  <span className="text-slate-900 font-extrabold text-[11px] mt-0.5 block">
-                    {printConfig.duration}
-                  </span>
+                  <span className="block font-bold text-slate-500 uppercase tracking-wider text-[9px]">Duration</span>
+                  <span className="text-slate-900 font-extrabold text-[11px] mt-0.5 block">{printConfig.duration}</span>
                 </div>
               </div>
 
               <div className="mt-6 text-[10px] text-slate-500 italic leading-relaxed border-l-2 border-slate-300 pl-3">
-                Instructions: Read all questions carefully. Select the most
-                appropriate option or provide a clear and concise response in
-                the designated spaces.
+                Instructions: Read all questions carefully. Select the most appropriate option or provide a clear and concise response in the designated spaces.
               </div>
             </div>
           )}
@@ -1709,56 +1233,39 @@ export default function GeneratePage() {
                   {printConfig.schoolName}
                 </div>
               )}
-
+              
               <div className="flex justify-between items-start border-t border-slate-200 pt-3 mt-2">
                 <div>
                   <h1 className="text-2xl font-black tracking-tight uppercase text-black leading-tight">
                     {printConfig.assessmentName}
                   </h1>
                   <p className="text-xs text-slate-600 mt-1 font-semibold uppercase">
-                    {printConfig.subject}
-                    {printConfig.lesson ? ` · ${printConfig.lesson}` : ""}
+                    {printConfig.subject}{printConfig.lesson ? ` · ${printConfig.lesson}` : ""}
                   </p>
                 </div>
                 <div className="text-right text-xs text-slate-500">
-                  <p className="font-bold text-black uppercase tracking-wider">
-                    Achariya Educator Platform
-                  </p>
+                  <p className="font-bold text-black uppercase tracking-wider">Achariya Educator Platform</p>
                   <p className="mt-0.5">{printConfig.date}</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-4 mt-6 p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-black">
                 <div>
-                  <span className="font-bold text-slate-500 uppercase tracking-wider text-[9px] block">
-                    Subject Category
-                  </span>
-                  <span className="text-slate-800 font-extrabold text-[11px] mt-0.5 block">
-                    {printConfig.subject || "General"}
-                  </span>
+                  <span className="font-bold text-slate-500 uppercase tracking-wider text-[9px] block">Subject Category</span>
+                  <span className="text-slate-800 font-extrabold text-[11px] mt-0.5 block">{printConfig.subject || "General"}</span>
                 </div>
                 <div>
-                  <span className="font-bold text-slate-500 uppercase tracking-wider text-[9px] block">
-                    Duration Allowance
-                  </span>
-                  <span className="text-slate-800 font-extrabold text-[11px] mt-0.5 block">
-                    {printConfig.duration}
-                  </span>
+                  <span className="font-bold text-slate-500 uppercase tracking-wider text-[9px] block">Duration Allowance</span>
+                  <span className="text-slate-800 font-extrabold text-[11px] mt-0.5 block">{printConfig.duration}</span>
                 </div>
                 <div>
-                  <span className="font-bold text-slate-500 uppercase tracking-wider text-[9px] block">
-                    Difficulty Level
-                  </span>
-                  <span className="text-slate-800 font-extrabold text-[11px] mt-0.5 block uppercase">
-                    {difficulty}
-                  </span>
+                  <span className="font-bold text-slate-500 uppercase tracking-wider text-[9px] block">Difficulty Level</span>
+                  <span className="text-slate-800 font-extrabold text-[11px] mt-0.5 block uppercase">{difficulty}</span>
                 </div>
               </div>
 
               <div className="mt-6 text-[10px] text-slate-500 italic leading-relaxed border-l-2 border-slate-300 pl-3">
-                Instructions: Read all questions carefully. Select the most
-                appropriate option or provide a clear and concise response in
-                the designated spaces.
+                Instructions: Read all questions carefully. Select the most appropriate option or provide a clear and concise response in the designated spaces.
               </div>
             </div>
           )}
@@ -1773,7 +1280,7 @@ export default function GeneratePage() {
                 >
                   <Plus size={12} /> Add Question
                 </button>
-
+                
                 <button
                   type="button"
                   onClick={() => openPrintModal("print")}
@@ -1812,61 +1319,19 @@ export default function GeneratePage() {
           {generatorLoading ? (
             <div className="bg-white border border-gray-200 rounded-none p-16 text-center text-gray-500 h-1/2 flex flex-col items-center justify-start space-y-6 no-print shadow-sm min-h-[350px]">
               <h3 className="text-lg font-extrabold flex items-center gap-2">
-                <TimerIcon />
+                <TimerIcon/>
                 <span className="text-gray-900 font-extrabold">
                   Please Wait, It May Take Few Minutes...
                 </span>
               </h3>
-              <Loader
-                variant="inline"
-                message="Formulating questions..."
-                className="scale-150 py-8"
-              />
+              <Loader variant="inline" message="Formulating questions..." className="scale-150 py-8" />
               <div className="space-y-2 max-w-md">
                 <p className="text-[10px] font-black uppercase tracking-wider text-blue-600 animate-pulse flex items-end mx-auto justify-center gap-1">
-                  <Lightbulb size={18} /> Did you know?
+                 <Lightbulb size={18}/> Did you know?
                 </p>
                 <p className="text-xs text-gray-700 leading-relaxed font-bold italic text-center">
                   "{currentFact}"
                 </p>
-              </div>
-            </div>
-          ) : generatorError ? (
-            <div className="bg-white border border-red-200 p-12 text-center space-y-5 no-print shadow-sm">
-              <div className="h-16 w-16 bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto shadow-sm">
-                <AlertCircle size={32} />
-              </div>
-              <div className="space-y-2 max-w-lg mx-auto">
-                <h3 className="text-base font-extrabold text-gray-900">
-                  Question Generation Failed
-                </h3>
-                <p className="text-xs text-red-700 font-semibold leading-relaxed bg-red-50 p-4 border border-red-200 break-words">
-                  {generatorError}
-                </p>
-                <p className="text-[11px] text-gray-500">
-                  Please adjust the question count, syllabus parameters, or
-                  contextual instructions and try again.
-                </p>
-              </div>
-              <div className="pt-2 flex justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setGeneratorError(null);
-                    formRef.current?.requestSubmit();
-                  }}
-                  className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-5 py-2.5 shadow-sm transition-colors cursor-pointer flex items-center gap-2"
-                >
-                  <RefreshCw size={13} />
-                  <span>Retry Generation</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setGeneratorError(null)}
-                  className="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs font-bold px-4 py-2.5 shadow-sm transition-colors cursor-pointer"
-                >
-                  Dismiss
-                </button>
               </div>
             </div>
           ) : generatedQuestions.length === 0 ? (
@@ -1877,18 +1342,13 @@ export default function GeneratePage() {
               <div>
                 <p className="font-black text-gray-700 text-base">
                   {generationMode === "pdf_only" && "Upload documents to begin"}
-                  {generationMode === "pdf_context" &&
-                    "Upload documents & add instructions"}
-                  {generationMode === "text_only" &&
-                    "Provide text instructions to generate"}
+                  {generationMode === "pdf_context" && "Upload documents & add instructions"}
+                  {generationMode === "text_only" && "Provide text instructions to generate"}
                 </p>
                 <p className="text-xs text-gray-500 max-w-[280px] mx-auto mt-2">
-                  {generationMode === "pdf_only" &&
-                    "Gemini AI will extract key syllabus facts and build your comprehensive exam bank."}
-                  {generationMode === "pdf_context" &&
-                    "Combine reference literature with your specific focal points and page ranges."}
-                  {generationMode === "text_only" &&
-                    "Standalone AI generation tailored by syllabus, difficulty, grade, and topic."}
+                  {generationMode === "pdf_only" && "Gemini AI will extract key syllabus facts and build your comprehensive exam bank."}
+                  {generationMode === "pdf_context" && "Combine reference literature with your specific focal points and page ranges."}
+                  {generationMode === "text_only" && "Standalone AI generation tailored by syllabus, difficulty, grade, and topic."}
                 </p>
               </div>
             </div>
@@ -1898,85 +1358,53 @@ export default function GeneratePage() {
               {newQuestionForm && (
                 <div className="bg-white border border-blue-200 p-5 space-y-4 shadow-md">
                   <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-                    <span className="text-xs font-black uppercase tracking-widest text-blue-600">
-                      Draft New Question
-                    </span>
-                    <button
-                      onClick={() => {
-                        setNewQuestionForm(null);
-                        setNewQuestionError(null);
-                      }}
-                      className="p-1 text-gray-400 hover:text-gray-600 transition-colors"
-                    >
+                    <span className="text-xs font-black uppercase tracking-widest text-blue-600">Draft New Question</span>
+                    <button onClick={() => { setNewQuestionForm(null); setNewQuestionError(null); }} className="p-1 text-gray-400 hover:text-gray-600 transition-colors">
                       <X size={14} />
                     </button>
-                    {/* Question Type Options */}
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
-                        Question Type
-                      </label>
-                      <div className="flex flex-wrap gap-2">
-                        {[
-                          { val: "multiple_choice", label: "Multiple Choice" },
-                          { val: "true_false", label: "True / False" },
-                          { val: "short_answer", label: "Short Answer" },
-                          { val: "diagram_mcq", label: "Diagram MCQ" },
-                          {
-                            val: "diagram_short_answer",
-                            label: "Diagram Short Answer",
-                          },
-                        ].map((t) => (
-                          <button
-                            key={t.val}
-                            type="button"
-                            onClick={() => {
-                              setNewQuestionForm({
-                                ...newQuestionForm,
-                                type: t.val,
-                                options:
-                                  t.val === "multiple_choice" ||
-                                  t.val === "diagram_mcq"
-                                    ? ["", "", "", ""]
-                                    : t.val === "true_false"
-                                      ? ["True", "False"]
-                                      : [],
-                                correctAnswer:
-                                  t.val === "true_false" ? "True" : "",
-                                imageUrl: isDiagramType(t.val)
-                                  ? newQuestionForm.imageUrl
-                                  : undefined,
-                                imagePending: isDiagramType(t.val)
-                                  ? newQuestionForm.imagePending
-                                  : false,
-                              });
-                              setNewQuestionError(null);
-                            }}
-                            className={`px-3 py-1.5 text-xs font-bold border transition-all ${
-                              newQuestionForm.type === t.val
-                                ? "bg-blue-600 border-blue-600 text-white"
-                                : "bg-gray-50 border-gray-200 text-gray-650 hover:text-gray-900"
-                            }`}
-                          >
-                            {t.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>{" "}
-                  </div>
+                                  {/* Question Type Options */}
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Question Type</label>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { val: "multiple_choice", label: "Multiple Choice" },
+                        { val: "true_false", label: "True / False" },
+                        { val: "short_answer", label: "Short Answer" },
+                        { val: "diagram_mcq", label: "Diagram MCQ" },
+                        { val: "diagram_short_answer", label: "Diagram Short Answer" }
+                      ].map((t) => (
+                        <button
+                          key={t.val}
+                          type="button"
+                          onClick={() => {
+                            setNewQuestionForm({
+                              ...newQuestionForm,
+                              type: t.val,
+                              options: (t.val === "multiple_choice" || t.val === "diagram_mcq") ? ["", "", "", ""] : t.val === "true_false" ? ["True", "False"] : [],
+                              correctAnswer: t.val === "true_false" ? "True" : "",
+                              imageUrl: isDiagramType(t.val) ? newQuestionForm.imageUrl : undefined,
+                              imagePending: isDiagramType(t.val) ? newQuestionForm.imagePending : false,
+                            });
+                            setNewQuestionError(null);
+                          }}
+                          className={`px-3 py-1.5 text-xs font-bold border transition-all ${
+                            newQuestionForm.type === t.val
+                              ? "bg-blue-600 border-blue-600 text-white"
+                              : "bg-gray-50 border-gray-200 text-gray-650 hover:text-gray-900"
+                          }`}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>    </div>
 
                   {/* Question Text */}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
-                      Question Text
-                    </label>
+                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Question Text</label>
                     <textarea
                       value={newQuestionForm.question}
-                      onChange={(e) =>
-                        setNewQuestionForm({
-                          ...newQuestionForm,
-                          question: e.target.value,
-                        })
-                      }
+                      onChange={(e) => setNewQuestionForm({ ...newQuestionForm, question: e.target.value })}
                       placeholder="Type the question..."
                       rows={2}
                       className="w-full bg-white border border-gray-300 px-3 py-2 text-sm font-bold text-gray-900 outline-none focus:border-blue-600 resize-none"
@@ -2054,7 +1482,10 @@ export default function GeneratePage() {
                         </div>
                       ) : (
                         <label className="border-2 border-dashed border-violet-300 hover:border-violet-500 rounded-none p-5 flex flex-col items-center gap-2 bg-violet-50/30 cursor-pointer transition-colors">
-                          <UploadCloud size={20} className="text-violet-400" />
+                          <UploadCloud
+                            size={20}
+                            className="text-violet-400"
+                          />
                           <p className="text-xs text-violet-600 font-bold">
                             Upload diagram image
                           </p>
@@ -2077,67 +1508,43 @@ export default function GeneratePage() {
                   )}
 
                   {/* Options & Correct Answer fields based on type */}
-                  {(newQuestionForm.type === "multiple_choice" ||
-                    newQuestionForm.type === "diagram_mcq") && (
+                  {(newQuestionForm.type === "multiple_choice" || newQuestionForm.type === "diagram_mcq") && (
                     <div className="space-y-3">
-                      <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
-                        Options
-                      </label>
+                      <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Options</label>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        {newQuestionForm.options.map(
-                          (opt: string, optIdx: number) => (
-                            <div
-                              key={optIdx}
-                              className="flex items-center gap-2"
-                            >
-                              <span className="text-xs font-bold text-blue-600">
-                                {String.fromCharCode(65 + optIdx)}.
-                              </span>
-                              <input
-                                value={opt}
-                                onChange={(e) => {
-                                  const newOpts = [...newQuestionForm.options];
-                                  newOpts[optIdx] = e.target.value;
-                                  setNewQuestionForm({
-                                    ...newQuestionForm,
-                                    options: newOpts,
-                                  });
-                                }}
-                                placeholder={`Option ${String.fromCharCode(65 + optIdx)}`}
-                                className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-700 outline-none focus:border-blue-600"
-                              />
-                            </div>
-                          ),
-                        )}
+                        {newQuestionForm.options.map((opt: string, optIdx: number) => (
+                          <div key={optIdx} className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-blue-600">{String.fromCharCode(65 + optIdx)}.</span>
+                            <input
+                              value={opt}
+                              onChange={(e) => {
+                                const newOpts = [...newQuestionForm.options];
+                                newOpts[optIdx] = e.target.value;
+                                setNewQuestionForm({ ...newQuestionForm, options: newOpts });
+                              }}
+                              placeholder={`Option ${String.fromCharCode(65 + optIdx)}`}
+                              className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-700 outline-none focus:border-blue-600"
+                            />
+                          </div>
+                        ))}
                       </div>
 
                       <div className="space-y-1.5 mt-2">
-                        <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 font-bold">
-                          Correct Answer
-                        </label>
+                        <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 font-bold">Correct Answer</label>
                         <select
                           value={newQuestionForm.correctAnswer}
-                          onChange={(e) =>
-                            setNewQuestionForm({
-                              ...newQuestionForm,
-                              correctAnswer: e.target.value,
-                            })
-                          }
+                          onChange={(e) => setNewQuestionForm({ ...newQuestionForm, correctAnswer: e.target.value })}
                           className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-700 outline-none focus:border-blue-600"
                         >
                           <option value="">Select Correct Option</option>
-                          {newQuestionForm.options.map(
-                            (opt: string, optIdx: number) => {
-                              const label =
-                                opt.trim() ||
-                                `Option ${String.fromCharCode(65 + optIdx)}`;
-                              return (
-                                <option key={optIdx} value={opt}>
-                                  {String.fromCharCode(65 + optIdx)}. {label}
-                                </option>
-                              );
-                            },
-                          )}
+                          {newQuestionForm.options.map((opt: string, optIdx: number) => {
+                            const label = opt.trim() || `Option ${String.fromCharCode(65 + optIdx)}`;
+                            return (
+                              <option key={optIdx} value={opt}>
+                                {String.fromCharCode(65 + optIdx)}. {label}
+                              </option>
+                            );
+                          })}
                         </select>
                       </div>
                     </div>
@@ -2145,26 +1552,16 @@ export default function GeneratePage() {
 
                   {newQuestionForm.type === "true_false" && (
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
-                        Correct Answer
-                      </label>
+                      <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Correct Answer</label>
                       <div className="flex gap-4">
                         {["True", "False"].map((val) => (
-                          <label
-                            key={val}
-                            className="flex items-center gap-2 cursor-pointer text-xs text-gray-700"
-                          >
+                          <label key={val} className="flex items-center gap-2 cursor-pointer text-xs text-gray-700">
                             <input
                               type="radio"
                               name="gen_tf_answer"
                               value={val}
                               checked={newQuestionForm.correctAnswer === val}
-                              onChange={() =>
-                                setNewQuestionForm({
-                                  ...newQuestionForm,
-                                  correctAnswer: val,
-                                })
-                              }
+                              onChange={() => setNewQuestionForm({ ...newQuestionForm, correctAnswer: val })}
                               className="accent-blue-600"
                             />
                             {val}
@@ -2176,17 +1573,10 @@ export default function GeneratePage() {
 
                   {newQuestionForm.type === "short_answer" && (
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
-                        Correct Answer Solution
-                      </label>
+                      <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Correct Answer Solution</label>
                       <input
                         value={newQuestionForm.correctAnswer}
-                        onChange={(e) =>
-                          setNewQuestionForm({
-                            ...newQuestionForm,
-                            correctAnswer: e.target.value,
-                          })
-                        }
+                        onChange={(e) => setNewQuestionForm({ ...newQuestionForm, correctAnswer: e.target.value })}
                         placeholder="Enter the expected correct answer..."
                         className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-700 outline-none focus:border-blue-600"
                       />
@@ -2195,17 +1585,10 @@ export default function GeneratePage() {
 
                   {/* Explanation */}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">
-                      Explanation / Reasoning (Optional)
-                    </label>
+                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Explanation / Reasoning (Optional)</label>
                     <textarea
                       value={newQuestionForm.explanation || ""}
-                      onChange={(e) =>
-                        setNewQuestionForm({
-                          ...newQuestionForm,
-                          explanation: e.target.value,
-                        })
-                      }
+                      onChange={(e) => setNewQuestionForm({ ...newQuestionForm, explanation: e.target.value })}
                       placeholder="Explain why this answer is correct..."
                       rows={2}
                       className="w-full bg-gray-50 border border-gray-200 px-3 py-2 text-xs text-gray-600 outline-none resize-none italic focus:border-blue-600"
@@ -2221,10 +1604,7 @@ export default function GeneratePage() {
                   <div className="flex justify-end gap-2 pt-2 border-t border-gray-200">
                     <button
                       type="button"
-                      onClick={() => {
-                        setNewQuestionForm(null);
-                        setNewQuestionError(null);
-                      }}
+                      onClick={() => { setNewQuestionForm(null); setNewQuestionError(null); }}
                       className="px-3 py-1.5 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-600"
                     >
                       Cancel
@@ -2240,72 +1620,8 @@ export default function GeneratePage() {
                 </div>
               )}
 
-              {/* Unassigned Diagrams Tray */}
-              {unassignedImages.length > 0 && (
-                <div className="bg-amber-50 border border-amber-300 p-4 space-y-3 no-print">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <AlertCircle size={16} className="text-amber-600" />
-                      <h4 className="text-xs font-black text-amber-900 uppercase tracking-wider">
-                        Unassigned Diagrams ({unassignedImages.length})
-                      </h4>
-                    </div>
-                    <span className="text-[10px] text-amber-700 font-bold">
-                      Extracted from PDF but not automatically linked
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    {unassignedImages.map((uImg, uIdx) => (
-                      <div
-                        key={uImg.id || uIdx}
-                        className="bg-white border border-amber-200 p-2 space-y-2"
-                      >
-                        <img
-                          src={uImg.url}
-                          alt={`Unassigned Diagram ${uIdx + 1}`}
-                          className="w-full h-24 object-contain bg-gray-50 border border-gray-100"
-                        />
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-[9px] text-gray-500 font-bold">
-                            Page {uImg.pageNumber}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedImageForReassign({ url: uImg.url });
-                              setTargetQuestionForReassign(0);
-                              setShowReassignModal(true);
-                            }}
-                            className="bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold px-2 py-1 cursor-pointer transition-colors shadow-sm"
-                          >
-                            Assign to Q
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {validationError && (
-                <div className="bg-red-50 border-2 border-red-500 p-4 text-xs text-red-800 font-bold flex items-center justify-between gap-3 no-print shadow-sm animate-in fade-in slide-in-from-top-2 duration-150">
-                  <div className="flex items-center gap-2">
-                    <AlertCircle size={18} className="text-red-600 shrink-0" />
-                    <span>{validationError}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setValidationError(null)}
-                    className="text-red-500 hover:text-red-700 font-extrabold cursor-pointer"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              )}
-
               {generatedQuestions.map((q, idx) => (
                 <div
-                  id={`question-card-${idx}`}
                   key={q.id}
                   draggable={true}
                   onDragStart={(e) => {
@@ -2323,203 +1639,114 @@ export default function GeneratePage() {
                     setGeneratedQuestions(updated);
                     setDraggedIndex(null);
                   }}
-                  className={`p-5 space-y-3 relative transition-all shadow-sm print:bg-white print:border-gray-300 print:text-black print:shadow-none print:p-4 print:mb-4 print:page-break-inside-avoid ${
-                    highlightedQuestionIdx === idx
-                      ? "bg-red-50/50 border-2 border-red-500 ring-4 ring-red-400/30 animate-pulse shadow-md"
-                      : "bg-white/80 border border-gray-200 hover:border-blue-500/40"
-                  }`}
+                  className="bg-white/80 border border-gray-200 p-5 space-y-3 relative transition-all hover:border-blue-500/40 shadow-sm print:bg-white print:border-gray-300 print:text-black print:shadow-none print:p-4 print:mb-4 print:page-break-inside-avoid"
                 >
-                  {highlightedQuestionIdx === idx && (
-                    <div className="bg-red-600 text-white px-3 py-1.5 text-xs font-bold flex items-center justify-between gap-2 shadow-sm no-print">
-                      <div className="flex items-center gap-1.5">
-                        <AlertCircle size={14} />
-                        <span>Action Required: Please configure the Correct Answer for Question #{idx + 1}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setHighlightedQuestionIdx(null)}
-                        className="text-white hover:text-red-200 cursor-pointer"
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
-                  )}
-
                   <div className="flex items-center justify-between gap-2 no-print">
                     <div className="flex items-center gap-2">
-                      <div
-                        className="cursor-move p-1 text-gray-400 hover:text-gray-700"
-                        title="Drag to reorder"
-                      >
+                      <div className="cursor-move p-1 text-gray-400 hover:text-gray-700" title="Drag to reorder">
                         <GripVertical size={14} />
                       </div>
                       <span className="h-6 w-6 bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center font-bold text-[10px] shrink-0">
                         {idx + 1}
                       </span>
                     </div>
-                    <span className="text-[9px] font-black uppercase tracking-widest text-gray-500 flex-1">
-                      {q.type.replace(/_/g, " ")}
-                    </span>
-                    {q.requiresReview && (
-                      <span className="text-[9px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-none mr-2">
-                        Needs Review
-                      </span>
-                    )}
-                    {(isDiagramType(q.type) ||
-                      q.imageUrl ||
-                      (q.images && q.images.length > 0)) && (
+                    <span className="text-[9px] font-black uppercase tracking-widest text-gray-500 flex-1">{q.type.replace(/_/g, " ")}</span>
+                    {isDiagramType(q.type) && (
                       <span className="text-[9px] font-black uppercase bg-violet-100 text-violet-700 border border-violet-200 px-1.5 py-0.5 rounded-none mr-2">
                         Diagram
                       </span>
                     )}
-                    <button
-                      onClick={() => removeQuestion(idx)}
-                      className="p-1 text-gray-400 hover:text-red-500 transition-colors"
-                    >
+                    <button onClick={() => removeQuestion(idx)} className="p-1 text-gray-400 hover:text-red-500 transition-colors">
                       <Trash2 size={13} />
                     </button>
                   </div>
 
                   {/* Diagram image section */}
-                  {(isDiagramType(q.type) ||
-                    q.imageUrl ||
-                    (q.images && q.images.length > 0)) && (
+                  {isDiagramType(q.type) && (
                     <div className="space-y-2 print:hidden">
                       {q.imageGenerating ? (
-                        <div className="h-44 bg-gradient-to-r from-violet-50 via-purple-50 to-violet-50 border border-violet-200 rounded-none flex flex-col items-center justify-center gap-3 p-4">
-                          <div className="flex items-center gap-2">
-                            <ImageIcon
-                              size={24}
-                              className="text-violet-500 animate-bounce"
-                            />
-                            <p className="text-xs text-violet-800 font-bold">
-                              Generating educational diagram with AI...
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleCancelImageGeneration(idx)}
-                            className="bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-bold px-3 py-1.5 rounded-none shadow-sm cursor-pointer flex items-center gap-1.5 transition-colors"
-                          >
-                            <X size={13} /> Cancel & Upload Manually
-                          </button>
+                        <div className="h-48 bg-gradient-to-r from-violet-50 via-purple-50 to-violet-50 border border-violet-200 rounded-none flex flex-col items-center justify-center gap-3 animate-pulse">
+                          <ImageIcon size={28} className="text-violet-400" />
+                          <p className="text-xs text-violet-600 font-bold">
+                            Generating diagram with AI...
+                          </p>
                         </div>
-                      ) : (q.imageUrl || (q.images && q.images.length > 0)) &&
-                        !editingImageIdx[idx] ? (
-                        <div className="space-y-2">
-                          {(q.images && q.images.length > 0
-                            ? q.images
-                            : [q.imageUrl!]
-                          ).map((imgSrc, imgIdx) => (
-                            <div
-                              key={imgIdx}
-                              className="relative group border border-gray-200 bg-gray-50 p-1"
+                      ) : q.imageUrl && !editingImageIdx[idx] ? (
+                        <div className="relative group">
+                          <img
+                            src={q.imageUrl}
+                            alt={`Diagram for question ${idx + 1}`}
+                            className="w-full max-h-56 object-contain border border-gray-200 rounded-none bg-gray-50"
+                          />
+                          <div className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button
+                              type="button"
+                              onClick={() => handleRegenerateImage(idx)}
+                              className="bg-white border border-gray-300 text-gray-650 hover:text-violet-600 p-1.5 rounded-none shadow-sm cursor-pointer"
+                              title="Re-generate with AI"
                             >
-                              <img
-                                src={imgSrc}
-                                alt={`Diagram for question ${idx + 1}`}
-                                className="w-full max-h-56 object-contain"
-                              />
-                              <div className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedImageForReassign({
-                                      url: imgSrc,
-                                      fromQIdx: idx,
-                                    });
-                                    setTargetQuestionForReassign(idx);
-                                    setShowReassignModal(true);
-                                  }}
-                                  className="bg-white border border-gray-300 text-blue-600 hover:bg-blue-50 px-2 py-1 text-[10px] font-bold shadow-sm cursor-pointer"
-                                  title="Reassign to another question"
-                                >
-                                  Reassign
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setGeneratedQuestions((prev) => {
-                                      const updated = [...prev];
-                                      const curQ = { ...updated[idx] };
-                                      curQ.images = (curQ.images || []).filter(
-                                        (u) => u !== imgSrc,
-                                      );
-                                      if (curQ.imageUrl === imgSrc) {
-                                        curQ.imageUrl =
-                                          curQ.images[0] || undefined;
-                                      }
-                                      updated[idx] = curQ;
-                                      return updated;
-                                    });
-                                    setUnassignedImages((prev) => [
-                                      ...prev,
-                                      {
-                                        id: `temp-img-${Date.now()}`,
-                                        url: imgSrc,
-                                        pageNumber: 1,
-                                      },
-                                    ]);
-                                  }}
-                                  className="bg-white border border-gray-300 text-red-600 hover:bg-red-50 p-1 shadow-sm cursor-pointer"
-                                  title="Detach image"
-                                >
-                                  <X size={11} />
-                                </button>
-                              </div>
+                              <RefreshCw size={11} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setEditingImageIdx((prev) => ({
+                                  ...prev,
+                                  [idx]: true,
+                                }))
+                              }
+                              className="bg-white border border-gray-300 text-gray-650 hover:text-blue-600 p-1.5 rounded-none shadow-sm cursor-pointer"
+                              title="Edit Image URL or File"
+                            >
+                              <Edit2 size={11} />
+                            </button>
+                          </div>
+                          {q.imagePending && (
+                            <div className="absolute bottom-2 left-2 bg-amber-50 border border-amber-200 text-amber-700 text-[9px] font-black px-2 py-1 rounded-none uppercase tracking-wider font-bold">
+                              Will upload to Cloudinary on Save
                             </div>
-                          ))}
+                          )}
                         </div>
                       ) : (
-                        <div className="border border-dashed border-violet-300 p-5 flex flex-col gap-3 bg-violet-50/15">
-                          <div className="flex justify-between items-center flex-wrap gap-2">
+                        <div className="border border-dashed border-violet-300 p-6 flex flex-col gap-3 bg-violet-50/10">
+                          <div className="flex justify-between items-center">
                             <div className="flex items-center gap-1.5">
                               <ImageIcon
-                                size={20}
-                                className="text-violet-500"
+                                size={22}
+                                className="text-violet-400"
                               />
-                              <p className="text-xs text-violet-800 font-bold">
+                              <p className="text-xs text-violet-600 font-bold">
                                 {q.imageUrl
                                   ? "Modify Diagram Image"
-                                  : "Diagram Image Required"}
+                                  : "No image generated"}
                               </p>
                             </div>
-                            <div className="flex items-center gap-2">
-                              {!q.imageUrl && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRegenerateImage(idx)}
-                                  className="bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold px-2.5 py-1 rounded-none flex items-center gap-1 cursor-pointer transition-colors shadow-sm"
-                                >
-                                  <Zap size={12} /> Generate with AI
-                                </button>
-                              )}
-                              {q.imageUrl && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setEditingImageIdx((prev) => ({
-                                      ...prev,
-                                      [idx]: false,
-                                    }))
-                                  }
-                                  className="text-[10px] uppercase font-black tracking-wider text-red-650 hover:text-red-855 transition-colors cursor-pointer font-bold"
-                                >
-                                  Cancel Edit
-                                </button>
-                              )}
-                            </div>
+                            {q.imageUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEditingImageIdx((prev) => ({
+                                    ...prev,
+                                    [idx]: false,
+                                  }))
+                                }
+                                className="text-[10px] uppercase font-black tracking-wider text-red-650 hover:text-red-855 transition-colors cursor-pointer font-bold"
+                              >
+                                Cancel Edit
+                              </button>
+                            )}
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-[9px] font-black uppercase tracking-wider text-gray-500 block font-bold">
-                              Upload image from device or paste image link
+                            <label className="text-[9px] font-black uppercase tracking-wider text-gray-400 block font-bold">
+                              Backup image / Custom image
                             </label>
                             <div className="flex gap-2">
                               <input
                                 type="text"
                                 placeholder="Paste image link (starts with http/https)..."
                                 value={
-                                  q.imageUrl && !q.imageUrl.startsWith("data:")
+                                  q.imageUrl &&
+                                  !q.imageUrl.startsWith("data:")
                                     ? q.imageUrl
                                     : ""
                                 }
@@ -2545,14 +1772,11 @@ export default function GeneratePage() {
                                 className="flex-1 bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-955 font-bold outline-none focus:border-blue-600"
                               />
                               <label
-                                className="bg-white border border-gray-300 text-gray-700 hover:text-blue-600 hover:bg-gray-50 px-3 py-1.5 rounded-none shadow-sm cursor-pointer flex items-center gap-1.5 text-xs font-bold transition-all"
+                                className="bg-white border border-gray-300 text-gray-650 hover:text-blue-600 px-3 py-1.5 rounded-none shadow-sm cursor-pointer flex items-center gap-1 text-xs font-bold animate-in duration-200"
                                 title="Upload custom image"
                               >
-                                <UploadCloud
-                                  size={14}
-                                  className="text-blue-600"
-                                />
-                                <span>Browse File</span>
+                                <UploadCloud size={14} />
+                                <span>Upload</span>
                                 <input
                                   type="file"
                                   accept="image/*"
@@ -2579,9 +1803,7 @@ export default function GeneratePage() {
 
                   <textarea
                     value={q.question}
-                    onChange={(e) =>
-                      updateQuestion(idx, "question", e.target.value)
-                    }
+                    onChange={(e) => updateQuestion(idx, "question", e.target.value)}
                     rows={2}
                     className="w-full bg-white border border-gray-200 px-3 py-2 text-sm font-bold text-gray-900 outline-none focus:border-blue-600 resize-none print:hidden"
                   />
@@ -2599,147 +1821,50 @@ export default function GeneratePage() {
                       />
                     )}
 
-                  {(q.type === "multiple_choice" || q.type === "diagram_mcq") &&
-                    q.options?.length > 0 && (
-                      <>
-                        <div className="grid grid-cols-2 gap-2 print:hidden">
-                          {q.options.map((opt, optIdx) => (
-                            <div
-                              key={optIdx}
-                              className="flex items-center gap-2"
-                            >
-                              <span className="text-[10px] font-black text-blue-600 shrink-0">
-                                {String.fromCharCode(65 + optIdx)}.
-                              </span>
-                              <input
-                                value={opt}
-                                onChange={(e) =>
-                                  updateOption(idx, optIdx, e.target.value)
-                                }
-                                className="w-full bg-white border border-gray-200 px-2 py-1.5 text-xs text-gray-700 outline-none focus:border-blue-600"
-                              />
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="hidden print:grid grid-cols-2 gap-4 mt-2 text-black">
-                          {q.options.map((opt, optIdx) => (
-                            <div
-                              key={optIdx}
-                              className="flex items-start gap-2 text-xs"
-                            >
-                              <span className="font-extrabold text-slate-700">
-                                {String.fromCharCode(65 + optIdx)}.
-                              </span>
-                              <span className="text-slate-800">{opt}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </>
-                    )}
+                  {(q.type === "multiple_choice" || q.type === "diagram_mcq") && q.options?.length > 0 && (
+                    <>
+                      <div className="grid grid-cols-2 gap-2 print:hidden">
+                        {q.options.map((opt, optIdx) => (
+                          <div key={optIdx} className="flex items-center gap-2">
+                            <span className="text-[10px] font-black text-blue-600 shrink-0">{String.fromCharCode(65 + optIdx)}.</span>
+                            <input
+                              value={opt}
+                              onChange={(e) => updateOption(idx, optIdx, e.target.value)}
+                              className="w-full bg-white border border-gray-200 px-2 py-1.5 text-xs text-gray-700 outline-none focus:border-blue-600"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                      
+                      <div className="hidden print:grid grid-cols-2 gap-4 mt-2 text-black">
+                        {q.options.map((opt, optIdx) => (
+                          <div key={optIdx} className="flex items-start gap-2 text-xs">
+                            <span className="font-extrabold text-slate-700">{String.fromCharCode(65 + optIdx)}.</span>
+                            <span className="text-slate-800">{opt}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
 
                   {/* Correct Answer and Explanation print wrapper */}
-                  <div
-                    className={`space-y-2 mt-3 ${!printConfig.includeAnswers ? "print:hidden" : ""}`}
-                  >
+                  <div className={`space-y-2 mt-3 ${!printConfig.includeAnswers ? "print:hidden" : ""}`}>
                     {/* Screen edit controls (hidden on print) */}
                     <div className="space-y-1.5 print:hidden">
-                      <label className="text-[9px] font-black uppercase tracking-wider text-blue-600 block">
-                        Correct Answer
-                      </label>
-                      {(q.type === "multiple_choice" || q.type === "diagram_mcq" || (q.options && q.options.length > 0 && q.type !== "true_false")) ? (
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                          {q.options.map((opt, optIdx) => {
-                            const letter = String.fromCharCode(65 + optIdx);
-                            const ca = (q.correctAnswer || "").trim();
-                            const isSelected =
-                              Boolean(ca) && (
-                                ca.toLowerCase() === opt.trim().toLowerCase() ||
-                                ca.toUpperCase() === letter ||
-                                ca.startsWith(`${letter})`) ||
-                                ca.startsWith(`${letter}.`) ||
-                                ca.startsWith(`(${letter})`)
-                              );
-
-                            return (
-                              <label
-                                key={optIdx}
-                                className={`flex items-center gap-2 p-2 border cursor-pointer transition-all ${
-                                  isSelected
-                                    ? "bg-green-50 border-green-500 text-green-900 font-bold ring-1 ring-green-400"
-                                    : "bg-white border-gray-200 text-gray-700 hover:border-blue-400"
-                                }`}
-                              >
-                                <input
-                                  type="radio"
-                                  name={`t_q_${idx}_correctAnswer`}
-                                  value={opt || letter}
-                                  checked={isSelected}
-                                  onChange={() =>
-                                    updateQuestion(idx, "correctAnswer", opt || letter)
-                                  }
-                                  className="accent-green-600 cursor-pointer"
-                                />
-                                <span className="text-xs truncate">
-                                  <span className="font-extrabold">{letter}.</span>{" "}
-                                  {opt ? (opt.length > 25 ? opt.slice(0, 25) + "…" : opt) : `Option ${letter}`}
-                                </span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      ) : q.type === "true_false" ? (
-                        <div className="flex gap-4">
-                          {["True", "False"].map((val) => {
-                            const isSelected =
-                              (q.correctAnswer || "").trim().toLowerCase() === val.toLowerCase();
-                            return (
-                              <label
-                                key={val}
-                                className={`flex items-center gap-2 px-3 py-1.5 border cursor-pointer transition-all ${
-                                  isSelected
-                                    ? "bg-green-50 border-green-500 text-green-900 font-bold ring-1 ring-green-400"
-                                    : "bg-white border-gray-200 text-gray-700 hover:border-blue-400"
-                                }`}
-                              >
-                                <input
-                                  type="radio"
-                                  name={`t_q_${idx}_correctAnswer`}
-                                  value={val}
-                                  checked={isSelected}
-                                  onChange={() =>
-                                    updateQuestion(idx, "correctAnswer", val)
-                                  }
-                                  className="accent-green-600 cursor-pointer"
-                                />
-                                <span className="text-xs font-semibold">{val}</span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <input
-                          type="text"
-                          value={q.correctAnswer}
-                          onChange={(e) =>
-                            updateQuestion(idx, "correctAnswer", e.target.value)
-                          }
-                          placeholder="Enter expected correct answer..."
-                          className="w-full bg-green-50/50 border border-green-200 px-3 py-1.5 text-xs text-blue-800 outline-none focus:border-blue-600"
-                        />
-                      )}
+                      <label className="text-[9px] font-black uppercase tracking-wider text-blue-600">Correct Answer</label>
+                      <input
+                        value={q.correctAnswer}
+                        onChange={(e) => updateQuestion(idx, "correctAnswer", e.target.value)}
+                        className="w-full bg-green-50/50 border border-green-200 px-3 py-1.5 text-xs text-blue-800 outline-none focus:border-blue-600"
+                      />
                     </div>
 
                     {q.explanation !== undefined && (
                       <div className="space-y-1.5 print:hidden">
-                        <label className="text-[9px] font-black uppercase tracking-wider text-gray-400">
-                          Explanation
-                        </label>
+                        <label className="text-[9px] font-black uppercase tracking-wider text-gray-400">Explanation</label>
                         <textarea
                           value={q.explanation}
-                          onChange={(e) =>
-                            updateQuestion(idx, "explanation", e.target.value)
-                          }
+                          onChange={(e) => updateQuestion(idx, "explanation", e.target.value)}
                           rows={2}
                           className="w-full bg-gray-50 border border-gray-200 px-3 py-1.5 text-xs text-gray-600 outline-none focus:border-blue-600 resize-none italic"
                         />
@@ -2749,16 +1874,11 @@ export default function GeneratePage() {
                     {/* Print-only Answers & Explanations */}
                     <div className="hidden print:block p-3 bg-slate-50 border border-slate-200 rounded-none space-y-1.5 text-xs text-black">
                       <p className="font-extrabold text-emerald-700">
-                        ✔ Correct Answer:{" "}
-                        <span className="text-slate-950 font-black">
-                          {q.correctAnswer}
-                        </span>
+                        ✔ Correct Answer: <span className="text-slate-950 font-black">{q.correctAnswer}</span>
                       </p>
                       {q.explanation && (
                         <p className="text-[11px] text-slate-600 italic leading-relaxed">
-                          <span className="font-bold uppercase text-[9px] tracking-wider not-italic text-slate-500 block mb-0.5">
-                            Explanation / Reasoning
-                          </span>
+                          <span className="font-bold uppercase text-[9px] tracking-wider not-italic text-slate-500 block mb-0.5">Explanation / Reasoning</span>
                           {q.explanation}
                         </p>
                       )}
@@ -2768,13 +1888,11 @@ export default function GeneratePage() {
               ))}
 
               {/* Last Page PDF Footer / Generated By Sign */}
-              {activePrintMode === "pdf" &&
-                printConfig.generatedBy &&
-                printConfig.generatedBy.trim() !== "" && (
-                  <div className="hidden print:block mt-16 pt-4 border-t border-slate-200/60 text-right opacity-45 text-[10px] font-black uppercase tracking-widest text-slate-900">
-                    Generated by: {printConfig.generatedBy.trim()}
-                  </div>
-                )}
+              {activePrintMode === "pdf" && printConfig.generatedBy && printConfig.generatedBy.trim() !== "" && (
+                <div className="hidden print:block mt-16 pt-4 border-t border-slate-200/60 text-right opacity-45 text-[10px] font-black uppercase tracking-widest text-slate-900">
+                  Generated by: {printConfig.generatedBy.trim()}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -2786,19 +1904,10 @@ export default function GeneratePage() {
           <div className="bg-white border border-gray-200 w-full max-w-lg rounded-none p-8 space-y-6 shadow-2xl overflow-y-auto max-h-[90vh]">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div>
-                <h3 className="text-xl font-bold text-gray-900">
-                  Save Assessment
-                </h3>
-                <p className="text-[10px] text-gray-500 mt-0.5">
-                  Commit assessment details to database
-                </p>
+                <h3 className="text-xl font-bold text-gray-900">Save Assessment</h3>
+                <p className="text-[10px] text-gray-500 mt-0.5">Commit assessment details to database</p>
               </div>
-              <button
-                onClick={() => setShowSaveModal(false)}
-                className="p-2 hover:bg-gray-100 rounded-none text-gray-500 cursor-pointer"
-              >
-                <X size={16} />
-              </button>
+              <button onClick={() => setShowSaveModal(false)} className="p-2 hover:bg-gray-100 rounded-none text-gray-500 cursor-pointer"><X size={16} /></button>
             </div>
 
             {generatedQuestions.some((q) => q.imagePending) && (
@@ -2816,19 +1925,12 @@ export default function GeneratePage() {
             <form onSubmit={handleSaveAssessment} className="space-y-4">
               {/* Assessment Name */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">
-                  Assessment Name
-                </label>
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">Assessment Name</label>
                 <input
                   type="text"
                   required
                   value={printConfig.assessmentName}
-                  onChange={(e) =>
-                    setPrintConfig({
-                      ...printConfig,
-                      assessmentName: e.target.value,
-                    })
-                  }
+                  onChange={(e) => setPrintConfig({ ...printConfig, assessmentName: e.target.value })}
                   placeholder="e.g. Chapter 3 Biology Quiz"
                   className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                 />
@@ -2836,22 +1938,13 @@ export default function GeneratePage() {
 
               {/* School Name select dropdown */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">
-                  School Name
-                </label>
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">School Name</label>
                 <select
                   value={printConfig.schoolName}
-                  onChange={(e) =>
-                    setPrintConfig({
-                      ...printConfig,
-                      schoolName: e.target.value,
-                    })
-                  }
+                  onChange={(e) => setPrintConfig({ ...printConfig, schoolName: e.target.value })}
                   className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                 >
-                  <option value="ACHARIYA WORLD CLASS EDUCATION">
-                    ACHARIYA WORLD CLASS EDUCATION
-                  </option>
+                  <option value="ACHARIYA WORLD CLASS EDUCATION">ACHARIYA WORLD CLASS EDUCATION</option>
                   {allschoolsdata.map((school) => (
                     <option key={school.id} value={school.name}>
                       {school.name}
@@ -2863,19 +1956,12 @@ export default function GeneratePage() {
               {/* Subject & Lesson */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">
-                    Subject
-                  </label>
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">Subject</label>
                   <input
                     type="text"
                     required
                     value={printConfig.subject}
-                    onChange={(e) =>
-                      setPrintConfig({
-                        ...printConfig,
-                        subject: e.target.value,
-                      })
-                    }
+                    onChange={(e) => setPrintConfig({ ...printConfig, subject: e.target.value })}
                     placeholder="e.g. Biology"
                     className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                   />
@@ -2883,16 +1969,12 @@ export default function GeneratePage() {
                 <div className="space-y-1.5">
                   <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block flex justify-between">
                     <span>Lesson</span>
-                    <span className="text-[8px] text-gray-400 font-normal">
-                      Optional
-                    </span>
+                    <span className="text-[8px] text-gray-400 font-normal">Optional</span>
                   </label>
                   <input
                     type="text"
                     value={printConfig.lesson}
-                    onChange={(e) =>
-                      setPrintConfig({ ...printConfig, lesson: e.target.value })
-                    }
+                    onChange={(e) => setPrintConfig({ ...printConfig, lesson: e.target.value })}
                     placeholder="e.g. Cell Division"
                     className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                   />
@@ -2904,31 +1986,23 @@ export default function GeneratePage() {
                 {/* Left Column: Date & Day Stack */}
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">
-                      Date
-                    </label>
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">Date</label>
                     <input
                       type="text"
                       required
                       value={printConfig.date}
-                      onChange={(e) =>
-                        setPrintConfig({ ...printConfig, date: e.target.value })
-                      }
+                      onChange={(e) => setPrintConfig({ ...printConfig, date: e.target.value })}
                       placeholder="e.g. 21/05/2026"
                       className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">
-                      Day
-                    </label>
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">Day</label>
                     <input
                       type="text"
                       required
                       value={printConfig.day}
-                      onChange={(e) =>
-                        setPrintConfig({ ...printConfig, day: e.target.value })
-                      }
+                      onChange={(e) => setPrintConfig({ ...printConfig, day: e.target.value })}
                       placeholder="e.g. Thursday"
                       className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                     />
@@ -2938,37 +2012,23 @@ export default function GeneratePage() {
                 {/* Right Column: Grade & Duration Stack */}
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">
-                      Grade
-                    </label>
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">Grade</label>
                     <input
                       type="text"
                       required
                       value={printConfig.grade}
-                      onChange={(e) =>
-                        setPrintConfig({
-                          ...printConfig,
-                          grade: e.target.value,
-                        })
-                      }
+                      onChange={(e) => setPrintConfig({ ...printConfig, grade: e.target.value })}
                       placeholder="e.g. 5th Grade"
                       className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">
-                      Duration
-                    </label>
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">Duration</label>
                     <input
                       type="text"
                       required
                       value={printConfig.duration}
-                      onChange={(e) =>
-                        setPrintConfig({
-                          ...printConfig,
-                          duration: e.target.value,
-                        })
-                      }
+                      onChange={(e) => setPrintConfig({ ...printConfig, duration: e.target.value })}
                       placeholder="e.g. 30 Minutes"
                       className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                     />
@@ -2980,19 +2040,12 @@ export default function GeneratePage() {
               <div className="space-y-1.5">
                 <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block flex justify-between">
                   <span>Generated By</span>
-                  <span className="text-[8px] text-gray-400 font-normal">
-                    Optional
-                  </span>
+                  <span className="text-[8px] text-gray-400 font-normal">Optional</span>
                 </label>
                 <input
                   type="text"
                   value={printConfig.generatedBy}
-                  onChange={(e) =>
-                    setPrintConfig({
-                      ...printConfig,
-                      generatedBy: e.target.value,
-                    })
-                  }
+                  onChange={(e) => setPrintConfig({ ...printConfig, generatedBy: e.target.value })}
                   placeholder="e.g. Mr. Rajesh Kumar"
                   className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                 />
@@ -3001,28 +2054,14 @@ export default function GeneratePage() {
               {/* Visibility Scope */}
               <div className="flex items-center justify-between p-4 bg-gray-50 border border-gray-200 rounded-none">
                 <div>
-                  <p className="text-xs font-bold text-gray-800">
-                    Visibility Scope
-                  </p>
-                  <p className="text-[10px] text-gray-500 mt-0.5">
-                    Public = visible to all activated teachers
-                  </p>
+                  <p className="text-xs font-bold text-gray-800">Visibility Scope</p>
+                  <p className="text-[10px] text-gray-500 mt-0.5">Public = visible to all activated teachers</p>
                 </div>
                 <div className="flex gap-3">
-                  {[
-                    { val: false, label: "Private" },
-                    { val: true, label: "Public" },
-                  ].map(({ val, label }) => (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() =>
-                        setSaveForm({ ...saveForm, isPublic: val })
-                      }
+                  {[{ val: false, label: "Private" }, { val: true, label: "Public" }].map(({ val, label }) => (
+                    <button key={label} type="button" onClick={() => setSaveForm({ ...saveForm, isPublic: val })}
                       className={`px-3 py-1.5 rounded-none text-[11px] font-bold border transition-all ${
-                        saveForm.isPublic === val
-                          ? "bg-blue-600 border-blue-600 text-white cursor-pointer"
-                          : "bg-white border-gray-300 text-gray-700 cursor-pointer"
+                        saveForm.isPublic === val ? "bg-blue-600 border-blue-600 text-white cursor-pointer" : "bg-white border-gray-300 text-gray-700 cursor-pointer"
                       }`}
                     >
                       {label}
@@ -3031,27 +2070,12 @@ export default function GeneratePage() {
                 </div>
               </div>
 
-              {saveError && (
-                <p className="text-xs text-red-600 flex items-center gap-1">
-                  <AlertCircle size={12} />
-                  {saveError}
-                </p>
-              )}
+              {saveError && <p className="text-xs text-red-600 flex items-center gap-1"><AlertCircle size={12} />{saveError}</p>}
 
-              <button
-                type="submit"
-                disabled={saveLoading}
+              <button type="submit" disabled={saveLoading}
                 className="w-full bg-brand-red hover:bg-brand-red/90 disabled:opacity-50 py-3.5 rounded-none font-bold text-sm flex items-center justify-center gap-2 transition-all text-white cursor-pointer"
               >
-                {saveLoading ? (
-                  <>
-                    <LoaderIcon size={14} className="animate-spin" /> Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save size={14} /> Save to Database
-                  </>
-                )}
+                {saveLoading ? <><LoaderIcon size={14} className="animate-spin" /> Saving...</> : <><Save size={14} /> Save to Database</>}
               </button>
             </form>
           </div>
@@ -3065,13 +2089,9 @@ export default function GeneratePage() {
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div>
                 <h3 className="text-lg font-black text-gray-900">
-                  {activePrintMode === "pdf"
-                    ? "Export Assessment as PDF"
-                    : "Print Assessment Exam"}
+                  {activePrintMode === "pdf" ? "Export Assessment as PDF" : "Print Assessment Exam"}
                 </h3>
-                <p className="text-[10px] text-gray-500 mt-0.5">
-                  Configure exam print layout fields
-                </p>
+                <p className="text-[10px] text-gray-500 mt-0.5">Configure exam print layout fields</p>
               </div>
               <button
                 onClick={() => setShowPrintConfigModal(false)}
@@ -3081,7 +2101,7 @@ export default function GeneratePage() {
                 <X size={16} />
               </button>
             </div>
-
+            
             {/* Format Choice: Questions Only vs With Answer Key */}
             <div className="space-y-2">
               <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">
@@ -3090,13 +2110,11 @@ export default function GeneratePage() {
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { label: "Questions Only", value: false },
-                  { label: "With Answer Key", value: true },
+                  { label: "With Answer Key", value: true }
                 ].map(({ label, value }) => (
                   <button
                     key={label}
-                    onClick={() =>
-                      setPrintConfig({ ...printConfig, includeAnswers: value })
-                    }
+                    onClick={() => setPrintConfig({ ...printConfig, includeAnswers: value })}
                     type="button"
                     className={`py-2.5 px-4 rounded-none border text-center font-bold transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
                       printConfig.includeAnswers === value
@@ -3104,14 +2122,7 @@ export default function GeneratePage() {
                         : "bg-white border-gray-300 text-gray-600 hover:bg-gray-50"
                     }`}
                   >
-                    <CheckCircle
-                      size={12}
-                      className={
-                        printConfig.includeAnswers === value
-                          ? "opacity-100"
-                          : "opacity-0"
-                      }
-                    />
+                    <CheckCircle size={12} className={printConfig.includeAnswers === value ? "opacity-100" : "opacity-0"} />
                     {label}
                   </button>
                 ))}
@@ -3122,18 +2133,11 @@ export default function GeneratePage() {
             <div className="space-y-4">
               {/* Assessment Name */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">
-                  Assessment Name
-                </label>
+                <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">Assessment Name</label>
                 <input
                   type="text"
                   value={printConfig.assessmentName}
-                  onChange={(e) =>
-                    setPrintConfig({
-                      ...printConfig,
-                      assessmentName: e.target.value,
-                    })
-                  }
+                  onChange={(e) => setPrintConfig({ ...printConfig, assessmentName: e.target.value })}
                   placeholder="e.g. Chapter 3 Biology Quiz"
                   className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                 />
@@ -3141,22 +2145,13 @@ export default function GeneratePage() {
 
               {/* School Name select dropdown */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">
-                  School Name
-                </label>
+                <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">School Name</label>
                 <select
                   value={printConfig.schoolName}
-                  onChange={(e) =>
-                    setPrintConfig({
-                      ...printConfig,
-                      schoolName: e.target.value,
-                    })
-                  }
+                  onChange={(e) => setPrintConfig({ ...printConfig, schoolName: e.target.value })}
                   className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                 >
-                  <option value="ACHARIYA WORLD CLASS EDUCATION">
-                    ACHARIYA WORLD CLASS EDUCATION
-                  </option>
+                  <option value="ACHARIYA WORLD CLASS EDUCATION">ACHARIYA WORLD CLASS EDUCATION</option>
                   {allschoolsdata.map((school) => (
                     <option key={school.id} value={school.name}>
                       {school.name}
@@ -3168,18 +2163,11 @@ export default function GeneratePage() {
               {/* Subject & Lesson */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">
-                    Subject
-                  </label>
+                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">Subject</label>
                   <input
                     type="text"
                     value={printConfig.subject}
-                    onChange={(e) =>
-                      setPrintConfig({
-                        ...printConfig,
-                        subject: e.target.value,
-                      })
-                    }
+                    onChange={(e) => setPrintConfig({ ...printConfig, subject: e.target.value })}
                     placeholder="e.g. Biology"
                     className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                   />
@@ -3188,16 +2176,12 @@ export default function GeneratePage() {
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block flex justify-between">
                     <span>Lesson</span>
-                    <span className="text-[8px] text-gray-400 font-normal">
-                      Optional
-                    </span>
+                    <span className="text-[8px] text-gray-400 font-normal">Optional</span>
                   </label>
                   <input
                     type="text"
                     value={printConfig.lesson}
-                    onChange={(e) =>
-                      setPrintConfig({ ...printConfig, lesson: e.target.value })
-                    }
+                    onChange={(e) => setPrintConfig({ ...printConfig, lesson: e.target.value })}
                     placeholder="e.g. Cell Division"
                     className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                   />
@@ -3209,29 +2193,21 @@ export default function GeneratePage() {
                 {/* Left Column: Date & Day Stack */}
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">
-                      Date
-                    </label>
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">Date</label>
                     <input
                       type="text"
                       value={printConfig.date}
-                      onChange={(e) =>
-                        setPrintConfig({ ...printConfig, date: e.target.value })
-                      }
+                      onChange={(e) => setPrintConfig({ ...printConfig, date: e.target.value })}
                       placeholder="e.g. 21/05/2026"
                       className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">
-                      Day
-                    </label>
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">Day</label>
                     <input
                       type="text"
                       value={printConfig.day}
-                      onChange={(e) =>
-                        setPrintConfig({ ...printConfig, day: e.target.value })
-                      }
+                      onChange={(e) => setPrintConfig({ ...printConfig, day: e.target.value })}
                       placeholder="e.g. Thursday"
                       className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                     />
@@ -3241,35 +2217,21 @@ export default function GeneratePage() {
                 {/* Right Column: Grade & Duration Stack */}
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">
-                      Grade
-                    </label>
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">Grade</label>
                     <input
                       type="text"
                       value={printConfig.grade}
-                      onChange={(e) =>
-                        setPrintConfig({
-                          ...printConfig,
-                          grade: e.target.value,
-                        })
-                      }
+                      onChange={(e) => setPrintConfig({ ...printConfig, grade: e.target.value })}
                       placeholder="e.g. 5th Grade"
                       className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">
-                      Duration
-                    </label>
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">Duration</label>
                     <input
                       type="text"
                       value={printConfig.duration}
-                      onChange={(e) =>
-                        setPrintConfig({
-                          ...printConfig,
-                          duration: e.target.value,
-                        })
-                      }
+                      onChange={(e) => setPrintConfig({ ...printConfig, duration: e.target.value })}
                       placeholder="e.g. 30 Minutes"
                       className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                     />
@@ -3281,19 +2243,12 @@ export default function GeneratePage() {
               <div className="space-y-1.5 animate-in fade-in duration-200">
                 <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block flex justify-between">
                   <span>Generated By</span>
-                  <span className="text-[8px] text-gray-400 font-normal">
-                    Optional
-                  </span>
+                  <span className="text-[8px] text-gray-400 font-normal">Optional</span>
                 </label>
                 <input
                   type="text"
                   value={printConfig.generatedBy}
-                  onChange={(e) =>
-                    setPrintConfig({
-                      ...printConfig,
-                      generatedBy: e.target.value,
-                    })
-                  }
+                  onChange={(e) => setPrintConfig({ ...printConfig, generatedBy: e.target.value })}
                   placeholder="e.g. Mr. Rajesh Kumar"
                   className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
                 />
@@ -3309,23 +2264,18 @@ export default function GeneratePage() {
               >
                 Cancel
               </button>
-
+              
               {activePrintMode === "pdf" && isMounted ? (
                 <PDFDownloadLink
                   key={`${printConfig.assessmentName}-${printConfig.schoolName}-${printConfig.subject}-${printConfig.lesson}-${printConfig.date}-${printConfig.day}-${printConfig.grade}-${printConfig.duration}-${printConfig.generatedBy}-${printConfig.includeAnswers}-${generatedQuestions.length}`}
-                  document={
-                    <QuestionBankPDFDocument
-                      questions={generatedQuestions}
-                      config={printConfig}
-                    />
-                  }
+                  document={<QuestionBankPDFDocument questions={generatedQuestions} config={printConfig} />}
                   fileName={`${printConfig.assessmentName.replace(/\s+/g, "_") || "Assessment"}_${printConfig.includeAnswers ? "Solutions" : "Questions"}.pdf`}
                   onClick={() => {
                     setTimeout(() => setShowPrintConfigModal(false), 500);
                   }}
                   className="flex-1 bg-brand-red hover:bg-brand-red/90 py-3 rounded-none font-bold text-xs flex items-center justify-center gap-1.5 transition-all text-white no-underline text-center cursor-pointer shadow-md shadow-red-600/10"
                 >
-                  {({ loading, error }) =>
+                  {({ loading, error }) => (
                     loading ? (
                       <>
                         <LoaderIcon size={13} className="animate-spin" />
@@ -3339,7 +2289,7 @@ export default function GeneratePage() {
                         Download PDF
                       </>
                     )
-                  }
+                  )}
                 </PDFDownloadLink>
               ) : (
                 <button
@@ -3351,113 +2301,6 @@ export default function GeneratePage() {
                   Print Exam
                 </button>
               )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Reassign Diagram Modal */}
-      {showReassignModal && selectedImageForReassign && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[300] flex items-center justify-center p-4">
-          <div className="bg-white border border-gray-200 max-w-md w-full p-6 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-              <h3 className="text-sm font-black text-gray-900">
-                Assign Diagram to Question
-              </h3>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowReassignModal(false);
-                  setSelectedImageForReassign(null);
-                }}
-                className="text-gray-400 hover:text-gray-700"
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <div className="space-y-3">
-              <img
-                src={selectedImageForReassign.url}
-                alt="Selected Diagram"
-                className="w-full max-h-48 object-contain bg-gray-50 border border-gray-200"
-              />
-              <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-600">
-                  Select Target Question
-                </label>
-                <select
-                  value={targetQuestionForReassign}
-                  onChange={(e) =>
-                    setTargetQuestionForReassign(Number(e.target.value))
-                  }
-                  className="w-full bg-white border border-gray-300 px-3 py-2 text-xs font-bold text-gray-800 outline-none focus:border-blue-600"
-                >
-                  {generatedQuestions.map((gq, gIdx) => (
-                    <option key={gq.id || gIdx} value={gIdx}>
-                      Question {gIdx + 1}: {gq.question.substring(0, 60)}...
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowReassignModal(false);
-                  setSelectedImageForReassign(null);
-                }}
-                className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-700"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const targetIdx = targetQuestionForReassign;
-                  const imgUrl = selectedImageForReassign.url;
-                  setGeneratedQuestions((prev) => {
-                    const updated = [...prev];
-                    // If moving from an existing question, remove from old question
-                    if (selectedImageForReassign.fromQIdx !== undefined) {
-                      const fromQ = {
-                        ...updated[selectedImageForReassign.fromQIdx],
-                      };
-                      fromQ.images = (fromQ.images || []).filter(
-                        (u) => u !== imgUrl,
-                      );
-                      if (fromQ.imageUrl === imgUrl) {
-                        fromQ.imageUrl = fromQ.images[0] || undefined;
-                      }
-                      updated[selectedImageForReassign.fromQIdx] = fromQ;
-                    }
-                    // Add to target question
-                    if (updated[targetIdx]) {
-                      const targetQ = { ...updated[targetIdx] };
-                      targetQ.imageUrl = targetQ.imageUrl || imgUrl;
-                      targetQ.images = Array.from(
-                        new Set([...(targetQ.images || []), imgUrl]),
-                      );
-                      targetQ.requiresReview = false;
-                      if (targetQ.type === "multiple_choice")
-                        targetQ.type = "diagram_mcq";
-                      if (targetQ.type === "short_answer")
-                        targetQ.type = "diagram_short_answer";
-                      updated[targetIdx] = targetQ;
-                    }
-                    return updated;
-                  });
-                  // Remove from unassigned images if it was unassigned
-                  setUnassignedImages((prev) =>
-                    prev.filter((u) => u.url !== imgUrl),
-                  );
-                  setShowReassignModal(false);
-                  setSelectedImageForReassign(null);
-                }}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white shadow-sm"
-              >
-                Confirm Assignment
-              </button>
             </div>
           </div>
         </div>

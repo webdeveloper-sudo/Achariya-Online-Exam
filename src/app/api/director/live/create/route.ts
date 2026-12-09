@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { assessmentId } = body as { assessmentId?: string };
+    const { assessmentId, audience } = body as { assessmentId?: string; audience?: string };
 
     if (!assessmentId || typeof assessmentId !== "string") {
       return NextResponse.json({ message: "assessmentId is required." }, { status: 400 });
@@ -42,6 +42,8 @@ export async function POST(request: Request) {
         token,
         assessmentId,
         directorId: decoded.id,
+        // Who joins: teachers (staff details) or students (class details).
+        audience: (audience || assessment.audience) === "students" ? "students" : "teachers",
         status: "WAITING",
       },
     });

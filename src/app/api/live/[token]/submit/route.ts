@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { broadcast, LeaderboardEntry } from "@/lib/sse-store";
+import { paperSubmission, scheduleGrading } from "@/lib/paper/live";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 async function evaluateShortAnswerWithAI(
@@ -66,49 +67,6 @@ Respond ONLY with a JSON object:
   }
 }
 
-function evaluateObjectiveAnswer(
-  pAnswer: string,
-  correctAnswer: string,
-  options?: string[]
-): boolean {
-  if (!pAnswer || !correctAnswer) return false;
-  const pNorm = String(pAnswer).trim().toLowerCase();
-  const cNorm = String(correctAnswer).trim().toLowerCase();
-
-  if (pNorm === cNorm) return true;
-
-  if (options && Array.isArray(options) && options.length > 0) {
-    if (/^[a-f]$/i.test(cNorm)) {
-      const idx = cNorm.charCodeAt(0) - 97;
-      if (idx >= 0 && idx < options.length && pNorm === options[idx].trim().toLowerCase()) {
-        return true;
-      }
-    }
-
-    if (/^[1-6]$/.test(cNorm)) {
-      const idx = parseInt(cNorm, 10) - 1;
-      if (idx >= 0 && idx < options.length && pNorm === options[idx].trim().toLowerCase()) {
-        return true;
-      }
-    }
-
-    if (/^[a-f]$/i.test(pNorm)) {
-      const idx = pNorm.charCodeAt(0) - 97;
-      if (idx >= 0 && idx < options.length && options[idx].trim().toLowerCase() === cNorm) {
-        return true;
-      }
-    }
-
-    const cleanP = pNorm.replace(/^(\([a-d1-4]\)|[a-d1-4][\)\.\:\-–—\s])\s*/i, "").trim();
-    const cleanC = cNorm.replace(/^(\([a-d1-4]\)|[a-d1-4][\)\.\:\-–—\s])\s*/i, "").trim();
-    if (cleanP && cleanC && cleanP === cleanC) return true;
-    if (cleanP && cleanP === cNorm) return true;
-    if (cleanC && cleanC === pNorm) return true;
-  }
-
-  return false;
-}
-
 /**
  * POST /api/live/[token]/submit
  * Public — authenticated by participantId stored in localStorage.
@@ -136,7 +94,7 @@ export async function POST(
     const session = await prisma.liveSession.findUnique({
       where: { token },
       include: {
-        assessment: { select: { questions: true } },
+        assessment: { select: { questions: true, paper: true, format: true } },
         participants: true,
       },
     });
@@ -162,16 +120,14 @@ export async function POST(
       : JSON.parse(session.assessment.questions as string)
     ) as Array<{ id: string; correctAnswer: string; question?: string; options?: string[]; type?: string }>;
 
-    const evaluationPromises = questions.map(async (q, idx) => {
-      const pAnswer =
-        answers[q.id] ||
-        answers[String(idx + 1)] ||
-        answers[String(idx)] ||
-        answers[`q-${idx + 1}`] ||
-        answers[`q_${idx + 1}`];
+    // Structured papers (format 2) are scored by marks; AI marking of writing/speaking runs afterwards.
+    const v2 = paperSubmission(session.assessment, answers);
+
+    const evaluationPromises = (v2 ? [] : questions).map(async (q) => {
+      const pAnswer = answers[q.id];
       if (!pAnswer) return false;
 
-      const isShortAnswer = q.type === "short_answer" || q.type === "long_answer" || (!q.options && q.type !== "true_false");
+      const isShortAnswer = q.type === "short_answer" || (!q.options && q.type !== "true_false");
       if (isShortAnswer) {
         return await evaluateShortAnswerWithAI(
           q.question || `Short answer prompt for question ${q.id}`,
@@ -179,12 +135,13 @@ export async function POST(
           String(pAnswer)
         );
       } else {
-        return evaluateObjectiveAnswer(String(pAnswer), String(q.correctAnswer), q.options);
+        return pAnswer === q.correctAnswer;
       }
     });
 
     const results = await Promise.all(evaluationPromises);
-    const score = results.filter(Boolean).length;
+    const score = v2 ? v2.score : results.filter(Boolean).length;
+    const totalQuestions = v2 ? v2.totalQuestions : questions.length;
 
     const completedAt = new Date();
     const timeTakenSeconds = session.startedAt
@@ -197,11 +154,14 @@ export async function POST(
         completedAt,
         timeTakenSeconds,
         score,
-        totalQuestions: questions.length,
+        totalQuestions,
         answers: answers as object,
+        ...(v2 ? v2.data : {}),
         tabSwitches,
       },
     });
+
+    if (v2) scheduleGrading("teacher", participantId, v2.paper, answers, v2.detail);
 
     broadcast(token, { type: "student:submitted", participantId });
 
@@ -219,7 +179,7 @@ export async function POST(
     return NextResponse.json({
       success: true,
       score,
-      totalQuestions: questions.length,
+      totalQuestions,
       timeTakenSeconds,
     });
   } catch (error: unknown) {

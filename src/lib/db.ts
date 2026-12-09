@@ -4,7 +4,6 @@ import dns from "dns";
 // getaddrinfo ENOTFOUND (DatabaseNotReachable/P1001) errors on local development environments.
 dns.setDefaultResultOrder("ipv4first");
 
-
 import { Pool } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";

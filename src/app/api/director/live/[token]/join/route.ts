@@ -11,13 +11,6 @@ export async function POST(
     const body = await request.json();
     const { userId, name, branch, designation, email, phone, qualification } = body;
 
-    if (!userId || !name || !branch || !designation || !email || !phone) {
-      return NextResponse.json(
-        { message: "Employee ID, Full Name, Branch Hub, Designation, Email, and Mobile are required." },
-        { status: 400 }
-      );
-    }
-
     // Verify session
     const session = await prisma.directorLiveSession.findUnique({
       where: { token },
@@ -25,6 +18,18 @@ export async function POST(
 
     if (!session) {
       return NextResponse.json({ message: "Live session not found." }, { status: 404 });
+    }
+
+    const forStudents = session.audience === "students";
+    if (forStudents ? !userId || !name || !branch || !designation || !phone : !userId || !name || !branch || !designation || !email || !phone) {
+      return NextResponse.json(
+        {
+          message: forStudents
+            ? "Roll / admission number, name, school, class and mobile number are required."
+            : "Employee ID, Full Name, Branch Hub, Designation, Email, and Mobile are required.",
+        },
+        { status: 400 }
+      );
     }
 
     if (session.status !== "WAITING") {
@@ -35,7 +40,8 @@ export async function POST(
     }
 
     // Ensure teacher exists in Teacher table, otherwise register dynamically with activated: false
-    let teacher = await prisma.teacher.findFirst({
+    // (students are not staff: they are never added to the teacher registry)
+    let teacher = forStudents ? null : await prisma.teacher.findFirst({
       where: {
         OR: [
           { userId: userId.trim() },
@@ -44,7 +50,7 @@ export async function POST(
       }
     });
 
-    if (!teacher) {
+    if (!teacher && !forStudents) {
       // Register dynamically
       teacher = await prisma.teacher.create({
         data: {
@@ -85,7 +91,7 @@ export async function POST(
         sessionId: session.id,
         userId: userId.trim(),
         name: name.trim(),
-        email: email.toLowerCase().trim(),
+        email: String(email || "").toLowerCase().trim(),
         phone: phone.trim(),
         qualification: qualification ? qualification.trim() : "None",
         branch: branch.trim(),

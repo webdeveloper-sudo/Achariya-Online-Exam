@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { legacyTotal } from "@/lib/paper/totals";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
 
@@ -97,8 +98,8 @@ export async function GET(request: Request) {
         score: p.score,
         totalQuestions: p.session?.assessment?.questions
           ? (typeof p.session.assessment.questions === "string"
-              ? JSON.parse(p.session.assessment.questions).length
-              : (Array.isArray(p.session.assessment.questions) ? p.session.assessment.questions.length : 0))
+              ? legacyTotal(JSON.parse(p.session.assessment.questions))
+              : legacyTotal(p.session.assessment.questions))
           : null,
         terminated: p.terminated,
         tabSwitches: p.tabSwitches,
@@ -118,8 +119,8 @@ export async function GET(request: Request) {
         teacherData.latestCompletedAt = p.completedAt;
         teacherData.latestTotalQuestions = p.session?.assessment?.questions
           ? (typeof p.session.assessment.questions === "string"
-              ? JSON.parse(p.session.assessment.questions).length
-              : (Array.isArray(p.session.assessment.questions) ? p.session.assessment.questions.length : 0))
+              ? legacyTotal(JSON.parse(p.session.assessment.questions))
+              : legacyTotal(p.session.assessment.questions))
           : null;
 
         // Latest attempt name/phone may have been updated

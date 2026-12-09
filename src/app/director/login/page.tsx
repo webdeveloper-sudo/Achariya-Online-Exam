@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, Mail, Shield, AlertCircle, HelpCircle, Eye, EyeOff } from "lucide-react";
+import { Lock, Mail, Shield, AlertCircle, HelpCircle } from "lucide-react";
 import { useToast } from "@/components/Toast";
 
 export default function DirectorLogin() {
@@ -10,7 +10,6 @@ export default function DirectorLogin() {
   const toast = useToast();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,16 +26,7 @@ export default function DirectorLogin() {
         body: JSON.stringify({ email, password }),
       });
 
-      let data: any = {};
-      try {
-        data = await res.json();
-      } catch {
-        throw new Error(
-          res.status === 500
-            ? "Server error (500). Please check database connectivity or restart the development server."
-            : `Server returned an unexpected response (${res.status}).`
-        );
-      }
+      const data = await res.json();
 
       if (!res.ok) {
         throw new Error(data.message || "Failed to log in");
@@ -113,21 +103,13 @@ export default function DirectorLogin() {
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                 <input
-                  type={showPassword ? "text" : "password"}
+                  type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-white border border-gray-300 rounded-none pl-12 pr-11 py-3 text-sm focus:border-blue-600 outline-none text-gray-900 placeholder-gray-400 font-semibold"
+                  className="w-full bg-white border border-gray-300 rounded-none pl-12 pr-4 py-3 text-sm focus:border-blue-600 outline-none text-gray-900 placeholder-gray-400 font-semibold"
                   placeholder="••••••••"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors cursor-pointer focus:outline-none p-1"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
               </div>
             </div>
 

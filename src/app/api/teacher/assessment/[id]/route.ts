@@ -79,30 +79,12 @@ export async function PUT(
     }
 
     // Edit permission check: only creator can modify
+    if (assessment.createdById !== decoded.id) {
+      return NextResponse.json({ message: "Access Denied: You cannot modify another teacher's assessment." }, { status: 403 });
+    }
+
     const body = await request.json();
     const { title, duration, subject, lesson, isPublic, questions } = body;
-
-    let sanitizedQuestions = assessment.questions;
-    if (questions && Array.isArray(questions)) {
-      const seenIds = new Set<string>();
-      sanitizedQuestions = questions.map((q: any, idx: number) => {
-        let qId = q.id !== undefined && q.id !== null ? String(q.id).trim() : "";
-        if (!qId || seenIds.has(qId)) {
-          qId = `q-${idx + 1}-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
-        }
-        seenIds.add(qId);
-        let ca = (q.correctAnswer || "").trim();
-        if (!ca) {
-          ca =
-            q.options && q.options.length > 0
-              ? q.options[0]
-              : q.type === "true_false"
-                ? "True"
-                : "Option A";
-        }
-        return { ...q, id: qId, correctAnswer: ca };
-      });
-    }
 
     const updated = await prisma.assessment.update({
       where: { id },
@@ -112,7 +94,7 @@ export async function PUT(
         subject: subject ? subject.trim() : assessment.subject,
         lesson: lesson ? lesson.trim() : assessment.lesson,
         isPublic: isPublic !== undefined ? !!isPublic : assessment.isPublic,
-        questions: sanitizedQuestions as any
+        questions: questions || assessment.questions
       }
     });
 
@@ -164,32 +146,8 @@ export async function DELETE(
       return NextResponse.json({ message: "Access Denied: You cannot delete another teacher's assessment." }, { status: 403 });
     }
 
-    await prisma.$transaction(async (tx) => {
-      // Find all live sessions for this assessment
-      const liveSessions = await tx.liveSession.findMany({
-        where: { assessmentId: id },
-        select: { id: true },
-      });
-      const sessionIds = liveSessions.map((s) => s.id);
-
-      if (sessionIds.length > 0) {
-        // Delete all participants in these sessions
-        await tx.liveSessionParticipant.deleteMany({
-          where: {
-            sessionId: { in: sessionIds },
-          },
-        });
-
-        // Delete the live sessions
-        await tx.liveSession.deleteMany({
-          where: { assessmentId: id },
-        });
-      }
-
-      // Finally delete the assessment
-      await tx.assessment.delete({
-        where: { id },
-      });
+    await prisma.assessment.delete({
+      where: { id }
     });
 
     return NextResponse.json({

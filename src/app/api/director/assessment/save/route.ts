@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
-import { resolveAndUploadQuestionImages } from "@/lib/temp-image-store";
 
 export async function POST(request: Request) {
   try {
@@ -22,79 +21,44 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { 
       title, duration, teaching, department, date, day, 
-      generatedBy, position, recruitmentFor, questions 
+      generatedBy, position, recruitmentFor, questions, audience 
     } = body;
 
-    const safeTitle = (title || "").trim();
-    const safePosition = (position || "General Assessment").trim();
-    const safeRecruitmentFor = (recruitmentFor || "Academic Staff").trim();
-    const safeDepartment = (department || "General").trim();
-
     // Validation
-    if (!safeTitle || !questions || !Array.isArray(questions) || questions.length === 0) {
+    if (!title || !position || !recruitmentFor || !questions || !Array.isArray(questions)) {
       return NextResponse.json(
-        { message: "Missing required fields: title and a valid non-empty questions array." },
+        { message: "Missing required fields: title, position, recruitmentFor, and questions array." },
         { status: 400 }
       );
     }
 
     // Lookup creating director
-    let director = await prisma.director.findUnique({
+    const director = await prisma.director.findUnique({
       where: { id: decoded.id }
     });
-
-    if (!director && decoded.email) {
-      director = await prisma.director.findUnique({
-        where: { email: decoded.email }
-      });
-    }
 
     if (!director) {
       return NextResponse.json({ message: "Director account not found." }, { status: 404 });
     }
 
-    // Process and upload any temporary image references to Cloudinary
-    const uploadedQuestions = await resolveAndUploadQuestionImages(questions);
-
-    // Ensure every saved question has a guaranteed unique ID and a non-empty correctAnswer
-    const seenIds = new Set<string>();
-    const finalQuestions = uploadedQuestions.map((q: any, idx: number) => {
-      let qId = q.id !== undefined && q.id !== null ? String(q.id).trim() : "";
-      if (!qId || seenIds.has(qId)) {
-        qId = `q-${idx + 1}-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
-      }
-      seenIds.add(qId);
-
-      let ca = (q.correctAnswer || "").trim();
-      if (!ca) {
-        ca =
-          q.options && q.options.length > 0
-            ? q.options[0]
-            : q.type === "true_false"
-              ? "True"
-              : "Option A";
-      }
-      return { ...q, id: qId, correctAnswer: ca };
-    });
-
     // Create director assessment in DB
     const assessment = await prisma.directorAssessment.create({
       data: {
-        title: safeTitle,
+        title: title.trim(),
         duration: duration ? parseInt(duration.toString(), 10) : 30,
         teaching: teaching || "Non-Teaching",
-        department: safeDepartment,
+        department: department || "General",
         date: date || new Date().toLocaleDateString("en-IN"),
         day: day || new Date().toLocaleDateString("en-IN", { weekday: 'long' }),
         generatedBy: generatedBy || director.name,
-        position: safePosition,
-        recruitmentFor: safeRecruitmentFor,
+        position: position.trim(),
+        recruitmentFor: recruitmentFor.trim(),
         isPublic: false, // Director assessments are not pooled/shared
-        questions: finalQuestions,
+        questions: questions,
+        audience: audience === "students" ? "students" : "teachers",
         createdById: director.id
       }
     });
-
 
     return NextResponse.json({
       success: true,

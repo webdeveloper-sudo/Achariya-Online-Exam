@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
 import { broadcast } from "@/lib/sse-store";
+import { paperSubmission, scheduleGrading } from "@/lib/paper/live";
 
 const JWT_SECRET = process.env.JWT_SECRET || "achariya_secure_jwt_secret_key_987654321";
 
@@ -63,12 +64,17 @@ export async function POST(
       const joinedTime = new Date(p.joinedAt).getTime();
       const elapsed = Math.floor((Date.now() - joinedTime) / 1000);
 
+      // Structured papers are scored by marks (whatever was saved before the session ended).
+      const v2 = paperSubmission(session.assessment, answers);
+      if (v2) scheduleGrading("director", p.id, v2.paper, answers, v2.detail);
+
       await prisma.directorLiveSessionParticipant.update({
         where: { id: p.id },
         data: {
           completedAt: new Date(),
-          score,
-          totalQuestions: totalQs,
+          score: v2 ? v2.score : score,
+          totalQuestions: v2 ? v2.totalQuestions : totalQs,
+          ...(v2 ? v2.data : {}),
           timeTakenSeconds: elapsed,
         },
       });

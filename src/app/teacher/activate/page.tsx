@@ -12,9 +12,7 @@ import {
   AlertTriangle,
   Key,
   ShieldCheck,
-  Loader,
-  Eye,
-  EyeOff
+  Loader
 } from "lucide-react";
 
 type Step = "IDENTIFY" | "OTP" | "PASSWORD" | "SUCCESS";
@@ -29,8 +27,6 @@ export default function TeacherActivate() {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // UI Status
   const [loading, setLoading] = useState(false);
@@ -410,41 +406,25 @@ export default function TeacherActivate() {
                   <div className="relative">
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                     <input
-                      type={showPassword ? "text" : "password"}
+                      type="password"
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter New Password (min 6 chars)"
-                      className="input-field pl-12 pr-11 py-3.5 bg-white text-gray-900 placeholder-gray-400"
+                      className="input-field pl-12 pr-4 py-3.5 bg-white text-gray-900 placeholder-gray-400"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors cursor-pointer focus:outline-none p-1"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                    >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
                   </div>
 
                   <div className="relative">
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                     <input
-                      type={showConfirmPassword ? "text" : "password"}
+                      type="password"
                       required
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Confirm New Password"
-                      className="input-field pl-12 pr-11 py-3.5 bg-white text-gray-900 placeholder-gray-400"
+                      className="input-field pl-12 pr-4 py-3.5 bg-white text-gray-900 placeholder-gray-400"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors cursor-pointer focus:outline-none p-1"
-                      aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
-                    >
-                      {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
                   </div>
                 </div>
               </div>

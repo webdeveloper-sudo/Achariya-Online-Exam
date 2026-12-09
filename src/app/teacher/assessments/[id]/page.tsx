@@ -313,6 +313,12 @@ export default function AssessmentDetailPage() {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-2xl font-black text-gray-900">{isEditMode ? editForm?.title : assessment.title}</h2>
+                {(assessment as any).format === 2 && (
+                  <p className="mt-1 text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2 py-1 inline-flex items-center gap-2">
+                    Structured paper (sections, passages, audio). Edit it in the Paper Builder — changes made here are not used in tests.
+                    <button onClick={() => router.push(`/teacher/paper-builder?id=${assessment.id}`)} className="font-bold underline cursor-pointer">Open in Paper Builder</button>
+                  </p>
+                )}
                 <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-none text-[10px] font-bold ${
                   assessment.isPublic ? "bg-blue-50 text-blue-600 border border-blue-100" : "bg-gray-100 text-gray-600 border border-gray-200"
                 }`}>

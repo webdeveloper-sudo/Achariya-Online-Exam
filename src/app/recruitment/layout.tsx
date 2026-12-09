@@ -29,7 +29,9 @@ export default function RecruiterLayout({ children }: { children: React.ReactNod
 
   // Derive active tab for standard recruiter sidebar
   let activeTab = "dashboard";
-  if (pathname.includes("/recruitment/generate")) {
+  if (pathname.includes("/recruitment/paper-builder")) {
+    activeTab = "paper_builder";
+  } else if (pathname.includes("/recruitment/generate")) {
     activeTab = "generator";
   } else if (pathname.includes("/recruitment/candidates")) {
     activeTab = "candidates";
@@ -42,6 +44,8 @@ export default function RecruiterLayout({ children }: { children: React.ReactNod
   const handleTabChange = (tab: string) => {
     if (tab === "dashboard") {
       router.push("/recruitment/dashboard");
+    } else if (tab === "paper_builder") {
+      router.push("/recruitment/paper-builder");
     } else if (tab === "generator") {
       router.push("/recruitment/generate");
     } else if (tab === "candidates") {

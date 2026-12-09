@@ -60,6 +60,9 @@ model Assessment {
   lesson              String
   isPublic            Boolean       @default(false)
   questions           Json          // Array of question objects
+  paper               Json?         // v2 structured paper (sections/parts/stimuli)
+  format              Int           @default(1) // 1 = flat questions, 2 = structured paper
+  source              String        @default("ai") // ai | pdf
   createdById         String
   createdByEmail      String
   createdByTeacherName String
@@ -105,6 +108,10 @@ model LiveSessionParticipant {
   score            Int?
   totalQuestions   Int?
   answers          Json?
+  marksScored      Float?
+  maxScore         Float?
+  scoreDetail      Json?       // per-question marks + grading status (v2 papers)
+  sectionState     Json?       // per-section start/submit timestamps (v2 papers)
   tabSwitches      Int         @default(0)
   session          LiveSession @relation(fields: [sessionId], references: [id])
 
@@ -137,6 +144,9 @@ model RecruitmentAssessment {
   position            String                   // Assessment to hire which position
   recruitmentFor      String                   // School name(s)
   questions           Json                     // Array of question objects
+  paper               Json?         // v2 structured paper (sections/parts/stimuli)
+  format              Int           @default(1) // 1 = flat questions, 2 = structured paper
+  source              String        @default("ai") // ai | pdf
   createdById         String
   createdBy           Recruiter                @relation(fields: [createdById], references: [id], onDelete: Cascade)
   createdAt           DateTime                 @default(now())
@@ -175,6 +185,10 @@ model RecruitmentLiveSessionParticipant {
   score            Int?
   totalQuestions   Int?
   answers          Json?
+  marksScored      Float?
+  maxScore         Float?
+  scoreDetail      Json?       // per-question marks + grading status (v2 papers)
+  sectionState     Json?       // per-section start/submit timestamps (v2 papers)
   tabSwitches      Int                    @default(0)
   terminated       Boolean                @default(false)
   session          RecruitmentLiveSession @relation(fields: [sessionId], references: [id])
@@ -208,6 +222,10 @@ model DirectorAssessment {
   position            String                // Assessment for teachers (target role/subject)
   recruitmentFor      String                // School name(s)
   questions           Json                  // Array of question objects
+  paper               Json?         // v2 structured paper (sections/parts/stimuli)
+  format              Int           @default(1) // 1 = flat questions, 2 = structured paper
+  source              String        @default("ai") // ai | pdf
+  audience            String        @default("teachers") // teachers | students
   createdById         String
   createdBy           Director              @relation(fields: [createdById], references: [id], onDelete: Cascade)
   createdAt           DateTime              @default(now())
@@ -222,6 +240,7 @@ model DirectorLiveSession {
   token        String                           @unique
   assessmentId String
   directorId   String
+  audience     String                           @default("teachers") // teachers | students
   status       LiveSessionStatus                @default(WAITING)
   startedAt    DateTime?
   endedAt      DateTime?
@@ -248,6 +267,10 @@ model DirectorLiveSessionParticipant {
   score            Int?
   totalQuestions   Int?
   answers          Json?
+  marksScored      Float?
+  maxScore         Float?
+  scoreDetail      Json?       // per-question marks + grading status (v2 papers)
+  sectionState     Json?       // per-section start/submit timestamps (v2 papers)
   tabSwitches      Int                 @default(0)
   terminated       Boolean             @default(false)
   session          DirectorLiveSession @relation(fields: [sessionId], references: [id])
@@ -255,14 +278,21 @@ model DirectorLiveSessionParticipant {
   @@map("director_live_session_participants")
 }
 
-model TempImage {
+
+
+// Reusable paper structures (sections / parts / question types / marks),
+// saved from the blueprint builder or from an extracted PDF paper.
+model PaperTemplate {
   id        String   @id @default(uuid())
-  data      Bytes
-  mimeType  String   @default("image/png")
+  panel     String   // teacher | recruitment | director
+  ownerId   String
+  ownerName String   @default("")
+  name      String
+  shared    Boolean  @default(false) // visible to everyone in the same panel
+  blueprint Json     // a Paper (format 2) with questions as placeholders
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@map("temp_images")
+  @@index([panel, ownerId])
+  @@map("paper_templates")
 }
-
-
-
