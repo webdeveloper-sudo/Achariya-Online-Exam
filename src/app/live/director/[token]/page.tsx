@@ -39,6 +39,9 @@ export default function TeacherLivePage() {
   const [error, setError] = useState<string | null>(null);
   const [sessionStatus, setSessionStatus] = useState<"WAITING" | "ACTIVE" | "COMPLETED" | null>(null);
   const [assessment, setAssessment] = useState<Assessment | null>(null);
+  // Sessions launched for students ask for class details instead of staff details.
+  const [audience, setAudience] = useState<"teachers" | "students">("teachers");
+  const forStudents = audience === "students";
   const [startedAt, setStartedAt] = useState<string | null>(null);
   const [duration, setDuration] = useState<number>(30); // in minutes
   const [reconnecting, setReconnecting] = useState(false);
@@ -192,6 +195,7 @@ export default function TeacherLivePage() {
       }
       setSessionStatus(data.status);
       setAssessment(data.assessment);
+      setAudience(data.audience === "students" ? "students" : "teachers");
       setStartedAt(data.startedAt);
       setDuration(data.assessment?.duration || 30);
 
@@ -458,7 +462,7 @@ export default function TeacherLivePage() {
   // Join waitlist handler
   const handleJoinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formUserId.trim() || !formName.trim() || !formBranch.trim() || !formDesignation.trim() || !formEmail.trim() || !formPhone.trim()) {
+    if (!formUserId.trim() || !formName.trim() || !formBranch.trim() || !formDesignation.trim() || (!forStudents && !formEmail.trim()) || !formPhone.trim()) {
       setJoinError("Please fill out all required fields.");
       return;
     }
@@ -716,8 +720,8 @@ export default function TeacherLivePage() {
             <div className="inline-flex h-12 w-12 rounded-none bg-blue-50 border border-blue-200 items-center justify-center text-blue-600 mb-2">
               <FileText size={24} />
             </div>
-            <h2 className="text-2xl font-black tracking-tight text-gray-900">Teacher Onboarding</h2>
-            <p className="text-xs text-gray-500">Join the live teacher evaluation session</p>
+            <h2 className="text-2xl font-black tracking-tight text-gray-900">{forStudents ? "Student Check-in" : "Teacher Onboarding"}</h2>
+            <p className="text-xs text-gray-500">{forStudents ? "Enter your details to join the live assessment" : "Join the live teacher evaluation session"}</p>
           </div>
 
           <div className="bg-gray-50 border border-gray-200 rounded-none p-4 flex items-center justify-between">
@@ -748,13 +752,13 @@ export default function TeacherLivePage() {
           <form onSubmit={handleJoinSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5 col-span-1">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Employee ID *</label>
+                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">{forStudents ? "Roll / Admission No *" : "Employee ID *"}</label>
                 <div className="relative">
                   <User size={14} className="absolute left-3 top-3.5 text-gray-400" />
                   <input
                     required
                     type="text"
-                    placeholder="EMP123"
+                    placeholder={forStudents ? "e.g. 2024-0142" : "EMP123"}
                     value={formUserId}
                     onChange={(e) => setFormUserId(e.target.value)}
                     className="w-full bg-white border border-gray-300 rounded-none pl-9 pr-3 py-3 text-xs focus:border-blue-600 outline-none transition-all placeholder:text-gray-400 font-bold text-gray-900"
@@ -763,7 +767,7 @@ export default function TeacherLivePage() {
               </div>
 
               <div className="space-y-1.5 col-span-1">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Full Name *</label>
+                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">{forStudents ? "Student Name *" : "Full Name *"}</label>
                 <div className="relative">
                   <input
                     required
@@ -800,13 +804,13 @@ export default function TeacherLivePage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Designation *</label>
+                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">{forStudents ? "Class & Section *" : "Designation *"}</label>
                 <div className="relative">
                   <Briefcase size={14} className="absolute left-3 top-3.5 text-gray-400" />
                   <input
                     required
                     type="text"
-                    placeholder="e.g. PRT Teacher"
+                    placeholder={forStudents ? "e.g. Grade 8 - A" : "e.g. PRT Teacher"}
                     value={formDesignation}
                     onChange={(e) => setFormDesignation(e.target.value)}
                     className="w-full bg-white border border-gray-300 rounded-none pl-9 pr-3 py-3 text-xs focus:border-blue-600 outline-none transition-all placeholder:text-gray-400 font-bold text-gray-900"
@@ -816,13 +820,13 @@ export default function TeacherLivePage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Email Address *</label>
+              <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">{forStudents ? "Email Address (optional)" : "Email Address *"}</label>
               <div className="relative">
                 <Mail size={14} className="absolute left-3 top-3.5 text-gray-400" />
                 <input
-                  required
+                  required={!forStudents}
                   type="email"
-                  placeholder="teacher@achariya.org"
+                  placeholder={forStudents ? "student or parent email" : "teacher@achariya.org"}
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
                   className="w-full bg-white border border-gray-300 rounded-none pl-9 pr-3 py-3 text-xs focus:border-blue-600 outline-none transition-all placeholder:text-gray-400 font-bold text-gray-900"
@@ -831,7 +835,7 @@ export default function TeacherLivePage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Mobile Number *</label>
+              <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">{forStudents ? "Parent's Mobile Number *" : "Mobile Number *"}</label>
               <div className="relative">
                 <Phone size={14} className="absolute left-3 top-3.5 text-gray-400" />
                 <input
@@ -845,6 +849,7 @@ export default function TeacherLivePage() {
               </div>
             </div>
 
+            {!forStudents && (
             <div className="space-y-1.5">
               <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Qualifications (Optional)</label>
               <div className="relative">
@@ -858,16 +863,18 @@ export default function TeacherLivePage() {
                 />
               </div>
             </div>
+            )}
 
             <button
               disabled={submittingJoin}
               type="submit"
               className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-none text-sm flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-50 cursor-pointer border border-blue-600"
             >
-              {submittingJoin ? "Joining waiting queue..." : "Start Onboarding"}
+              {submittingJoin ? "Joining waiting queue..." : forStudents ? "Join Assessment" : "Start Onboarding"}
               <ArrowRight size={16} />
             </button>
 
+            {!forStudents && (
             <div className="pt-2 text-center">
               <button
                 type="button"
@@ -882,6 +889,7 @@ export default function TeacherLivePage() {
                 Already registered? Search your profile
               </button>
             </div>
+            )}
           </form>
         </div>
 

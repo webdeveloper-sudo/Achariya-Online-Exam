@@ -10,6 +10,8 @@ import {
   Image as ImageIcon, UploadCloud, RefreshCw
 } from "lucide-react";
 import Loader from "@/components/Loader";
+import PaperAssessmentView from "@/components/paper/PaperAssessmentView";
+import { AudienceBadge, LaunchAudienceDialog, type Audience } from "@/components/director/Audience";
 import { useToast } from "@/components/Toast";
 
 interface Question {
@@ -74,6 +76,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
 
   // Live Hosting States
   const [hosting, setHosting] = useState(false);
+  const [launchOpen, setLaunchOpen] = useState(false); // "teachers or students?" before hosting
   const [conductedSessions, setConductedSessions] = useState<any[]>([]);
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
 
@@ -128,7 +131,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
     }
   };
 
-  const handleHostAssessment = async () => {
+  const handleHostAssessment = async (audience: Audience) => {
     if (!token || !id) return;
     setHosting(true);
     const toastId = toast.loading("Creating live evaluation session...");
@@ -139,7 +142,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ assessmentId: id }),
+        body: JSON.stringify({ assessmentId: id, audience }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -440,8 +443,50 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
     </div>
   );
 
+  // Assessments made with the Paper Builder open in its preview / editor.
+  if ((assessment as any).paper) {
+    return (
+      <>
+        <LaunchAudienceDialog
+          open={launchOpen}
+          title={assessment.title}
+          defaultAudience={(assessment as any).audience}
+          busy={hosting}
+          onClose={() => setLaunchOpen(false)}
+          onPick={(a) => {
+            setLaunchOpen(false);
+            handleHostAssessment(a);
+          }}
+        />
+        <PaperAssessmentView
+          panel="director"
+          assessment={assessment}
+          isOwner={!!isOwner}
+          backHref="/director/assessments"
+          hosting={hosting}
+          onHost={() => setLaunchOpen(true)}
+          onDelete={handleDelete}
+          sessions={conductedSessions}
+          badges={<AudienceBadge audience={(assessment as any).audience} />}
+          onSaved={(p) => setAssessment({ ...(assessment as any), paper: p, title: p.title, duration: p.durationMin })}
+        />
+      </>
+    );
+  }
+
   return (
     <>
+      <LaunchAudienceDialog
+        open={launchOpen}
+        title={assessment.title}
+        defaultAudience={(assessment as any).audience}
+        busy={hosting}
+        onClose={() => setLaunchOpen(false)}
+        onPick={(a) => {
+          setLaunchOpen(false);
+          handleHostAssessment(a);
+        }}
+      />
       <style>{`
         @media print {
           body { background: white !important; color: black !important; }
@@ -480,7 +525,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
             {!isEditMode && (
               <>
                 <button
-                  onClick={handleHostAssessment}
+                  onClick={() => setLaunchOpen(true)}
                   disabled={hosting}
                   className="flex items-center gap-1.5 px-4 py-2 rounded-none bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-xs font-bold text-white shadow-sm transition-all cursor-pointer border border-blue-600"
                 >

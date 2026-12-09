@@ -9,6 +9,7 @@ import {
   Play, ChevronDown, ChevronUp, Trophy, Users, Calendar, Award, GripVertical
 } from "lucide-react";
 import Loader from "@/components/Loader";
+import PaperAssessmentView from "@/components/paper/PaperAssessmentView";
 
 interface Question {
   id: string;
@@ -288,6 +289,25 @@ export default function AssessmentDetailPage() {
       </div>
     </div>
   );
+
+  // Assessments made with the Paper Builder open in its preview / editor.
+  if ((assessment as any).paper) {
+    return (
+      <>
+        <PaperAssessmentView
+          panel="teacher"
+          assessment={assessment}
+          isOwner={!!isOwner}
+          backHref="/teacher/assessments"
+          hosting={hosting}
+          onHost={handleHostAssessment}
+          onDelete={handleDelete}
+          sessions={conductedSessions}
+          onSaved={(p) => setAssessment({ ...(assessment as any), paper: p, title: p.title, duration: p.durationMin })}
+        />
+      </>
+    );
+  }
 
   return (
     <>

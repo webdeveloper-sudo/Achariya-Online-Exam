@@ -20,7 +20,16 @@ type Stage = "choose" | "ai" | "pdf" | "edit";
  * Two-mode assessment creator (AI generation or PDF import) shared by the
  * teacher, recruitment and director panels.
  */
-export default function PaperBuilder({ panel }: { panel: Panel }) {
+export default function PaperBuilder({
+  panel,
+  audience,
+  onAudienceLoaded,
+}: {
+  panel: Panel;
+  /** director only: who the paper is for (the Teachers / Students tab) */
+  audience?: "teachers" | "students";
+  onAudienceLoaded?: (a: "teachers" | "students") => void;
+}) {
   const router = useRouter();
   const toast = useToast();
   const cfg = PANEL_CONFIG[panel];
@@ -55,6 +64,7 @@ export default function PaperBuilder({ panel }: { panel: Panel }) {
           setSource(assessment.source === "pdf" ? "pdf" : "ai");
           setEditId(id);
           setStage("edit");
+          if (panel === "director") onAudienceLoaded?.(assessment.audience === "students" ? "students" : "teachers");
         })
         .catch((e) => toast.error(e.message))
         .finally(() => setLoading(false));
@@ -258,6 +268,7 @@ export default function PaperBuilder({ panel }: { panel: Panel }) {
           paper={paper}
           editId={editId}
           source={source}
+          audience={audience}
           blocked={errors.length > 0}
           onClose={() => setSaveOpen(false)}
           onSaved={() => {
@@ -289,6 +300,7 @@ function SaveDialog({
   paper,
   editId,
   source,
+  audience,
   blocked,
   onClose,
   onSaved,
@@ -297,6 +309,7 @@ function SaveDialog({
   paper: Paper;
   editId: string | null;
   source: "ai" | "pdf";
+  audience?: "teachers" | "students";
   blocked: boolean;
   onClose: () => void;
   onSaved: () => void;
@@ -311,6 +324,7 @@ function SaveDialog({
     department: "",
     teaching: "teaching",
     recruitmentFor: panel === "director" ? "common" : allschoolsdata[0]?.name || "common",
+    audience: audience || "teachers",
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -318,12 +332,15 @@ function SaveDialog({
   const save = async () => {
     setErr("");
     if (!meta.title.trim()) return setErr("Give the assessment a title.");
-    if (panel === "teacher" && (!meta.subject.trim() || !meta.lesson.trim())) return setErr("Subject and lesson are required.");
-    if (panel !== "teacher" && !meta.position.trim()) return setErr("Position / role is required.");
+    // When editing, only the title, duration and paper (and the director's audience) are updated.
+    if (!editId && panel === "teacher" && (!meta.subject.trim() || !meta.lesson.trim())) return setErr("Subject and lesson are required.");
+    if (!editId && panel !== "teacher" && !meta.position.trim()) return setErr("Position / role is required.");
     setBusy(true);
     try {
       if (editId) await paperApi(panel, `assessments/${editId}`, { meta, paper }, "PUT");
       else await paperApi(panel, "assessments", { meta: { ...meta, source }, paper });
+      // open the director's lists on the tab this paper was saved under
+      if (panel === "director") localStorage.setItem("directorAudience", meta.audience);
       onSaved();
     } catch (e: any) {
       setErr(e.message + (e.issues ? " (check the highlighted questions)" : ""));
@@ -357,7 +374,18 @@ function SaveDialog({
             <Input type="number" min={1} {...F("durationMin")} />
           </div>
         </div>
-        {panel === "teacher" ? (
+        {editId ? (
+          // Saving changes to an existing assessment: its other details stay as they are.
+          panel === "director" && (
+            <div>
+              <Label>Assessment for</Label>
+              <Select {...F("audience")}>
+                <option value="teachers">Teachers</option>
+                <option value="students">Students</option>
+              </Select>
+            </div>
+          )
+        ) : panel === "teacher" ? (
           <>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -375,6 +403,15 @@ function SaveDialog({
           </>
         ) : (
           <>
+            {panel === "director" && (
+              <div>
+                <Label>Assessment for</Label>
+                <Select {...F("audience")}>
+                  <option value="teachers">Teachers</option>
+                  <option value="students">Students</option>
+                </Select>
+              </div>
+            )}
             <div>
               <Label>{panel === "director" ? "Evaluation focus / role" : "Position"}</Label>
               <Input {...F("position")} placeholder="e.g. PRT English" />
