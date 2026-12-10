@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import type { Part as GenPart } from "@google/genai";
 import { errorResponse, HttpError, requirePanelUser } from "@/lib/paper/server";
-import { ai, generateJSON, TEXT_MODELS } from "@/lib/paper/ai";
+import { generateJSON } from "@/lib/paper/ai";
 import { extractionPrompt, PAPER_JSON_SCHEMA } from "@/lib/paper/prompts";
 import { PaperSchema } from "@/lib/paper/schema";
 import { normalizeIds } from "@/lib/paper/utils";
@@ -9,12 +8,6 @@ import { repairExtractedPaper } from "@/lib/paper/repair";
 import { fetchOwnAsset, isOwnCloudinaryUrl } from "@/lib/paper/cloudinary-sign";
 
 export const maxDuration = 300;
-
-const EXTRACT_MODELS = process.env.GEMINI_EXTRACT_MODELS
-  ? process.env.GEMINI_EXTRACT_MODELS.split(",").map((s) => s.trim())
-  : ["gemini-3.8-flash", "gemini-3.5-flash", ...TEXT_MODELS.filter((m) => m !== "gemini-3.8-flash" && m !== "gemini-3.5-flash")];
-
-const INLINE_LIMIT = 18 * 1024 * 1024;
 
 /**
  * Mode B — extract a prepared question paper (PDF) into a structured paper.
@@ -38,17 +31,6 @@ export async function POST(request: Request) {
     }
     if (buf.subarray(0, 5).toString() !== "%PDF-") throw new HttpError(400, "The file is not a PDF.");
 
-    let pdfPart: GenPart;
-    if (buf.length <= INLINE_LIMIT) {
-      pdfPart = { inlineData: { mimeType: "application/pdf", data: buf.toString("base64") } };
-    } else {
-      const file = await ai().files.upload({
-        file: new Blob([new Uint8Array(buf)], { type: "application/pdf" }),
-        config: { mimeType: "application/pdf" },
-      });
-      pdfPart = { fileData: { fileUri: file.uri!, mimeType: "application/pdf" } };
-    }
-
     const pageFrom = Number(body.pageFrom) || undefined;
     const pageTo = Number(body.pageTo) || undefined;
     const raw: any = await generateJSON({
@@ -59,14 +41,14 @@ export async function POST(request: Request) {
         hint: typeof body.hint === "string" ? body.hint.slice(0, 2000) : undefined,
         pageText: typeof body.pageText === "string" ? body.pageText.slice(0, 80000) : undefined,
       }),
-      parts: [pdfPart],
+      files: [{ mimeType: "application/pdf", data: buf }],
       jsonSchema: PAPER_JSON_SCHEMA,
-      models: EXTRACT_MODELS,
       temperature: 0.1,
       label: "extract",
       thinking: "low",
       schemaLast: true,
       timeoutMs: 120_000,
+      budgetMs: 280_000,
     });
 
     const parsed = PaperSchema.safeParse(raw?.sections ? raw : raw?.paper ?? raw);

@@ -53,13 +53,13 @@ export function AudienceTabs({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(id)}
-            className={`flex items-center gap-2 px-5 py-3 text-xs font-black uppercase tracking-wider border-b-2 -mb-px transition-colors cursor-pointer ${
-              on ? "border-blue-600 text-blue-700" : "border-transparent text-gray-500 hover:text-gray-800"
+            className={`flex items-center gap-2 px-5 py-3 text-xs font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
+              on ? "border-brand-600 text-brand-700" : "border-transparent text-gray-500 hover:text-gray-800"
             }`}
           >
             <Icon size={14} /> {AUDIENCE_LABEL[id]}
             {counts?.[id] !== undefined && (
-              <span className={`px-1.5 py-0.5 text-[10px] ${on ? "bg-blue-50 text-blue-700" : "bg-gray-100 text-gray-500"}`}>{counts[id]}</span>
+              <span className={`px-1.5 py-0.5 text-2xs rounded-sm ${on ? "bg-brand-50 text-brand-700" : "bg-gray-100 text-gray-500"}`}>{counts[id]}</span>
             )}
           </button>
         );
@@ -72,8 +72,8 @@ export function AudienceBadge({ audience }: { audience: unknown }) {
   const a = audienceOf(audience);
   return (
     <span
-      className={`text-[10px] font-bold px-2 py-0.5 border ${
-        a === "students" ? "text-emerald-700 bg-emerald-50 border-emerald-100" : "text-blue-600 bg-blue-50 border-blue-100"
+      className={`text-2xs font-medium px-2 py-0.5 border rounded-sm ${
+        a === "students" ? "text-emerald-700 bg-emerald-50 border-emerald-100" : "text-brand-600 bg-brand-50 border-brand-100"
       }`}
     >
       For {AUDIENCE_LABEL[a]}
@@ -104,14 +104,14 @@ export function LaunchAudienceDialog({
     { id: "students", icon: GraduationCap, text: "Students join with roll number, school and class." },
   ];
   return (
-    <div className="fixed inset-0 z-[300] bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <div className="max-w-lg w-full bg-white border border-gray-200 shadow-lg p-6 space-y-5">
+    <div className="fixed inset-0 z-[300] bg-gray-950/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+      <div className="max-w-lg w-full bg-white border border-gray-200 shadow-lg p-6 space-y-5 rounded-xl">
         <div className="flex items-start gap-3">
           <div className="flex-1">
-            <h3 className="text-lg font-black text-gray-900">Who is this assessment for?</h3>
+            <h3 className="text-lg font-semibold text-gray-900">Who is this assessment for?</h3>
             {title && <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">{title}</p>}
           </div>
-          <button type="button" onClick={onClose} className="p-1 text-gray-400 hover:text-gray-800 cursor-pointer" aria-label="Close">
+          <button type="button" onClick={onClose} className="p-1 text-gray-500 hover:text-gray-800 cursor-pointer" aria-label="Close">
             <X size={16} />
           </button>
         </div>
@@ -122,14 +122,14 @@ export function LaunchAudienceDialog({
               type="button"
               disabled={busy}
               onClick={() => onPick(id)}
-              className={`text-left border p-4 space-y-2 transition-colors cursor-pointer disabled:opacity-50 hover:border-blue-600 hover:bg-blue-50/40 ${
-                id === def ? "border-blue-600" : "border-gray-200"
+              className={`text-left border p-4 space-y-2 transition-colors cursor-pointer disabled:opacity-50 hover:border-brand-600 hover:bg-brand-50/40 ${
+                id === def ? "border-brand-600" : "border-gray-200"
               }`}
             >
-              <Icon size={22} className="text-blue-600" />
-              <p className="font-black text-gray-900">{AUDIENCE_LABEL[id]}</p>
-              <p className="text-[11px] text-gray-500 leading-relaxed">{text}</p>
-              {id === def && <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Saved for {AUDIENCE_LABEL[id].toLowerCase()}</p>}
+              <Icon size={22} className="text-brand-600" />
+              <p className="font-semibold text-gray-900">{AUDIENCE_LABEL[id]}</p>
+              <p className="text-2xs text-gray-500 leading-relaxed">{text}</p>
+              {id === def && <p className="text-2xs font-medium text-brand-600">Saved for {AUDIENCE_LABEL[id].toLowerCase()}</p>}
             </button>
           ))}
         </div>

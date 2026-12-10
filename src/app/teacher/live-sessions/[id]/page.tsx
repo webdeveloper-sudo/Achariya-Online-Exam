@@ -22,7 +22,7 @@ export default function TeacherLiveSessionDetailPage({ params }: { params: Promi
   useEffect(() => {
     const t = localStorage.getItem("teacherToken");
     if (!t) {
-      router.push("/teacher/login");
+      router.push("/admin");
       return;
     }
     setToken(t);
@@ -65,14 +65,14 @@ export default function TeacherLiveSessionDetailPage({ params }: { params: Promi
   if (error || !session) {
     return (
       <div className="p-8 space-y-6 max-w-2xl mx-auto text-center">
-        <div className="h-16 w-16 bg-rose-500/10 border border-rose-500/20 rounded-3xl flex items-center justify-center text-rose-400 mx-auto">
+        <div className="h-16 w-16 bg-red-50 border border-red-200 rounded-xl flex items-center justify-center text-red-600 mx-auto">
           <AlertCircle size={32} />
         </div>
-        <h3 className="text-xl font-bold text-white">Analysis Compilation Failed</h3>
-        <p className="text-slate-400 text-sm">{error || "The session report is unavailable or access was denied."}</p>
+        <h3 className="text-xl font-semibold text-gray-900">Analysis Compilation Failed</h3>
+        <p className="text-gray-500 text-sm">{error || "The session report is unavailable or access was denied."}</p>
         <Link
           href="/teacher/live-sessions"
-          className="inline-flex items-center gap-2 bg-slate-900 border border-white/5 px-6 py-3 rounded-2xl hover:bg-slate-800 text-sm font-bold text-slate-300"
+          className="inline-flex items-center gap-2 bg-white border border-gray-300 px-5 py-2.5 rounded-lg hover:bg-gray-50 text-sm font-medium text-gray-700"
         >
           <ArrowLeft size={16} /> Return to Conducted Rooms
         </Link>
@@ -96,90 +96,86 @@ export default function TeacherLiveSessionDetailPage({ params }: { params: Promi
       <div className="flex items-center gap-4">
         <Link
           href="/teacher/live-sessions"
-          className="p-3 bg-white border border-gray-300 rounded-none hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors cursor-pointer"
+          className="p-3 bg-white border border-gray-300 hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors cursor-pointer rounded-lg"
         >
           <ArrowLeft size={16} />
         </Link>
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest font-mono">Completed Assessment Report</span>
-            <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-none border ${
-              session.status === "COMPLETED" ? "bg-emerald-50 text-emerald-600 border-emerald-100" : "bg-blue-50 text-blue-600 border-blue-100 animate-pulse"
+            <span className="text-2xs font-medium text-gray-500 tabular-nums">Completed Assessment Report</span>
+            <span className={`text-2xs font-medium px-2 py-0.5 border rounded-sm ${
+              session.status === "COMPLETED" ? "bg-emerald-50 text-emerald-600 border-emerald-100" : "bg-brand-50 text-brand-600 border-brand-100"
             }`}>
-              {session.status}
+              <span className="status-text">{session.status}</span>
             </span>
           </div>
-          <h2 className="text-2xl font-black mt-1 text-gray-900">{session.assessment.title}</h2>
+          <h2 className="text-2xl font-semibold mt-1 text-gray-900">{session.assessment.title}</h2>
           <p className="text-xs text-gray-500 mt-1">
-            Subject: {session.assessment.subject} · Unit: {session.assessment.lesson} · Key code: <span className="font-mono text-blue-600 font-bold">{session.token}</span>
+            Subject: {session.assessment.subject} · Unit: {session.assessment.lesson} · Key code: <span className="tabular-nums text-brand-600 font-medium">{session.token}</span>
           </p>
         </div>
       </div>
 
       {/* Overview Analytics Widgets */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-        <div className="bg-white/80 border border-gray-200 rounded-none p-5 shadow-sm relative overflow-hidden backdrop-blur-sm">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-blue-500/2 blur-xl" />
-          <div className="flex items-center gap-3 text-blue-600 mb-3">
+        <div className="bg-white border border-gray-200 p-5 shadow-sm relative overflow-hidden rounded-xl">
+          <div className="flex items-center gap-3 text-brand-600 mb-3">
             <Users size={16} />
-            <span className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Student Roster</span>
+            <span className="text-2xs font-medium text-gray-500">Student Roster</span>
           </div>
-          <p className="text-3xl font-black text-gray-900">{session.stats.participantCount}</p>
-          <p className="text-[10px] text-gray-400 mt-1">Turnout participated</p>
+          <p className="text-3xl font-semibold text-gray-900">{session.stats.participantCount}</p>
+          <p className="text-2xs text-gray-500 mt-1">Turnout participated</p>
         </div>
 
-        <div className="bg-white/80 border border-gray-200 rounded-none p-5 shadow-sm relative overflow-hidden backdrop-blur-sm">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-blue-500/2 blur-xl" />
-          <div className="flex items-center gap-3 text-blue-600 mb-3">
+        <div className="bg-white border border-gray-200 p-5 shadow-sm relative overflow-hidden rounded-xl">
+          <div className="flex items-center gap-3 text-brand-600 mb-3">
             <BarChart2 size={16} />
-            <span className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Class Average</span>
+            <span className="text-2xs font-medium text-gray-500">Class Average</span>
           </div>
-          <p className="text-3xl font-black text-blue-600">{session.stats.avgScore} <span className="text-xs text-gray-400 font-bold">/ {totalQuestions} Qs</span></p>
-          <p className="text-[10px] text-gray-400 mt-1">
+          <p className="text-3xl font-semibold text-brand-600">{session.stats.avgScore} <span className="text-xs text-gray-500 font-medium">/ {totalQuestions} Qs</span></p>
+          <p className="text-2xs text-gray-500 mt-1">
             Accuracy: {totalQuestions > 0 ? ((session.stats.avgScore / totalQuestions) * 100).toFixed(0) : 0}%
           </p>
         </div>
 
-        <div className="bg-white/80 border border-gray-200 rounded-none p-5 shadow-sm relative overflow-hidden backdrop-blur-sm">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-emerald-500/2 blur-xl" />
+        <div className="bg-white border border-gray-200 p-5 shadow-sm relative overflow-hidden rounded-xl">
           <div className="flex items-center gap-3 text-emerald-600 mb-3">
             <Trophy size={16} />
-            <span className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Highest Score</span>
+            <span className="text-2xs font-medium text-gray-500">Highest Score</span>
           </div>
-          <p className="text-3xl font-black text-emerald-600">{session.stats.highScore} <span className="text-xs text-gray-400 font-bold">/ {totalQuestions}</span></p>
-          <p className="text-[10px] text-gray-400 mt-1">Top-performer peak</p>
+          <p className="text-3xl font-semibold text-emerald-600">{session.stats.highScore} <span className="text-xs text-gray-500 font-medium">/ {totalQuestions}</span></p>
+          <p className="text-2xs text-gray-500 mt-1">Top-performer peak</p>
         </div>
 
-        <div className="bg-white/80 border border-gray-200 rounded-none p-5 shadow-sm relative overflow-hidden backdrop-blur-sm">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-brand-red/2 blur-xl" />
-          <div className="flex items-center gap-3 text-brand-red mb-3">
+        <div className="bg-white border border-gray-200 p-5 shadow-sm relative overflow-hidden rounded-xl">
+          <div className="flex items-center gap-3 text-red-600 mb-3">
             <ShieldAlert size={16} />
-            <span className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Lowest Score</span>
+            <span className="text-2xs font-medium text-gray-500">Lowest Score</span>
           </div>
-          <p className="text-3xl font-black text-brand-red">{session.stats.lowScore} <span className="text-xs text-gray-400 font-bold">/ {totalQuestions}</span></p>
-          <p className="text-[10px] text-gray-400 mt-1">Lowest recorded grade</p>
+          <p className="text-3xl font-semibold text-red-600">{session.stats.lowScore} <span className="text-xs text-gray-500 font-medium">/ {totalQuestions}</span></p>
+          <p className="text-2xs text-gray-500 mt-1">Lowest recorded grade</p>
         </div>
       </div>
 
       {/* Leaderboard & Detailed Student Log */}
       <div className="space-y-4">
         <div>
-          <h3 className="text-lg font-black text-gray-900">Student Leaderboard & Response Audit</h3>
+          <h3 className="text-lg font-semibold text-gray-900">Student Leaderboard & Response Audit</h3>
           <p className="text-xs text-gray-500 mt-0.5">
             Audit detailed marks, duration metrics, anti-cheat indicators, and expand profiles to view single question answers.
           </p>
         </div>
 
         {session.participants.length === 0 ? (
-          <div className="bg-white border border-gray-200 rounded-none p-12 text-center text-gray-500 shadow-sm">
+          <div className="bg-white border border-gray-200 p-12 text-center text-gray-500 shadow-sm rounded-xl">
             No students joined this exam room.
           </div>
         ) : (
-          <div className="bg-white border border-gray-200 rounded-none overflow-hidden shadow-sm">
+          <div className="bg-white border border-gray-200 overflow-hidden shadow-sm rounded-xl">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 font-bold uppercase tracking-wider text-[10px]">
+                  <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 font-medium text-2xs">
                     <th className="px-6 py-4 text-center w-16">Rank</th>
                     <th className="px-6 py-4">Student Details</th>
                     <th className="px-6 py-4">Grade & Section</th>
@@ -189,7 +185,7 @@ export default function TeacherLiveSessionDetailPage({ params }: { params: Promi
                     <th className="px-6 py-4 text-center w-24">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-150">
+                <tbody className="divide-y divide-gray-200">
                   {session.participants.map((p: any, idx: number) => {
                     const scorePercentage = totalQuestions > 0 ? (p.score / totalQuestions) * 100 : 0;
                     const isExpanded = expandedStudentId === p.id;
@@ -222,53 +218,53 @@ export default function TeacherLiveSessionDetailPage({ params }: { params: Promi
 
                     // Color based on performance percentage
                     const barColor = scorePercentage >= 80 ? "bg-emerald-500" :
-                                     scorePercentage >= 50 ? "bg-amber-500" : "bg-brand-red";
+                                     scorePercentage >= 50 ? "bg-amber-500" : "bg-red-600";
 
                     return (
                       <Fragment key={p.id}>
-                        <tr className="hover:bg-gray-50/30 transition-colors">
+                        <tr className="hover:bg-gray-50 transition-colors">
                           {/* Rank */}
                           <td className="px-6 py-4 text-center">
                             {idx === 0 ? (
-                              <span className="inline-flex h-6 w-6 rounded-none bg-amber-50 border border-amber-200 text-amber-600 font-black items-center justify-center text-[10px]" title="1st Place (Gold)">1st</span>
+                              <span className="inline-flex h-6 w-6 bg-amber-50 border border-amber-200 text-amber-600 font-medium items-center justify-center text-2xs rounded-md" title="1st Place (Gold)">1st</span>
                             ) : idx === 1 ? (
-                              <span className="inline-flex h-6 w-6 rounded-none bg-gray-50 border border-gray-200 text-gray-500 font-black items-center justify-center text-[10px]" title="2nd Place (Silver)">2nd</span>
+                              <span className="inline-flex h-6 w-6 bg-gray-50 border border-gray-200 text-gray-500 font-medium items-center justify-center text-2xs rounded-md" title="2nd Place (Silver)">2nd</span>
                             ) : idx === 2 ? (
-                              <span className="inline-flex h-6 w-6 rounded-none bg-amber-100 border border-amber-300 text-amber-700 font-black items-center justify-center text-[10px]" title="3rd Place (Bronze)">3rd</span>
+                              <span className="inline-flex h-6 w-6 bg-amber-100 border border-amber-300 text-amber-700 font-medium items-center justify-center text-2xs rounded-md" title="3rd Place (Bronze)">3rd</span>
                             ) : (
-                              <span className="text-gray-400 font-bold">{idx + 1}</span>
+                              <span className="text-gray-500 font-medium">{idx + 1}</span>
                             )}
                           </td>
 
                           {/* Student Details */}
                           <td className="px-6 py-4">
                             <div>
-                              <p className="font-bold text-gray-900 text-sm">{p.name}</p>
-                              <p className="text-[10px] text-gray-400 font-mono mt-0.5">ID: {p.studentId}</p>
+                              <p className="font-medium text-gray-900 text-sm">{p.name}</p>
+                              <p className="text-2xs text-gray-500 tabular-nums mt-0.5">ID: {p.studentId}</p>
                             </div>
                           </td>
 
                           {/* Grade & Section */}
                           <td className="px-6 py-4">
-                            <span className="font-bold text-gray-700 bg-gray-50 px-2.5 py-1 border border-gray-200 rounded-none">
+                            <span className="font-medium text-gray-700 bg-gray-50 px-2.5 py-1 border border-gray-200 rounded-sm">
                               {p.grade} - {p.section}
                             </span>
                           </td>
 
                           {/* Duration Taken */}
-                          <td className="px-6 py-4 text-gray-700 font-mono">
+                          <td className="px-6 py-4 text-gray-700 tabular-nums">
                             {formatTime(p.timeTakenSeconds)}
                           </td>
 
                           {/* Integrity Info (Tab Switches) */}
                           <td className="px-6 py-4">
                             {p.tabSwitches > 0 ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-brand-red bg-red-50 border border-red-100 px-2 py-0.5 rounded-none animate-pulse">
+                              <span className="inline-flex items-center gap-1 text-2xs font-medium text-red-600 bg-red-50 border border-red-100 px-2 py-0.5 rounded-sm">
                                 <ShieldAlert size={10} />
                                 {p.tabSwitches} Warning{p.tabSwitches > 1 ? "s" : ""}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-none">
+                              <span className="inline-flex items-center gap-1 text-2xs font-medium text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-sm">
                                 <Shield size={10} />
                                 Verified Secured
                               </span>
@@ -278,12 +274,12 @@ export default function TeacherLiveSessionDetailPage({ params }: { params: Promi
                           {/* Marks Earned / accuracy */}
                           <td className="px-6 py-4">
                             <div className="w-32 space-y-1">
-                              <div className="flex justify-between items-center text-[10px] font-bold">
+                              <div className="flex justify-between items-center text-2xs font-medium">
                                 <span className="text-gray-700">{p.score !== null ? `${p.score} / ${totalQuestions}` : "Incomplete"}</span>
                                 <span className="text-gray-500">{scorePercentage.toFixed(0)}%</span>
                               </div>
-                              <div className="w-full bg-gray-100 h-1.5 rounded-none overflow-hidden border border-gray-200">
-                                <div className={`h-full ${barColor} rounded-none`} style={{ width: `${scorePercentage}%` }} />
+                              <div className="w-full bg-gray-100 h-1.5 overflow-hidden border border-gray-200 rounded-full">
+                                <div className={`h-full rounded-lg ${barColor} `} style={{ width: `${scorePercentage}%` }} />
                               </div>
                             </div>
                           </td>
@@ -293,7 +289,7 @@ export default function TeacherLiveSessionDetailPage({ params }: { params: Promi
                             {p.scoreDetail && (
                               <button
                                 onClick={() => router.push(`/teacher/paper-review/${p.id}`)}
-                                className={`p-1.5 border rounded-none transition-all flex items-center gap-1 font-bold text-[10px] mx-auto mb-1 cursor-pointer ${p.scoreDetail.needsReview ? "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100" : "bg-white border-gray-300 text-gray-700 hover:border-blue-300"}`}
+                                className={`p-1.5 border transition-all flex items-center gap-1 font-medium text-2xs mx-auto mb-1 cursor-pointer rounded-lg ${p.scoreDetail.needsReview ? "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100" : "bg-white border-gray-300 text-gray-700 hover:border-brand-300"}`}
                                 title="Open the marking review for writing and speaking answers"
                               >
                                 {p.scoreDetail.needsReview ? "Review marks" : "Marks"}
@@ -301,7 +297,7 @@ export default function TeacherLiveSessionDetailPage({ params }: { params: Promi
                             )}
                             <button
                               onClick={() => toggleStudentExpand(p.id)}
-                              className="p-1.5 bg-white border border-gray-300 hover:border-gray-400 rounded-none text-gray-650 hover:text-gray-900 transition-all flex items-center gap-1 font-bold text-[10px] mx-auto cursor-pointer"
+                              className="p-1.5 bg-white border border-gray-300 hover:border-gray-300 text-gray-600 hover:text-gray-900 transition-all flex items-center gap-1 font-medium text-2xs mx-auto cursor-pointer rounded-lg"
                             >
                               <span>Inspect</span>
                               {isExpanded ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
@@ -311,12 +307,12 @@ export default function TeacherLiveSessionDetailPage({ params }: { params: Promi
 
                         {/* Collapsed Answers View */}
                         {isExpanded && (
-                          <tr className="bg-gray-50/50">
-                            <td colSpan={7} className="px-8 py-6 border-t border-b border-gray-250">
+                          <tr className="bg-gray-50">
+                            <td colSpan={7} className="px-8 py-6 border-t border-b border-gray-200">
                               <div className="space-y-4 animate-in slide-in-from-top-2 duration-200">
                                 <div className="flex items-center justify-between">
-                                  <h5 className="font-black text-xs uppercase tracking-wider text-gray-600">Response Sheet Audit: {p.name}</h5>
-                                  <span className="text-[10px] text-gray-400 font-mono">Time of Submission: {p.completedAt ? new Date(p.completedAt).toLocaleString() : "Never Completed"}</span>
+                                  <h5 className="font-semibold text-xs text-gray-600">Response Sheet Audit: {p.name}</h5>
+                                  <span className="text-2xs text-gray-500 tabular-nums">Time of Submission: {p.completedAt ? new Date(p.completedAt).toLocaleString() : "Never Completed"}</span>
                                 </div>
 
                                 {answersArray.length === 0 ? (
@@ -324,26 +320,26 @@ export default function TeacherLiveSessionDetailPage({ params }: { params: Promi
                                 ) : (
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     {answersArray.map((ans: any, aIdx: number) => (
-                                      <div key={aIdx} className={`p-4 border rounded-none flex items-start gap-3 ${
+                                      <div key={aIdx} className={`p-4 border flex items-start gap-3 rounded-lg ${
                                         ans.isCorrect
-                                          ? "bg-emerald-50 border-emerald-150 text-emerald-800"
-                                          : "bg-red-50 border-red-150 text-brand-red"
+                                          ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                                          : "bg-red-50 border-red-200 text-red-600"
                                       }`}>
-                                        <span className={`h-5 w-5 rounded-none flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 ${
+                                        <span className={`h-5 w-5 flex items-center justify-center text-2xs font-medium shrink-0 mt-0.5 rounded-md ${
                                           ans.isCorrect
                                             ? "bg-emerald-100 text-emerald-700"
-                                            : "bg-red-100 text-brand-red"
+                                            : "bg-red-100 text-red-600"
                                         }`}>
                                           {ans.isCorrect ? <Check size={10} /> : <X size={10} />}
                                         </span>
                                         <div className="text-xs space-y-1">
-                                          <p className="font-bold text-gray-900">Q{ans.questionIndex + 1}: {ans.questionText || `Question ${ans.questionIndex + 1}`}</p>
-                                          <p className="text-[11px] text-gray-500 mt-1">
-                                            Student Selection: <span className="font-extrabold text-gray-800">{ans.studentAnswer || "N/A"}</span>
+                                          <p className="font-medium text-gray-900">Q{ans.questionIndex + 1}: {ans.questionText || `Question ${ans.questionIndex + 1}`}</p>
+                                          <p className="text-2xs text-gray-500 mt-1">
+                                            Student Selection: <span className="font-semibold text-gray-800">{ans.studentAnswer || "N/A"}</span>
                                           </p>
                                           {!ans.isCorrect && (
-                                            <p className="text-[11px] text-emerald-700 font-bold">
-                                              ✔ Expected Solution: <span className="font-extrabold">{ans.correctAnswer}</span>
+                                            <p className="text-2xs text-emerald-700 font-medium">
+                                              ✔ Expected Solution: <span className="font-semibold">{ans.correctAnswer}</span>
                                             </p>
                                           )}
                                         </div>

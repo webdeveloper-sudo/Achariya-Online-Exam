@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
+import { sharingData } from "@/lib/campuses";
 
 export async function POST(request: Request) {
   try {
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { title, duration, subject, lesson, isPublic, questions } = body;
+    const { title, duration, subject, lesson, questions } = body;
 
     // Validation
     if (!title || !subject || !lesson || !questions || !Array.isArray(questions)) {
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
         duration: duration ? parseInt(duration.toString(), 10) : 30,
         subject: subject.trim(),
         lesson: lesson.trim(),
-        isPublic: !!isPublic,
+        ...(await sharingData("teacher", body, teacher.id)),
         questions: questions,
         createdById: teacher.id,
         createdByEmail: teacher.email,

@@ -28,7 +28,8 @@ import {
   School
 } from "lucide-react";
 import { useToast } from "@/components/Toast";
-import Loader from "@/components/Loader";
+import { CampusSelect } from "@/components/CampusFields";
+import Loader, { Spinner } from "@/components/Loader";
 
 interface Teacher {
   id: string;
@@ -95,7 +96,7 @@ export default function DirectorTeachersOnboardPage() {
     const savedUser = localStorage.getItem("directorUser");
 
     if (!savedToken || !savedUser) {
-      router.push("/director/login");
+      router.push("/admin");
       return;
     }
 
@@ -141,7 +142,7 @@ export default function DirectorTeachersOnboardPage() {
         userId: "TCH-007",
         userName: "Aishwarya Sen",
         joiningDate: new Date().toISOString().split('T')[0],
-        branch: "Pondicherry Main Campus",
+        branch: "ACHARIYA BALA SIKSHA MANDIR (ABSM) KP - KALAPET, PUDUCHERRY",
         designation: "Senior English Lecturer",
         subjects: "English, Literature, Communication",
         qualifications: "M.A. English Literature, B.Ed.",
@@ -372,7 +373,7 @@ export default function DirectorTeachersOnboardPage() {
           userId: "TCH-001",
           userName: "Sarah Jenkins",
           joiningDate: new Date().toISOString().split('T')[0],
-          branch: "Pondicherry Main Campus",
+          branch: "ACHARIYA BALA SIKSHA MANDIR (ABSM) KP - KALAPET, PUDUCHERRY",
           designation: "Senior Mathematics Lecturer",
           subjects: ["Mathematics", "Statistics"],
           qualifications: "M.Sc. Mathematics, B.Ed.",
@@ -387,7 +388,7 @@ export default function DirectorTeachersOnboardPage() {
           userId: "TCH-002",
           userName: "Michael Vance",
           joiningDate: new Date().toISOString().split('T')[0],
-          branch: "Karaikal Campus",
+          branch: "ACHARIYA SIKSHA MANDIR (ASM) - KKL - KARAIKAL",
           designation: "Physics Educator",
           subjects: ["Physics", "Mechanics"],
           qualifications: "M.Sc. Physics",
@@ -402,7 +403,7 @@ export default function DirectorTeachersOnboardPage() {
           userId: "TCH-003",
           userName: "Divya Rajan",
           joiningDate: new Date().toISOString().split('T')[0],
-          branch: "Pondicherry Main Campus",
+          branch: "ACHARIYA BALA SIKSHA MANDIR (ABSM) KP - KALAPET, PUDUCHERRY",
           designation: "Chemistry Department Head",
           subjects: ["Chemistry", "Organic Chemistry"],
           qualifications: "Ph.D. Chemistry",
@@ -554,13 +555,13 @@ export default function DirectorTeachersOnboardPage() {
       {/* Header */}
       <div className="flex items-center gap-3 border-b border-gray-200 pb-5">
         <Link
-          href="/director/teachers"
-          className="p-2.5 bg-white border border-gray-300 rounded-none hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm cursor-pointer"
+          href="/director/admins"
+          className="p-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm cursor-pointer rounded-xl"
         >
           <ArrowLeft size={16} />
         </Link>
         <div>
-          <h2 className="text-3xl font-black text-gray-900">Onboard Educators Console</h2>
+          <h2 className="text-3xl font-semibold text-gray-900">Onboard Educators Console</h2>
           <p className="text-sm text-gray-500 mt-1">
             Register academic teachers individually or perform bulk Excel onboarding into the evaluation database.
           </p>
@@ -569,44 +570,44 @@ export default function DirectorTeachersOnboardPage() {
 
       {/* Overview Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-        <div className="bg-white/85 border border-gray-200 p-6 relative overflow-hidden shadow-sm rounded-none">
+        <div className="bg-white border border-gray-200 p-6 relative overflow-hidden shadow-sm rounded-xl">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-405">
+            <span className="text-xs font-medium text-gray-500">
               Total Teachers
             </span>
-            <Users size={18} className="text-blue-600" />
+            <Users size={18} className="text-brand-600" />
           </div>
-          <p className="text-3xl font-black text-gray-900">{totalCount}</p>
+          <p className="text-3xl font-semibold text-gray-900">{totalCount}</p>
         </div>
 
-        <div className="bg-white/85 border border-gray-200 p-6 relative overflow-hidden shadow-sm rounded-none">
+        <div className="bg-white border border-gray-200 p-6 relative overflow-hidden shadow-sm rounded-xl">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-405">
+            <span className="text-xs font-medium text-gray-500">
               Active Staff
             </span>
             <CheckCircle size={18} className="text-emerald-600" />
           </div>
-          <p className="text-3xl font-black text-emerald-600">{activeCount}</p>
+          <p className="text-3xl font-semibold text-emerald-600">{activeCount}</p>
         </div>
 
-        <div className="bg-white/85 border border-gray-200 p-6 relative overflow-hidden shadow-sm rounded-none">
+        <div className="bg-white border border-gray-200 p-6 relative overflow-hidden shadow-sm rounded-xl">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-405">
+            <span className="text-xs font-medium text-gray-500">
               Activated
             </span>
-            <Users size={18} className="text-blue-600" />
+            <Users size={18} className="text-brand-600" />
           </div>
-          <p className="text-3xl font-black text-blue-600">{activatedCount}</p>
+          <p className="text-3xl font-semibold text-brand-600">{activatedCount}</p>
         </div>
 
-        <div className="bg-white/85 border border-gray-200 p-6 relative overflow-hidden shadow-sm rounded-none">
+        <div className="bg-white border border-gray-200 p-6 relative overflow-hidden shadow-sm rounded-xl">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-405">
+            <span className="text-xs font-medium text-gray-500">
               Pending Activation
             </span>
             <AlertTriangle size={18} className="text-amber-600" />
           </div>
-          <p className="text-3xl font-black text-amber-600">{pendingCount}</p>
+          <p className="text-3xl font-semibold text-amber-600">{pendingCount}</p>
         </div>
       </div>
 
@@ -614,9 +615,9 @@ export default function DirectorTeachersOnboardPage() {
       <div className="flex border-b border-gray-200 gap-6">
         <button
           onClick={() => setActiveTab("list")}
-          className={`pb-4 text-sm font-bold tracking-wide transition-all border-b-2 rounded-none cursor-pointer ${
+          className={`pb-4 text-sm font-medium transition-all border-b-2 cursor-pointer ${
             activeTab === "list"
-              ? "border-blue-600 text-blue-600"
+              ? "border-brand-600 text-brand-600"
               : "border-transparent text-gray-500 hover:text-gray-900"
           }`}
         >
@@ -624,9 +625,9 @@ export default function DirectorTeachersOnboardPage() {
         </button>
         <button
           onClick={() => setActiveTab("create")}
-          className={`pb-4 text-sm font-bold tracking-wide transition-all border-b-2 rounded-none cursor-pointer ${
+          className={`pb-4 text-sm font-medium transition-all border-b-2 cursor-pointer ${
             activeTab === "create"
-              ? "border-blue-600 text-blue-600"
+              ? "border-brand-600 text-brand-600"
               : "border-transparent text-gray-500 hover:text-gray-900"
           }`}
         >
@@ -634,9 +635,9 @@ export default function DirectorTeachersOnboardPage() {
         </button>
         <button
           onClick={() => setActiveTab("upload")}
-          className={`pb-4 text-sm font-bold tracking-wide transition-all border-b-2 rounded-none cursor-pointer ${
+          className={`pb-4 text-sm font-medium transition-all border-b-2 cursor-pointer ${
             activeTab === "upload"
-              ? "border-blue-600 text-blue-600"
+              ? "border-brand-600 text-brand-600"
               : "border-transparent text-gray-500 hover:text-gray-900"
           }`}
         >
@@ -650,12 +651,12 @@ export default function DirectorTeachersOnboardPage() {
           {/* Filter and search bar */}
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
             <div className="relative w-full sm:max-w-md">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-white border border-gray-300 rounded-none pl-12 pr-4 py-2.5 text-xs focus:border-blue-600 outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
+                className="w-full bg-white border border-gray-300 pl-12 pr-4 py-2.5 text-xs focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm rounded-lg"
                 placeholder="Search by ID, Name, Branch, or Designation..."
               />
             </div>
@@ -664,7 +665,7 @@ export default function DirectorTeachersOnboardPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="bg-white border border-gray-300 rounded-none text-gray-900 px-4 py-2.5 text-xs focus:border-blue-600 outline-none w-full sm:w-auto shadow-sm"
+                className="bg-white border border-gray-300 text-gray-900 px-4 py-2.5 text-xs focus:border-brand-600 outline-none w-full sm:w-auto shadow-sm rounded-lg"
               >
                 <option value="all">All States</option>
                 <option value="active">Active Status</option>
@@ -676,10 +677,10 @@ export default function DirectorTeachersOnboardPage() {
 
               <button
                 onClick={() => fetchTeachers()}
-                className="p-2.5 bg-white border border-gray-300 rounded-none hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shrink-0 cursor-pointer shadow-sm"
+                className="p-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shrink-0 cursor-pointer shadow-sm rounded-lg"
                 title="Reload Registry"
               >
-                <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+                {loading ? <Spinner size={14} /> : <RefreshCw size={14} />}
               </button>
             </div>
           </div>
@@ -688,38 +689,38 @@ export default function DirectorTeachersOnboardPage() {
           {loading ? (
             <Loader variant="card" message="Loading educator registry..." className="min-h-[256px]" />
           ) : filteredTeachers.length === 0 ? (
-            <div className="h-64 border border-dashed border-gray-300 rounded-none flex flex-col items-center justify-center gap-2 text-gray-500 bg-white">
+            <div className="h-64 border border-dashed border-gray-200 flex flex-col items-center justify-center gap-2 text-gray-500 bg-white rounded-lg">
               <Users size={40} className="text-gray-300" />
-              <p className="font-bold text-sm text-gray-700">No teachers found</p>
-              <p className="text-xs text-gray-400">Onboard some teachers using the console tabs.</p>
+              <p className="font-medium text-sm text-gray-700">No teachers found</p>
+              <p className="text-xs text-gray-500">Onboard some teachers using the console tabs.</p>
             </div>
           ) : (
-            <div className="bg-white border border-gray-200 rounded-none overflow-hidden shadow-sm">
+            <div className="bg-white border border-gray-200 overflow-hidden shadow-sm rounded-xl">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-gray-50 border-b border-gray-200 text-gray-550 font-bold uppercase tracking-wider text-[10px]">
+                    <tr className="bg-gray-50 border-b border-gray-200 text-gray-600 font-medium text-2xs">
                       <th className="px-6 py-4">Employee ID</th>
                       <th className="px-6 py-4">Name / Designation</th>
-                      <th className="px-6 py-4">Branch Hub</th>
+                      <th className="px-6 py-4">Campus</th>
                       <th className="px-6 py-4">Subjects</th>
                       <th className="px-6 py-4">Status</th>
                       <th className="px-6 py-4 text-center w-28">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-150">
+                  <tbody className="divide-y divide-gray-200">
                     {filteredTeachers.map((t) => (
-                      <tr key={t.id} className="hover:bg-gray-50/30 transition-colors border-b border-gray-100 text-gray-900">
-                        <td className="px-6 py-4 font-mono font-bold text-blue-600">
+                      <tr key={t.id} className="hover:bg-gray-50 transition-colors border-b border-gray-100 text-gray-900">
+                        <td className="px-6 py-4 tabular-nums font-medium text-brand-600">
                           {t.userId}
                         </td>
                         <td className="px-6 py-4">
                           <div>
-                            <p className="font-bold text-gray-900">{t.userName}</p>
-                            <p className="text-[10px] text-gray-400 mt-0.5">{t.designation}</p>
+                            <p className="font-medium text-gray-900">{t.userName}</p>
+                            <p className="text-2xs text-gray-500 mt-0.5">{t.designation}</p>
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-gray-600 font-bold">
+                        <td className="px-6 py-4 text-gray-600 font-medium">
                           {t.branch}
                         </td>
                         <td className="px-6 py-4">
@@ -727,13 +728,13 @@ export default function DirectorTeachersOnboardPage() {
                             {t.subjects.slice(0, 3).map((sub, i) => (
                               <span
                                 key={i}
-                                className="text-[10px] font-semibold bg-gray-50 border border-gray-200 rounded-none px-2 py-0.5"
+                                className="text-2xs font-semibold bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-sm"
                               >
                                 {sub}
                               </span>
                             ))}
                             {t.subjects.length > 3 && (
-                              <span className="text-[10px] text-blue-600 font-bold ml-1">
+                              <span className="text-2xs text-brand-600 font-medium ml-1">
                                 +{t.subjects.length - 3} more
                               </span>
                             )}
@@ -742,16 +743,16 @@ export default function DirectorTeachersOnboardPage() {
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-2">
                             {t.activated ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-none text-[9px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-100">
+                              <span className="inline-flex items-center px-2 py-0.5 text-2xs font-medium bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-sm">
                                 Active Portal
                               </span>
                             ) : (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-none text-[9px] font-bold bg-amber-50 text-amber-600 border border-amber-100 animate-pulse">
+                              <span className="inline-flex items-center px-2 py-0.5 text-2xs font-medium bg-amber-50 text-amber-600 border border-amber-100 rounded-sm">
                                 Pending Activation
                               </span>
                             )}
                             <span className="text-gray-300">•</span>
-                            <span className="text-[10px] text-gray-400 font-bold">{t.status}</span>
+                            <span className="text-2xs text-gray-500 font-medium">{t.status}</span>
                           </div>
                         </td>
                         <td className="px-6 py-4">
@@ -767,7 +768,7 @@ export default function DirectorTeachersOnboardPage() {
                                   joiningDate: t.joiningDate.slice(0, 10)
                                 });
                               }}
-                              className="p-2 border border-gray-200 hover:border-blue-600 rounded-none text-gray-400 hover:text-blue-600 transition-all cursor-pointer"
+                              className="p-2 border border-gray-200 hover:border-brand-600 text-gray-500 hover:text-brand-600 transition-all cursor-pointer rounded-lg"
                               title="Edit Teacher"
                             >
                               <Edit2 size={13} />
@@ -775,7 +776,7 @@ export default function DirectorTeachersOnboardPage() {
 
                             <button
                               onClick={() => setShowPasswordReset(t.id)}
-                              className="p-2 border border-gray-200 hover:border-amber-600 rounded-none text-gray-400 hover:text-amber-500 transition-all cursor-pointer"
+                              className="p-2 border border-gray-200 hover:border-amber-600 text-gray-500 hover:text-amber-600 transition-all cursor-pointer rounded-lg"
                               title="Reset Password"
                             >
                               <Lock size={13} />
@@ -784,11 +785,11 @@ export default function DirectorTeachersOnboardPage() {
                             <button
                               onClick={() => handleDeleteTeacher(t.id)}
                               disabled={deletingTeacherId !== null}
-                              className="p-2 border border-gray-200 hover:border-red-600 rounded-none text-gray-400 hover:text-red-650 transition-all disabled:opacity-50 cursor-pointer"
+                              className="p-2 border border-gray-200 hover:border-red-600 text-gray-500 hover:text-red-600 transition-all disabled:opacity-50 cursor-pointer rounded-lg"
                               title="Delete Account"
                             >
                               {deletingTeacherId === t.id ? (
-                                <RefreshCw size={13} className="animate-spin text-red-500" />
+                                <Spinner size={13} className="text-red-600" />
                               ) : (
                                 <Trash2 size={13} />
                               )}
@@ -807,10 +808,10 @@ export default function DirectorTeachersOnboardPage() {
 
       {/* Panel 2: Manually Onboard Teacher */}
       {activeTab === "create" && (
-        <div className="bg-white border border-gray-200 rounded-none p-8 shadow-sm">
+        <div className="bg-white border border-gray-200 p-8 shadow-sm rounded-xl">
           <div className="space-y-6">
             <div>
-              <h3 className="text-lg font-black text-gray-900">Register Individual Educator</h3>
+              <h3 className="text-lg font-semibold text-gray-900">Register Individual Educator</h3>
               <p className="text-xs text-gray-500 mt-1">
                 Onboard a new teacher directly into the assessment database.
               </p>
@@ -818,17 +819,17 @@ export default function DirectorTeachersOnboardPage() {
 
             <form onSubmit={handleCreateTeacher} className="space-y-6">
               {/* Load Single Sample */}
-              <label className="flex items-start gap-3 p-4 bg-gray-50 border border-gray-200 rounded-none hover:border-blue-600/30 transition-colors shadow-sm cursor-pointer select-none">
+              <label className="flex items-start gap-3 p-4 bg-gray-50 border border-gray-200 hover:border-brand-600/30 transition-colors shadow-sm cursor-pointer select-none rounded-xl">
                 <input
                   type="checkbox"
                   onChange={(e) => handleLoadSingleSampleData(e.target.checked)}
-                  className="h-4 w-4 rounded-none border-gray-300 text-blue-650 focus:ring-blue-600 cursor-pointer mt-0.5"
+                  className="h-4 w-4 border-gray-300 text-brand-600 focus:ring-brand-600 cursor-pointer mt-0.5 rounded-lg"
                 />
                 <div className="text-xs">
-                  <span className="font-bold text-gray-800">
+                  <span className="font-medium text-gray-800">
                     Pre-fill Single Teacher Sample Data
                   </span>
-                  <p className="text-gray-400 mt-0.5">
+                  <p className="text-gray-500 mt-0.5">
                     Pre-fill all manual onboarding inputs with a single sample profile to test database creation.
                   </p>
                 </div>
@@ -836,7 +837,7 @@ export default function DirectorTeachersOnboardPage() {
 
               <div className="grid sm:grid-cols-2 gap-6">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
+                  <label className="text-2xs font-medium text-gray-500">
                     Employee ID / User ID *
                   </label>
                   <input
@@ -844,12 +845,12 @@ export default function DirectorTeachersOnboardPage() {
                     value={formData.userId}
                     onChange={(e) => setFormData({ ...formData, userId: e.target.value })}
                     placeholder="e.g. TCH001"
-                    className="w-full bg-white border border-gray-300 rounded-none px-4 py-2.5 text-xs focus:border-blue-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-bold"
+                    className="w-full bg-white border border-gray-300 px-4 py-2.5 text-xs focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-medium rounded-lg"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
+                  <label className="text-2xs font-medium text-gray-500">
                     Full Name *
                   </label>
                   <input
@@ -857,37 +858,31 @@ export default function DirectorTeachersOnboardPage() {
                     value={formData.userName}
                     onChange={(e) => setFormData({ ...formData, userName: e.target.value })}
                     placeholder="e.g. Sarah Jenkins"
-                    className="w-full bg-white border border-gray-300 rounded-none px-4 py-2.5 text-xs focus:border-blue-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-bold"
+                    className="w-full bg-white border border-gray-300 px-4 py-2.5 text-xs focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-medium rounded-lg"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
+                  <label className="text-2xs font-medium text-gray-500">
                     Joining Date *
                   </label>
                   <input
                     type="date" required
                     value={formData.joiningDate}
                     onChange={(e) => setFormData({ ...formData, joiningDate: e.target.value })}
-                    className="w-full bg-white border border-gray-300 rounded-none px-4 py-2 text-xs focus:border-blue-600 outline-none transition-all text-gray-900 font-bold"
+                    className="w-full bg-white border border-gray-300 px-4 py-2 text-xs focus:border-brand-600 outline-none transition-all text-gray-900 font-medium rounded-lg"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
-                    Branch Hub *
+                  <label className="text-2xs font-medium text-gray-500">
+                    Campus *
                   </label>
-                  <input
-                    type="text" required
-                    value={formData.branch}
-                    onChange={(e) => setFormData({ ...formData, branch: e.target.value })}
-                    placeholder="e.g. Pondicherry Main Campus"
-                    className="w-full bg-white border border-gray-300 rounded-none px-4 py-2.5 text-xs focus:border-blue-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-bold"
-                  />
+                  <CampusSelect required value={formData.branch} onChange={(branch) => setFormData({ ...formData, branch })} className="!py-2.5" />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
+                  <label className="text-2xs font-medium text-gray-500">
                     Designation *
                   </label>
                   <input
@@ -895,12 +890,12 @@ export default function DirectorTeachersOnboardPage() {
                     value={formData.designation}
                     onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
                     placeholder="e.g. Senior Math Lecturer"
-                    className="w-full bg-white border border-gray-300 rounded-none px-4 py-2.5 text-xs focus:border-blue-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-bold"
+                    className="w-full bg-white border border-gray-300 px-4 py-2.5 text-xs focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-medium rounded-lg"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
+                  <label className="text-2xs font-medium text-gray-500">
                     Email Address (Optional)
                   </label>
                   <input
@@ -908,12 +903,12 @@ export default function DirectorTeachersOnboardPage() {
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="e.g. sarah@achariya.org"
-                    className="w-full bg-white border border-gray-300 rounded-none px-4 py-2.5 text-xs focus:border-blue-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-bold"
+                    className="w-full bg-white border border-gray-300 px-4 py-2.5 text-xs focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-medium rounded-lg"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
+                  <label className="text-2xs font-medium text-gray-500">
                     Contact Mobile (Optional)
                   </label>
                   <input
@@ -921,12 +916,12 @@ export default function DirectorTeachersOnboardPage() {
                     value={formData.mobileNo}
                     onChange={(e) => setFormData({ ...formData, mobileNo: e.target.value })}
                     placeholder="e.g. 9876543210"
-                    className="w-full bg-white border border-gray-300 rounded-none px-4 py-2.5 text-xs focus:border-blue-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-bold"
+                    className="w-full bg-white border border-gray-300 px-4 py-2.5 text-xs focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-medium rounded-lg"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
+                  <label className="text-2xs font-medium text-gray-500">
                     Subjects Assigned (Comma separated)
                   </label>
                   <input
@@ -934,12 +929,12 @@ export default function DirectorTeachersOnboardPage() {
                     value={formData.subjects}
                     onChange={(e) => setFormData({ ...formData, subjects: e.target.value })}
                     placeholder="e.g. Mathematics, Physics"
-                    className="w-full bg-white border border-gray-300 rounded-none px-4 py-2.5 text-xs focus:border-blue-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-bold"
+                    className="w-full bg-white border border-gray-300 px-4 py-2.5 text-xs focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-medium rounded-lg"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
+                  <label className="text-2xs font-medium text-gray-500">
                     Qualifications
                   </label>
                   <input
@@ -947,12 +942,12 @@ export default function DirectorTeachersOnboardPage() {
                     value={formData.qualifications}
                     onChange={(e) => setFormData({ ...formData, qualifications: e.target.value })}
                     placeholder="e.g. M.Sc. Mathematics, B.Ed."
-                    className="w-full bg-white border border-gray-300 rounded-none px-4 py-2.5 text-xs focus:border-blue-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-bold"
+                    className="w-full bg-white border border-gray-300 px-4 py-2.5 text-xs focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-medium rounded-lg"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
+                  <label className="text-2xs font-medium text-gray-500">
                     Grades In-charge (Comma separated)
                   </label>
                   <input
@@ -960,12 +955,12 @@ export default function DirectorTeachersOnboardPage() {
                     value={formData.gradesInCharge}
                     onChange={(e) => setFormData({ ...formData, gradesInCharge: e.target.value })}
                     placeholder="e.g. Grade 11, Grade 12"
-                    className="w-full bg-white border border-gray-300 rounded-none px-4 py-2.5 text-xs focus:border-blue-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-bold"
+                    className="w-full bg-white border border-gray-300 px-4 py-2.5 text-xs focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-medium rounded-lg"
                   />
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
+                  <label className="text-2xs font-medium text-gray-500">
                     Professional Experience
                   </label>
                   <input
@@ -973,7 +968,7 @@ export default function DirectorTeachersOnboardPage() {
                     value={formData.experience}
                     onChange={(e) => setFormData({ ...formData, experience: e.target.value })}
                     placeholder="e.g. 8 years teaching high school mathematics"
-                    className="w-full bg-white border border-gray-300 rounded-none px-4 py-2.5 text-xs focus:border-blue-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-bold"
+                    className="w-full bg-white border border-gray-300 px-4 py-2.5 text-xs focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 font-medium rounded-lg"
                   />
                 </div>
               </div>
@@ -981,7 +976,7 @@ export default function DirectorTeachersOnboardPage() {
               <div className="pt-4 flex justify-end">
                 <button
                   type="submit" disabled={actionLoading}
-                  className="bg-blue-600 hover:bg-blue-700 border border-blue-600 text-white px-6 py-3 rounded-none font-bold disabled:opacity-50 text-xs transition-all flex items-center gap-2 cursor-pointer shadow-sm"
+                  className="bg-brand-600 hover:bg-brand-700 border border-brand-600 text-white px-6 py-3 font-medium disabled:opacity-50 text-xs transition-all flex items-center gap-2 cursor-pointer shadow-sm rounded-lg"
                 >
                   {actionLoading ? "Registering..." : (
                     <>
@@ -999,61 +994,61 @@ export default function DirectorTeachersOnboardPage() {
       {activeTab === "upload" && (
         <div className="space-y-8 animate-in fade-in duration-300">
           {/* Upload Area */}
-          <div className="bg-white border border-gray-200 rounded-none p-8 shadow-sm">
+          <div className="bg-white border border-gray-200 p-8 shadow-sm rounded-xl">
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg font-black text-gray-900">Bulk Educator Onboarding</h3>
+                <h3 className="text-lg font-semibold text-gray-900">Bulk Educator Onboarding</h3>
                 <p className="text-xs text-gray-500 mt-1">
                   Upload an Excel (.xlsx, .xls) or CSV template file to onboard multiple teachers.
                 </p>
               </div>
 
               {/* Upload Drop area */}
-              <div className="border-2 border-dashed border-gray-300 hover:border-blue-600/35 rounded-none p-8 flex flex-col items-center justify-center gap-4 bg-gray-50/20 transition-colors group cursor-pointer relative shadow-sm">
+              <div className="border-2 border-dashed border-gray-200 hover:border-brand-600/35 p-8 flex flex-col items-center justify-center gap-4 bg-gray-50 transition-colors group cursor-pointer relative shadow-sm rounded-xl">
                 <input
                   type="file" accept=".xlsx,.xls,.csv"
                   onChange={handleFileChange}
                   className="absolute inset-0 opacity-0 cursor-pointer"
                 />
-                <div className="h-14 w-14 rounded-none bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 group-hover:scale-105 transition-transform">
+                <div className="h-14 w-14 bg-brand-50 border border-brand-200 flex items-center justify-center text-brand-600 group-hover:scale-105 transition-transform rounded-lg">
                   <UploadCloud size={24} />
                 </div>
                 <div className="text-center">
                   {uploadFile ? (
-                    <p className="font-bold text-xs text-blue-600">{uploadFile.name}</p>
+                    <p className="font-medium text-xs text-brand-600">{uploadFile.name}</p>
                   ) : (
                     <>
-                      <p className="font-bold text-xs text-gray-700">Click or drag spreadsheet here</p>
-                      <p className="text-[10px] text-gray-400 mt-1">Accepts Excel sheets or CSV files</p>
+                      <p className="font-medium text-xs text-gray-700">Click or drag spreadsheet here</p>
+                      <p className="text-2xs text-gray-500 mt-1">Accepts Excel sheets or CSV files</p>
                     </>
                   )}
                 </div>
               </div>
 
               {/* Sample loader checkbox */}
-              <label className="flex items-start gap-3 p-4 bg-gray-50 border border-gray-200 rounded-none hover:border-blue-600/30 transition-colors shadow-sm cursor-pointer select-none">
+              <label className="flex items-start gap-3 p-4 bg-gray-50 border border-gray-200 hover:border-brand-600/30 transition-colors shadow-sm cursor-pointer select-none rounded-xl">
                 <input
                   type="checkbox"
                   onChange={(e) => handleLoadSampleData(e.target.checked)}
-                  className="h-4 w-4 rounded-none border-gray-300 text-blue-650 focus:ring-blue-600 cursor-pointer mt-0.5"
+                  className="h-4 w-4 border-gray-300 text-brand-600 focus:ring-brand-600 cursor-pointer mt-0.5 rounded-lg"
                 />
                 <div className="text-xs">
-                  <span className="font-bold text-gray-800">
+                  <span className="font-medium text-gray-800">
                     Pre-populate with Sample Teacher Dataset
                   </span>
-                  <p className="text-gray-400 mt-0.5">
+                  <p className="text-gray-500 mt-0.5">
                     Pre-populate the preview grid with 3 high-quality sample educator profiles to test bulk onboarding.
                   </p>
                 </div>
               </label>
 
               {/* Info Note */}
-              <div className="p-4 bg-gray-50 border border-gray-200 rounded-none text-xs text-gray-500 leading-relaxed flex gap-3 shadow-sm">
-                <FileSpreadsheet size={16} className="text-blue-650 shrink-0 mt-0.5" />
+              <div className="p-4 bg-gray-50 border border-gray-200 text-xs text-gray-500 leading-relaxed flex gap-3 shadow-sm rounded-xl">
+                <FileSpreadsheet size={16} className="text-brand-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-bold text-gray-900 mb-1">Expected Template Structure:</p>
+                  <p className="font-medium text-gray-900 mb-1">Expected Template Structure:</p>
                   <p>
-                    Ensure columns exist for: <span className="font-mono text-blue-605 font-bold">User ID</span> (Employee ID), <span className="font-mono text-blue-605 font-bold">Full Name</span>, <span className="font-mono text-blue-605 font-bold">Joining Date</span>, <span className="font-mono text-blue-605 font-bold">Branch</span>, and <span className="font-mono text-blue-605 font-bold">Designation</span>. Fields like Subjects, Qualifications, Grades, and Experience are optional.
+                    Ensure columns exist for: <span className="tabular-nums text-brand-600 font-medium">User ID</span> (Employee ID), <span className="tabular-nums text-brand-600 font-medium">Full Name</span>, <span className="tabular-nums text-brand-600 font-medium">Joining Date</span>, <span className="tabular-nums text-brand-600 font-medium">Branch</span>, and <span className="tabular-nums text-brand-600 font-medium">Designation</span>. Fields like Subjects, Qualifications, Grades, and Experience are optional.
                   </p>
                 </div>
               </div>
@@ -1062,7 +1057,7 @@ export default function DirectorTeachersOnboardPage() {
                 <div className="flex justify-end pt-2">
                   <button
                     onClick={handleParseExcel} disabled={actionLoading}
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-none font-bold transition-all disabled:opacity-50 text-xs flex items-center gap-2 cursor-pointer shadow-sm border border-blue-600"
+                    className="bg-brand-600 hover:bg-brand-700 text-white px-5 py-3 font-medium transition-all disabled:opacity-50 text-xs flex items-center gap-2 cursor-pointer shadow-sm border border-brand-600 rounded-lg"
                   >
                     {actionLoading ? "Parsing spreadsheet..." : "Parse & Preview Dataset"}
                   </button>
@@ -1076,7 +1071,7 @@ export default function DirectorTeachersOnboardPage() {
             <div className="space-y-4 animate-in fade-in duration-300">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
-                  <h4 className="text-base font-black text-gray-900">Interactive Dataset Preview</h4>
+                  <h4 className="text-base font-semibold text-gray-900">Interactive Dataset Preview</h4>
                   <p className="text-xs text-gray-500">
                     Double-check or modify parsed fields directly below before bulk importing.
                   </p>
@@ -1084,34 +1079,34 @@ export default function DirectorTeachersOnboardPage() {
 
                 <button
                   onClick={handleImportParsed} disabled={actionLoading}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3 rounded-none font-bold shadow-sm transition-all text-xs flex items-center gap-2 border border-emerald-600 cursor-pointer"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3 font-medium shadow-sm transition-all text-xs flex items-center gap-2 border border-emerald-600 cursor-pointer rounded-lg"
                 >
                   <CheckCircle size={14} /> Import {parsedTeachers.length} Teachers
                 </button>
               </div>
 
-              <div className="bg-white border border-gray-200 rounded-none overflow-hidden shadow-sm">
+              <div className="bg-white border border-gray-200 overflow-hidden shadow-sm rounded-xl">
                 <div className="overflow-x-auto max-h-[350px] custom-scrollbar">
                   <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-gray-50 text-gray-500 font-bold uppercase tracking-wider sticky top-0 border-b border-gray-200">
+                    <thead className="bg-gray-50 text-gray-500 font-medium sticky top-0 border-b border-gray-200">
                       <tr>
                         <th className="px-4 py-3">Employee ID</th>
                         <th className="px-4 py-3">Full Name</th>
-                        <th className="px-4 py-3">Branch Hub</th>
+                        <th className="px-4 py-3">Campus</th>
                         <th className="px-4 py-3">Designation</th>
                         <th className="px-4 py-3">Email</th>
                         <th className="px-4 py-3">Subjects</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-150">
+                    <tbody className="divide-y divide-gray-200">
                       {parsedTeachers.map((t, idx) => (
-                        <tr key={idx} className="hover:bg-gray-50/30 transition-colors border-b border-gray-100">
-                          <td className="px-4 py-2 font-mono">
+                        <tr key={idx} className="hover:bg-gray-50 transition-colors border-b border-gray-100">
+                          <td className="px-4 py-2 tabular-nums">
                             <input
                               type="text"
                               value={t.userId}
                               onChange={(e) => handlePreviewCellChange(idx, "userId", e.target.value)}
-                              className="bg-transparent border border-transparent focus:border-blue-600 rounded-none px-2 py-1 text-xs font-mono w-28 focus:bg-white text-gray-900 outline-none"
+                              className="bg-transparent border border-transparent focus:border-brand-600 px-2 py-1 text-xs tabular-nums w-28 focus:bg-white text-gray-900 outline-none rounded-sm"
                             />
                           </td>
                           <td className="px-4 py-2">
@@ -1119,23 +1114,18 @@ export default function DirectorTeachersOnboardPage() {
                               type="text"
                               value={t.userName}
                               onChange={(e) => handlePreviewCellChange(idx, "userName", e.target.value)}
-                              className="bg-transparent border border-transparent focus:border-blue-600 rounded-none px-2 py-1 text-xs font-bold w-40 focus:bg-white text-gray-900 outline-none"
+                              className="bg-transparent border border-transparent focus:border-brand-600 px-2 py-1 text-xs font-medium w-40 focus:bg-white text-gray-900 outline-none rounded-sm"
                             />
                           </td>
                           <td className="px-4 py-2">
-                            <input
-                              type="text"
-                              value={t.branch}
-                              onChange={(e) => handlePreviewCellChange(idx, "branch", e.target.value)}
-                              className="bg-transparent border border-transparent focus:border-blue-600 rounded-none px-2 py-1 text-xs w-44 focus:bg-white text-gray-900 outline-none"
-                            />
+                            <CampusSelect value={t.branch} onChange={(branch) => handlePreviewCellChange(idx, "branch", branch)} className="!w-64" />
                           </td>
                           <td className="px-4 py-2">
                             <input
                               type="text"
                               value={t.designation}
                               onChange={(e) => handlePreviewCellChange(idx, "designation", e.target.value)}
-                              className="bg-transparent border border-transparent focus:border-blue-600 rounded-none px-2 py-1 text-xs w-40 focus:bg-white text-gray-900 outline-none"
+                              className="bg-transparent border border-transparent focus:border-brand-600 px-2 py-1 text-xs w-40 focus:bg-white text-gray-900 outline-none rounded-sm"
                             />
                           </td>
                           <td className="px-4 py-2">
@@ -1143,7 +1133,7 @@ export default function DirectorTeachersOnboardPage() {
                               type="email"
                               value={t.email}
                               onChange={(e) => handlePreviewCellChange(idx, "email", e.target.value)}
-                              className="bg-transparent border border-transparent focus:border-blue-600 rounded-none px-2 py-1 text-xs w-44 focus:bg-white text-gray-900 outline-none"
+                              className="bg-transparent border border-transparent focus:border-brand-600 px-2 py-1 text-xs w-44 focus:bg-white text-gray-900 outline-none rounded-sm"
                             />
                           </td>
                           <td className="px-4 py-2">
@@ -1151,7 +1141,7 @@ export default function DirectorTeachersOnboardPage() {
                               type="text"
                               value={Array.isArray(t.subjects) ? t.subjects.join(", ") : t.subjects}
                               onChange={(e) => handlePreviewCellChange(idx, "subjects", e.target.value)}
-                              className="bg-transparent border border-transparent focus:border-blue-600 rounded-none px-2 py-1 text-xs w-44 focus:bg-white text-gray-800 outline-none"
+                              className="bg-transparent border border-transparent focus:border-brand-600 px-2 py-1 text-xs w-44 focus:bg-white text-gray-800 outline-none rounded-sm"
                             />
                           </td>
                         </tr>
@@ -1167,100 +1157,95 @@ export default function DirectorTeachersOnboardPage() {
 
       {/* MODAL: Edit Teacher */}
       {editingTeacher && editFormData && (
-        <div className="fixed inset-0 bg-black/55 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white max-w-xl w-full border border-gray-300 p-6 space-y-6 shadow-2xl rounded-none relative">
+        <div className="fixed inset-0 bg-gray-950/55 z-50 flex items-center justify-center p-4">
+          <div className="bg-white max-w-xl w-full border border-gray-200 p-6 space-y-6 shadow-lg relative rounded-xl">
             <button
               onClick={() => setEditingTeacher(null)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-900 cursor-pointer"
+              className="absolute top-4 right-4 text-gray-500 hover:text-gray-900 cursor-pointer"
             >
               <X size={16} />
             </button>
 
             <div>
-              <h3 className="text-base font-black text-gray-900">Update Educator Profile</h3>
-              <p className="text-xs text-gray-550">Make adjustments to the selected profile information.</p>
+              <h3 className="text-base font-semibold text-gray-900">Update Educator Profile</h3>
+              <p className="text-xs text-gray-600">Make adjustments to the selected profile information.</p>
             </div>
 
             <form onSubmit={handleUpdateTeacher} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase">Employee ID</label>
+                  <label className="text-2xs font-medium text-gray-500">Employee ID</label>
                   <input
                     type="text" required
                     value={editFormData.userId}
                     onChange={(e) => setEditFormData({ ...editFormData, userId: e.target.value })}
-                    className="w-full bg-gray-50 border border-gray-300 rounded-none px-3 py-1.5 text-xs font-mono text-gray-600 outline-none"
+                    className="w-full bg-gray-50 border border-gray-300 px-3 py-1.5 text-xs tabular-nums text-gray-600 outline-none rounded-lg"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase">Full Name</label>
+                  <label className="text-2xs font-medium text-gray-500">Full Name</label>
                   <input
                     type="text" required
                     value={editFormData.userName}
                     onChange={(e) => setEditFormData({ ...editFormData, userName: e.target.value })}
-                    className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-900 focus:border-blue-600 outline-none font-bold"
+                    className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-900 focus:border-brand-600 outline-none font-medium rounded-lg"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase">Branch Hub</label>
-                  <input
-                    type="text" required
-                    value={editFormData.branch}
-                    onChange={(e) => setEditFormData({ ...editFormData, branch: e.target.value })}
-                    className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-900 focus:border-blue-600 outline-none font-bold"
-                  />
+                  <label className="text-2xs font-medium text-gray-500">Campus</label>
+                  <CampusSelect required value={editFormData.branch} onChange={(branch) => setEditFormData({ ...editFormData, branch })} className="!py-2.5" />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase">Designation</label>
+                  <label className="text-2xs font-medium text-gray-500">Designation</label>
                   <input
                     type="text" required
                     value={editFormData.designation}
                     onChange={(e) => setEditFormData({ ...editFormData, designation: e.target.value })}
-                    className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-900 focus:border-blue-600 outline-none font-bold"
+                    className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-900 focus:border-brand-600 outline-none font-medium rounded-lg"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase">Email Address</label>
+                  <label className="text-2xs font-medium text-gray-500">Email Address</label>
                   <input
                     type="email"
                     value={editFormData.email || ""}
                     onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
-                    className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-900 focus:border-blue-600 outline-none"
+                    className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-900 focus:border-brand-600 outline-none rounded-lg"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase">Contact Mobile</label>
+                  <label className="text-2xs font-medium text-gray-500">Contact Mobile</label>
                   <input
                     type="text"
                     value={editFormData.mobileNo || ""}
                     onChange={(e) => setEditFormData({ ...editFormData, mobileNo: e.target.value })}
-                    className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-900 focus:border-blue-600 outline-none"
+                    className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-900 focus:border-brand-600 outline-none rounded-lg"
                   />
                 </div>
                 <div className="space-y-1 col-span-2">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase">Subjects (Comma separated)</label>
+                  <label className="text-2xs font-medium text-gray-500">Subjects (Comma separated)</label>
                   <input
                     type="text"
                     value={editFormData.subjects}
                     onChange={(e) => setEditFormData({ ...editFormData, subjects: e.target.value })}
-                    className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-800 focus:border-blue-600 outline-none"
+                    className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-800 focus:border-brand-600 outline-none rounded-lg"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase">Qualifications</label>
+                  <label className="text-2xs font-medium text-gray-500">Qualifications</label>
                   <input
                     type="text"
                     value={editFormData.qualifications || ""}
                     onChange={(e) => setEditFormData({ ...editFormData, qualifications: e.target.value })}
-                    className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-900 focus:border-blue-600 outline-none"
+                    className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-900 focus:border-brand-600 outline-none rounded-lg"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase">Status State</label>
+                  <label className="text-2xs font-medium text-gray-500">Status State</label>
                   <select
                     value={editFormData.status}
                     onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value })}
-                    className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-900 focus:border-blue-600 outline-none font-bold"
+                    className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-900 focus:border-brand-600 outline-none font-medium rounded-lg"
                   >
                     <option value="Active">Active</option>
                     <option value="Inactive">Inactive</option>
@@ -1270,21 +1255,21 @@ export default function DirectorTeachersOnboardPage() {
               </div>
 
               {modalError && (
-                <p className="text-xs text-red-600 font-bold">{modalError}</p>
+                <p className="text-xs text-red-600 font-medium">{modalError}</p>
               )}
 
               <div className="flex justify-end gap-2 pt-2 border-t border-gray-200">
                 <button
                   type="button" onClick={() => setEditingTeacher(null)}
-                  className="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold px-4 py-2 text-xs cursor-pointer rounded-none"
+                  className="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium px-4 py-2 text-xs cursor-pointer rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit" disabled={actionLoading}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2 text-xs cursor-pointer disabled:opacity-50 rounded-none flex items-center gap-1 border border-blue-600"
+                  className="bg-brand-600 hover:bg-brand-700 text-white font-medium px-5 py-2 text-xs cursor-pointer disabled:opacity-50 flex items-center gap-1 border border-brand-600 rounded-lg"
                 >
-                  {actionLoading && <RefreshCw size={11} className="animate-spin" />}
+                  {actionLoading && <Spinner size={11} />}
                   Save Profile changes
                 </button>
               </div>
@@ -1295,44 +1280,44 @@ export default function DirectorTeachersOnboardPage() {
 
       {/* MODAL: Reset Password */}
       {showPasswordReset && (
-        <div className="fixed inset-0 bg-black/55 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white max-w-sm w-full border border-gray-300 p-6 space-y-5 shadow-2xl rounded-none relative">
+        <div className="fixed inset-0 bg-gray-950/55 z-50 flex items-center justify-center p-4">
+          <div className="bg-white max-w-sm w-full border border-gray-200 p-6 space-y-5 shadow-lg relative rounded-xl">
             <button
               onClick={() => { setShowPasswordReset(null); setNewPassword(""); }}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-900 cursor-pointer"
+              className="absolute top-4 right-4 text-gray-500 hover:text-gray-900 cursor-pointer"
             >
               <X size={16} />
             </button>
 
             <div>
-              <h3 className="text-base font-black text-gray-900">Reset Educator Password</h3>
-              <p className="text-xs text-gray-550">Define a new password credential for this teacher profile.</p>
+              <h3 className="text-base font-semibold text-gray-900">Reset Educator Password</h3>
+              <p className="text-xs text-gray-600">Define a new password credential for this teacher profile.</p>
             </div>
 
             <form onSubmit={handleResetPassword} className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-gray-500 uppercase block">New Password Credentials</label>
+                <label className="text-2xs font-medium text-gray-500 block">New Password Credentials</label>
                 <input
                   type="password" required minLength={6}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Minimum 6 characters"
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs font-bold text-gray-900 focus:border-blue-600 outline-none"
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-xs font-medium text-gray-900 focus:border-brand-600 outline-none rounded-lg"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-gray-250">
+              <div className="flex justify-end gap-2 pt-2 border-t border-gray-200">
                 <button
                   type="button" onClick={() => { setShowPasswordReset(null); setNewPassword(""); }}
-                  className="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold px-4 py-2 text-xs cursor-pointer rounded-none"
+                  className="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium px-4 py-2 text-xs cursor-pointer rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit" disabled={actionLoading}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2 text-xs cursor-pointer disabled:opacity-50 rounded-none flex items-center gap-1 border border-blue-600"
+                  className="bg-brand-600 hover:bg-brand-700 text-white font-medium px-5 py-2 text-xs cursor-pointer disabled:opacity-50 flex items-center gap-1 border border-brand-600 rounded-lg"
                 >
-                  {actionLoading && <RefreshCw size={11} className="animate-spin" />}
+                  {actionLoading && <Spinner size={11} />}
                   Confirm Reset
                 </button>
               </div>

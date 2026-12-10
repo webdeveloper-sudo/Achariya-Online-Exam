@@ -5,11 +5,14 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft, Edit, Save, X, Printer, BookOpen, Clock,
-  Trash2, AlertCircle, Loader2, CheckCircle, Plus,
+  Trash2, AlertCircle, CheckCircle, Plus,
   Play, ChevronDown, ChevronUp, Trophy, Users, Calendar, Award, GripVertical, School, Briefcase,
-  Image as ImageIcon, UploadCloud, RefreshCw
+  Image as ImageIcon, UploadCloud 
 } from "lucide-react";
-import Loader from "@/components/Loader";
+import { ShareButton, ShareDialog } from "@/components/CampusFields";
+import ExportPdfButton from "@/components/ExportPdfButton";
+import type { Sharing } from "@/lib/sharing";
+import Loader, { Spinner } from "@/components/Loader";
 import PaperAssessmentView from "@/components/paper/PaperAssessmentView";
 import { AudienceBadge, LaunchAudienceDialog, type Audience } from "@/components/director/Audience";
 import { useToast } from "@/components/Toast";
@@ -84,7 +87,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
     const t = localStorage.getItem("directorToken");
     const u = localStorage.getItem("directorUser");
     if (!t || !u) {
-      router.push("/director/login");
+      router.push("/admin");
       return;
     }
     setToken(t);
@@ -169,6 +172,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
     }
   };
 
+  const [askSharing, setAskSharing] = useState(false);
   const startEdit = () => {
     if (!assessment) return;
     setEditForm({
@@ -232,8 +236,9 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
     reader.readAsDataURL(file);
   };
 
-  const handleSave = async () => {
+  const handleSave = async (sharing: Sharing) => {
     if (!editForm) return;
+    setAskSharing(false);
     setSaving(true);
     setSaveError(null);
     const toastId = toast.loading("Saving changes to template...");
@@ -252,7 +257,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify({ ...editForm, questions: cleanQuestions }),
+        body: JSON.stringify({ ...editForm, ...sharing, questions: cleanQuestions }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -436,7 +441,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
       <Link href="/director/assessments" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 transition-colors">
         <ArrowLeft size={16} /> Back to Repository
       </Link>
-      <div className="bg-red-50 border border-red-200 rounded-none p-6 text-red-600 flex items-center gap-3 shadow-sm">
+      <div className="bg-red-50 border border-red-200 p-6 text-red-600 flex items-center gap-3 shadow-sm rounded-xl">
         <AlertCircle size={20} />
         <p>{error || "Assessment template not found."}</p>
       </div>
@@ -468,7 +473,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
           onDelete={handleDelete}
           sessions={conductedSessions}
           badges={<AudienceBadge audience={(assessment as any).audience} />}
-          onSaved={(p) => setAssessment({ ...(assessment as any), paper: p, title: p.title, duration: p.durationMin })}
+          onSaved={(p, updated) => setAssessment({ ...(assessment as any), ...updated, paper: p, title: p.title, duration: p.durationMin })}
         />
       </>
     );
@@ -495,23 +500,25 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
         }
       `}</style>
 
+      {askSharing && <ShareDialog panel="director" assessment={assessment} onClose={() => setAskSharing(false)} onConfirm={handleSave} />}
+
       <div className="p-8 container mx-auto space-y-6 animate-in fade-in slide-in-from-bottom duration-300 print-page text-gray-900">
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print border-b border-gray-200 pb-5">
           <div className="flex items-center gap-3">
             <Link
               href="/director/assessments"
-              className="p-2.5 bg-white border border-gray-300 rounded-none hover:bg-gray-50 text-gray-650 hover:text-gray-900 transition-colors cursor-pointer"
+              className="p-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-600 hover:text-gray-900 transition-colors cursor-pointer rounded-lg"
             >
               <ArrowLeft size={16} />
             </Link>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-2xl font-black text-gray-900">{isEditMode ? editForm?.title : assessment.title}</h2>
+                <h2 className="text-2xl font-semibold text-gray-900">{isEditMode ? editForm?.title : assessment.title}</h2>
                 {(assessment as any).format === 2 && (
-                  <p className="mt-1 text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2 py-1 inline-flex items-center gap-2">
+                  <p className="mt-1 text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2 py-1 inline-flex items-center gap-2 rounded-sm">
                     Structured paper (sections, passages, audio). Edit it in the Paper Builder — changes made here are not used in tests.
-                    <button onClick={() => router.push(`/director/paper-builder?id=${assessment.id}`)} className="font-bold underline cursor-pointer">Open in Paper Builder</button>
+                    <button onClick={() => router.push(`/director/paper-builder?id=${assessment.id}`)} className="font-medium underline cursor-pointer">Open in Paper Builder</button>
                   </p>
                 )}
               </div>
@@ -527,17 +534,17 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
                 <button
                   onClick={() => setLaunchOpen(true)}
                   disabled={hosting}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-none bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-xs font-bold text-white shadow-sm transition-all cursor-pointer border border-blue-600"
+                  className="flex items-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-xs font-medium text-white shadow-sm transition-all cursor-pointer border border-brand-600 rounded-lg"
                 >
-                  {hosting ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
+                  {hosting ? <Spinner size={13} /> : <Play size={13} />}
                   Host Live Room
                 </button>
                 {isOwner && (
                   <>
-                    <button onClick={startEdit} className="flex items-center gap-1.5 px-4 py-2 rounded-none bg-white hover:bg-gray-50 border border-gray-300 text-xs font-bold text-gray-700 transition-all cursor-pointer">
+                    <button onClick={startEdit} className="flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-gray-50 border border-gray-300 text-xs font-medium text-gray-700 transition-all cursor-pointer rounded-lg">
                       <Edit size={13} /> Edit Template
                     </button>
-                    <button onClick={handleDelete} className="flex items-center gap-1.5 px-4 py-2 rounded-none bg-white hover:bg-red-50 border border-gray-300 hover:border-red-300 text-xs font-bold text-red-650 transition-all cursor-pointer">
+                    <button onClick={handleDelete} className="flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-red-50 border border-gray-300 hover:border-red-300 text-xs font-medium text-red-600 transition-all cursor-pointer rounded-lg">
                       <Trash2 size={13} /> Delete
                     </button>
                   </>
@@ -546,25 +553,29 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
             )}
             {isEditMode && (
               <>
-                <button onClick={cancelEdit} className="flex items-center gap-1.5 px-4 py-2 rounded-none bg-white hover:bg-gray-50 border border-gray-300 text-xs font-bold text-gray-700 transition-all cursor-pointer">
+                <button onClick={cancelEdit} className="flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-gray-50 border border-gray-300 text-xs font-medium text-gray-700 transition-all cursor-pointer rounded-lg">
                   <X size={13} /> Cancel
                 </button>
-                <button onClick={handleSave} disabled={saving || uploadingImages} className="flex items-center gap-1.5 px-4 py-2 rounded-none bg-[#C72323] hover:bg-[#b01e1e] disabled:opacity-50 text-xs font-bold text-white transition-all cursor-pointer shadow-sm border border-[#C72323]">
-                  {(saving || uploadingImages) ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+                <button onClick={() => setAskSharing(true)} disabled={saving || uploadingImages} className="flex items-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-xs font-medium text-white transition-all cursor-pointer shadow-sm border border-brand-600 rounded-lg">
+                  {(saving || uploadingImages) ? <Spinner size={13} /> : <Save size={13} />}
                   {uploadingImages ? "Uploading Images..." : saving ? "Saving..." : "Save Changes"}
                 </button>
               </>
             )}
             {!isEditMode && (
-              <button onClick={() => setShowPrintModal(true)} className="flex items-center gap-1.5 px-4 py-2 rounded-none bg-white hover:bg-gray-50 border border-gray-300 text-xs font-bold text-gray-750 transition-all cursor-pointer">
+              <>
+                <button onClick={() => setShowPrintModal(true)} className="flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-gray-50 border border-gray-300 text-xs font-medium text-gray-700 transition-all cursor-pointer rounded-lg">
                 <Printer size={13} /> Print Template
               </button>
+                <ExportPdfButton assessment={assessment} />
+                {isOwner && <ShareButton panel="director" assessment={assessment} onSaved={(a) => setAssessment({ ...(assessment as any), isPublic: a.isPublic, campusIds: a.campusIds, recruitmentFor: a.recruitmentFor })} />}
+              </>
             )}
           </div>
         </div>
 
         {saveError && (
-          <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-none text-xs text-red-600 no-print">
+          <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 text-xs text-red-600 no-print rounded-lg">
             <AlertCircle size={14} />{saveError}
           </div>
         )}
@@ -573,36 +584,31 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 no-print">
           {isEditMode ? (
             <>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 col-span-2 space-y-1.5 shadow-sm backdrop-blur-sm">
-                <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Assessment Title</label>
+              <div className="bg-white border border-gray-200 p-4 col-span-2 space-y-1.5 shadow-sm rounded-xl">
+                <label className="text-2xs font-medium text-gray-500">Assessment Title</label>
                 <input value={editForm?.title || ""} onChange={(e) => setEditForm({ ...editForm!, title: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm font-bold text-gray-900 outline-none focus:border-blue-600" />
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 outline-none focus:border-brand-600 rounded-lg" />
               </div>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 space-y-1.5 shadow-sm backdrop-blur-sm">
-                <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Evaluation Focus</label>
+              <div className="bg-white border border-gray-200 p-4 space-y-1.5 shadow-sm rounded-xl">
+                <label className="text-2xs font-medium text-gray-500">Evaluation Focus</label>
                 <input value={editForm?.position || ""} onChange={(e) => setEditForm({ ...editForm!, position: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-600 font-bold" />
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg" />
               </div>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 space-y-1.5 shadow-sm backdrop-blur-sm">
-                <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Duration (mins)</label>
+              <div className="bg-white border border-gray-200 p-4 space-y-1.5 shadow-sm rounded-xl">
+                <label className="text-2xs font-medium text-gray-500">Duration (mins)</label>
                 <input type="number" value={editForm?.duration || 30} onChange={(e) => setEditForm({ ...editForm!, duration: parseInt(e.target.value) })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-600 font-bold" />
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg" />
               </div>
 
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 space-y-1.5 shadow-sm backdrop-blur-sm">
-                <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Target Institution / School</label>
-                <input value={editForm?.recruitmentFor || ""} onChange={(e) => setEditForm({ ...editForm!, recruitmentFor: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-600" />
-              </div>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 space-y-1.5 shadow-sm backdrop-blur-sm">
-                <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Department</label>
+              <div className="bg-white border border-gray-200 p-4 space-y-1.5 shadow-sm rounded-xl">
+                <label className="text-2xs font-medium text-gray-500">Department</label>
                 <input value={editForm?.department || ""} onChange={(e) => setEditForm({ ...editForm!, department: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-600" />
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-600 rounded-lg" />
               </div>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 space-y-1.5 shadow-sm backdrop-blur-sm col-span-2">
-                <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Teaching Mode</label>
+              <div className="bg-white border border-gray-200 p-4 space-y-1.5 shadow-sm col-span-2 rounded-xl">
+                <label className="text-2xs font-medium text-gray-500">Teaching Mode</label>
                 <select value={editForm?.teaching || "teaching"} onChange={(e) => setEditForm({ ...editForm!, teaching: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-600">
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-600 rounded-lg">
                   <option value="teaching">Teaching Mode</option>
                   <option value="non_teaching">Non-Teaching Mode</option>
                 </select>
@@ -610,17 +616,17 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
             </>
           ) : (
             <>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 flex items-center gap-3 shadow-sm backdrop-blur-sm">
-                <Briefcase className="text-blue-600 shrink-0" size={20} />
-                <div><label className="text-[9px] uppercase tracking-wider font-bold text-gray-500">Focus</label><p className="text-sm font-bold text-gray-900 mt-0.5">{assessment.position}</p></div>
+              <div className="bg-white border border-gray-200 p-4 flex items-center gap-3 shadow-sm rounded-xl">
+                <Briefcase className="text-brand-600 shrink-0" size={20} />
+                <div><label className="text-2xs font-medium text-gray-500">Focus</label><p className="text-sm font-medium text-gray-900 mt-0.5">{assessment.position}</p></div>
               </div>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 flex items-center gap-3 shadow-sm backdrop-blur-sm">
-                <Clock className="text-blue-600 shrink-0" size={20} />
-                <div><label className="text-[9px] uppercase tracking-wider font-bold text-gray-500">Duration</label><p className="text-sm font-bold text-gray-900 mt-0.5">{assessment.duration} mins</p></div>
+              <div className="bg-white border border-gray-200 p-4 flex items-center gap-3 shadow-sm rounded-xl">
+                <Clock className="text-brand-600 shrink-0" size={20} />
+                <div><label className="text-2xs font-medium text-gray-500">Duration</label><p className="text-sm font-medium text-gray-900 mt-0.5">{assessment.duration} mins</p></div>
               </div>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 col-span-2 flex items-center gap-3 shadow-sm backdrop-blur-sm">
-                <School className="text-blue-600 shrink-0" size={20} />
-                <div><label className="text-[9px] uppercase tracking-wider font-bold text-gray-500">Target School & Dept</label><p className="text-sm font-bold text-gray-900 mt-0.5">{assessment.recruitmentFor} · {assessment.department}</p></div>
+              <div className="bg-white border border-gray-200 p-4 col-span-2 flex items-center gap-3 shadow-sm rounded-xl">
+                <School className="text-brand-600 shrink-0" size={20} />
+                <div><label className="text-2xs font-medium text-gray-500">Target School & Dept</label><p className="text-sm font-medium text-gray-900 mt-0.5">{assessment.recruitmentFor} · {assessment.department}</p></div>
               </div>
             </>
           )}
@@ -628,7 +634,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
 
         {/* Print Header (visible on print only) */}
         <div className="hidden print:block mb-6 text-gray-900">
-          <h1 className="text-2xl font-bold">{assessment.title}</h1>
+          <h1 className="text-2xl font-semibold">{assessment.title}</h1>
           <p className="text-sm">Subject/Focus: {assessment.position} | School Target: {assessment.recruitmentFor} | Duration: {assessment.duration} mins</p>
           <hr className="mt-3" />
         </div>
@@ -636,9 +642,9 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
         {/* Questions Area */}
         <div className="space-y-4">
           <div className="flex items-center justify-between no-print border-b border-gray-200 pb-3">
-            <h3 className="text-base font-bold text-gray-900">{questions.length} Questions</h3>
+            <h3 className="text-base font-semibold text-gray-900">{questions.length} Questions</h3>
             {isEditMode && (
-              <button onClick={addEditQuestion} className="flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-white hover:bg-gray-50 text-xs font-bold text-gray-700 border border-gray-300 transition-all cursor-pointer">
+              <button onClick={addEditQuestion} className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 border border-gray-300 transition-all cursor-pointer rounded-lg">
                 <Plus size={12} /> Add Question
               </button>
             )}
@@ -646,16 +652,16 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
 
           {/* New Question Draft Form */}
           {isEditMode && newQuestionForm && (
-            <div className="bg-white border border-blue-300 rounded-none p-6 space-y-4 shadow-sm">
+            <div className="bg-white border border-brand-300 p-6 space-y-4 shadow-sm rounded-xl">
               <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-                <span className="text-xs font-black uppercase tracking-widest text-blue-600">Draft New Question</span>
-                <button onClick={() => { setNewQuestionForm(null); setNewQuestionError(null); }} className="p-1 text-gray-400 hover:text-gray-900 transition-colors cursor-pointer">
+                <span className="text-xs font-medium text-brand-600">Draft New Question</span>
+                <button onClick={() => { setNewQuestionForm(null); setNewQuestionError(null); }} className="p-1 text-gray-500 hover:text-gray-900 transition-colors cursor-pointer">
                   <X size={14} />
                 </button>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Question Type</label>
+                <label className="text-2xs font-medium text-gray-500">Question Type</label>
                 <div className="flex flex-wrap gap-2">
                   {[
                     { val: "multiple_choice", label: "Multiple Choice" },
@@ -680,10 +686,10 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
                         });
                         setNewQuestionError(null);
                       }}
-                      className={`px-3 py-1.5 rounded-none text-xs font-bold border transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 text-xs font-medium border transition-all cursor-pointer rounded-lg ${
                         newQuestionForm.type === t.val
-                          ? isDiagramType(t.val) ? "bg-violet-600 border-violet-600 text-white" : "bg-blue-600 border-blue-600 text-white"
-                          : "bg-white border-gray-300 text-gray-600 hover:text-gray-900 hover:border-gray-400"
+                          ? isDiagramType(t.val) ? "bg-brand-600 border-brand-600 text-white" : "bg-brand-600 border-brand-600 text-white"
+                          : "bg-white border-gray-300 text-gray-600 hover:text-gray-900 hover:border-gray-300"
                       }`}
                     >
                       {t.label}
@@ -693,27 +699,27 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Question Text</label>
+                <label className="text-2xs font-medium text-gray-500">Question Text</label>
                 <textarea
                   value={newQuestionForm.question}
                   onChange={(e) => setNewQuestionForm({ ...newQuestionForm, question: e.target.value })}
                   placeholder="Type the question..."
                   rows={2}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm font-bold text-gray-900 outline-none focus:border-blue-600 resize-none"
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 outline-none focus:border-brand-600 resize-none rounded-lg"
                 />
               </div>
 
               {/* Diagram image upload for manual question */}
               {isDiagramType(newQuestionForm.type) && (
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
-                    <ImageIcon size={11} className="text-violet-600" /> Diagram Image
-                    <span className="text-gray-400 normal-case font-normal">(optional)</span>
+                  <label className="text-2xs font-medium text-gray-500 flex items-center gap-1.5">
+                    <ImageIcon size={11} className="text-brand-600" /> Diagram Image
+                    <span className="text-gray-500 normal-case font-normal">(optional)</span>
                   </label>
 
                   {newQuestionForm.type === "diagram_mcq" && (
-                    <div className="space-y-1.5 border border-gray-150 p-3 bg-gray-50/50">
-                      <label className="text-[9px] font-black uppercase tracking-wider text-gray-500 block">Backup image (optional)</label>
+                    <div className="space-y-1.5 border border-gray-200 p-3 bg-gray-50 rounded-lg">
+                      <label className="text-2xs font-medium text-gray-500 block">Backup image (optional)</label>
                       <input
                         type="text"
                         placeholder="Paste image link (starts with http/https)..."
@@ -726,7 +732,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
                             setNewQuestionForm({ ...newQuestionForm, imageUrl: url.trim(), imagePending: false });
                           }
                         }}
-                        className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-950 font-bold outline-none focus:border-blue-600"
+                        className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-900 font-medium outline-none focus:border-brand-600 rounded-lg"
                       />
                     </div>
                   )}
@@ -736,9 +742,9 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
                       <img
                         src={newQuestionForm.imageUrl}
                         alt="Diagram preview"
-                        className="w-full max-h-40 object-contain border border-violet-200 rounded-none bg-violet-50/30"
+                        className="w-full max-h-40 object-contain border border-brand-200 bg-brand-50/30 rounded-lg"
                       />
-                      <label className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 bg-white border border-gray-300 text-gray-600 hover:text-blue-600 p-1.5 rounded-none shadow-sm cursor-pointer transition-opacity">
+                      <label className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 bg-white border border-gray-200 text-gray-600 hover:text-brand-600 p-1.5 shadow-sm cursor-pointer transition-opacity rounded-xl">
                         <UploadCloud size={11} />
                         <input type="file" accept="image/*" className="hidden"
                           onChange={(e) => {
@@ -749,9 +755,9 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
                       </label>
                     </div>
                   ) : (
-                    <label className="border-2 border-dashed border-violet-300 hover:border-violet-500 rounded-none p-5 flex flex-col items-center gap-2 bg-violet-50/30 cursor-pointer transition-colors">
-                      <UploadCloud size={20} className="text-violet-400" />
-                      <p className="text-xs text-violet-600 font-bold">Upload diagram image</p>
+                    <label className="border-2 border-dashed border-brand-300 hover:border-brand-500 p-5 flex flex-col items-center gap-2 bg-brand-50/30 cursor-pointer transition-colors rounded-xl">
+                      <UploadCloud size={20} className="text-brand-400" />
+                      <p className="text-xs text-brand-600 font-medium">Upload diagram image</p>
                       <input type="file" accept="image/*" className="hidden"
                         onChange={(e) => {
                           const f = e.target.files?.[0];
@@ -765,11 +771,11 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
 
               {(newQuestionForm.type === "multiple_choice" || newQuestionForm.type === "diagram_mcq") && (
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Options</label>
+                  <label className="text-2xs font-medium text-gray-500">Options</label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {newQuestionForm.options.map((opt: string, optIdx: number) => (
                       <div key={optIdx} className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-blue-600">{String.fromCharCode(65 + optIdx)}.</span>
+                        <span className="text-xs font-medium text-brand-600">{String.fromCharCode(65 + optIdx)}.</span>
                         <input
                           value={opt}
                           onChange={(e) => {
@@ -778,18 +784,18 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
                             setNewQuestionForm({ ...newQuestionForm, options: newOpts });
                           }}
                           placeholder={`Option ${String.fromCharCode(65 + optIdx)}`}
-                          className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-gray-900 outline-none focus:border-blue-600"
+                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-900 outline-none focus:border-brand-600 rounded-lg"
                         />
                       </div>
                     ))}
                   </div>
 
                   <div className="space-y-1.5 mt-2">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 font-bold">Correct Answer</label>
+                    <label className="text-2xs font-medium text-gray-500">Correct Answer</label>
                     <select
                       value={newQuestionForm.correctAnswer}
                       onChange={(e) => setNewQuestionForm({ ...newQuestionForm, correctAnswer: e.target.value })}
-                      className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-gray-900 outline-none focus:border-blue-600"
+                      className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-900 outline-none focus:border-brand-600 rounded-lg"
                     >
                       <option value="">Select Correct Option</option>
                       {newQuestionForm.options.map((opt: string, optIdx: number) => {
@@ -807,7 +813,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
 
               {newQuestionForm.type === "true_false" && (
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Correct Answer</label>
+                  <label className="text-2xs font-medium text-gray-500">Correct Answer</label>
                   <div className="flex gap-4">
                     {["True", "False"].map((val) => (
                       <label key={val} className="flex items-center gap-2 cursor-pointer text-xs text-gray-700">
@@ -817,7 +823,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
                           value={val}
                           checked={newQuestionForm.correctAnswer === val}
                           onChange={() => setNewQuestionForm({ ...newQuestionForm, correctAnswer: val })}
-                          className="accent-blue-600"
+                          className="accent-brand-600"
                         />
                         {val}
                       </label>
@@ -828,45 +834,45 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
 
               {(newQuestionForm.type === "short_answer" || newQuestionForm.type === "diagram_short_answer") && (
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Correct Answer Solution</label>
+                  <label className="text-2xs font-medium text-gray-500">Correct Answer Solution</label>
                   <input
                     value={newQuestionForm.correctAnswer}
                     onChange={(e) => setNewQuestionForm({ ...newQuestionForm, correctAnswer: e.target.value })}
                     placeholder="Enter the expected correct answer..."
-                    className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-gray-900 outline-none focus:border-blue-600"
+                    className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-900 outline-none focus:border-brand-600 rounded-lg"
                   />
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Explanation / Reasoning (Optional)</label>
+                <label className="text-2xs font-medium text-gray-500">Explanation / Reasoning (Optional)</label>
                 <textarea
                   value={newQuestionForm.explanation || ""}
                   onChange={(e) => setNewQuestionForm({ ...newQuestionForm, explanation: e.target.value })}
                   placeholder="Explain why this answer is correct..."
                   rows={2}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-gray-800 outline-none resize-none italic focus:border-blue-600"
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none resize-none italic focus:border-brand-600 rounded-lg"
                 />
               </div>
 
               {newQuestionError && (
-                <div className="p-2.5 bg-red-50 border border-red-200 text-red-600 rounded-none text-xs">
+                <div className="p-2.5 bg-red-50 border border-red-200 text-red-600 text-xs rounded-lg">
                   {newQuestionError}
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-gray-250">
+              <div className="flex justify-end gap-2 pt-2 border-t border-gray-200">
                 <button
                   type="button"
                   onClick={() => { setNewQuestionForm(null); setNewQuestionError(null); }}
-                  className="px-3 py-1.5 bg-white hover:bg-gray-50 rounded-none text-xs font-bold text-gray-700 border border-gray-300 transition-all cursor-pointer"
+                  className="px-3 py-1.5 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 border border-gray-300 transition-all cursor-pointer rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={saveNewQuestion}
-                  className="px-3 py-1.5 bg-red-600 hover:bg-red-700 rounded-none text-xs font-bold text-white shadow-sm border border-red-650 cursor-pointer"
+                  className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-xs font-medium text-white shadow-sm border border-red-600 cursor-pointer rounded-lg"
                 >
                   Save Question
                 </button>
@@ -897,26 +903,26 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
                 setEditForm({ ...editForm!, questions: updated });
                 setDraggedIndex(null);
               }}
-              className={`bg-white/80 border border-gray-200 rounded-none p-6 print:bg-white print:border-gray-200 print:border print:mb-4 print:rounded-none transition-all ${
-                isEditMode ? "hover:border-blue-550/30 active:opacity-50 shadow-sm" : "shadow-sm backdrop-blur-sm"
+              className={`bg-white border border-gray-200 p-6 print:bg-white print:border-gray-200 print:border print:mb-4 print:rounded-none transition-all rounded-xl ${
+                isEditMode ? "hover:border-brand-600/30 active:opacity-50 shadow-sm" : "shadow-sm"
               }`}
             >
               <div className="flex items-center gap-2 mb-3 no-print">
                 {isEditMode && (
-                  <div className="cursor-move p-1 text-gray-400 hover:text-gray-900" title="Drag to reorder">
+                  <div className="cursor-move p-1 text-gray-500 hover:text-gray-900" title="Drag to reorder">
                     <GripVertical size={14} />
                   </div>
                 )}
-                <span className="h-6 w-6 rounded-none bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center font-bold text-[10px] shrink-0">{idx + 1}</span>
-                <span className="text-[9px] font-black uppercase tracking-widest text-gray-500">{q.type.replace(/_/g, " ")}</span>
+                <span className="h-6 w-6 bg-brand-50 border border-brand-100 text-brand-600 flex items-center justify-center font-medium text-2xs shrink-0 rounded-md">{idx + 1}</span>
+                <span className="text-2xs font-medium capitalize text-gray-500">{q.type.replace(/_/g, " ")}</span>
                 {isDiagramType(q.type) && (
-                  <span className="ml-auto text-[9px] font-black uppercase bg-violet-100 text-violet-700 border border-violet-200 px-1.5 py-0.5 rounded-none">Diagram</span>
+                  <span className="ml-auto text-2xs font-medium bg-brand-100 text-brand-700 border border-brand-200 px-1.5 py-0.5 rounded-sm">Diagram</span>
                 )}
                 {isEditMode && (
-                  <button onClick={() => removeEditQuestion(idx)} className="ml-auto p-1 text-gray-400 hover:text-red-650 transition-colors cursor-pointer"><Trash2 size={12} /></button>
+                  <button onClick={() => removeEditQuestion(idx)} className="ml-auto p-1 text-gray-500 hover:text-red-600 transition-colors cursor-pointer"><Trash2 size={12} /></button>
                 )}
               </div>
-              <p className="text-sm font-bold mb-1 print:hidden text-gray-900">{idx + 1}.</p>
+              <p className="text-sm font-medium mb-1 print:hidden text-gray-900">{idx + 1}.</p>
 
               {/* Diagram image — view mode */}
               {!isEditMode && isDiagramType(q.type) && q.imageUrl && (
@@ -924,7 +930,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
                   <img
                     src={q.imageUrl}
                     alt={`Diagram for Q${idx + 1}`}
-                    className="w-full max-h-56 object-contain border border-violet-100 rounded-none bg-violet-50/20"
+                    className="w-full max-h-56 object-contain border border-brand-100 bg-brand-50/20 rounded-lg"
                   />
                 </div>
               )}
@@ -932,7 +938,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
               {/* Diagram image — edit mode */}
               {isEditMode && isDiagramType(q.type) && (
                 <div className="mb-3 space-y-2">
-                  <label className="text-[9px] font-black uppercase tracking-wider text-violet-600 flex items-center gap-1">
+                  <label className="text-2xs font-medium text-brand-600 flex items-center gap-1">
                     <ImageIcon size={10} /> Diagram Image
                   </label>
                   {q.imageUrl ? (
@@ -940,24 +946,24 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
                       <img
                         src={q.imageUrl}
                         alt={`Diagram Q${idx + 1}`}
-                        className="w-full max-h-44 object-contain border border-violet-200 rounded-none bg-violet-50/20"
+                        className="w-full max-h-44 object-contain border border-brand-200 bg-brand-50/20 rounded-lg"
                       />
-                      <label className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 bg-white border border-gray-300 text-gray-600 hover:text-blue-600 p-1.5 rounded-none shadow-sm cursor-pointer transition-opacity" title="Replace image">
+                      <label className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 bg-white border border-gray-200 text-gray-600 hover:text-brand-600 p-1.5 shadow-sm cursor-pointer transition-opacity rounded-xl" title="Replace image">
                         <UploadCloud size={11} />
                         <input type="file" accept="image/*" className="hidden"
                           onChange={(e) => { const f = e.target.files?.[0]; if (f) handleReplaceImage(idx, f); }}
                         />
                       </label>
                       {q.imagePending && (
-                        <div className="absolute bottom-2 left-2 bg-amber-50 border border-amber-200 text-amber-700 text-[9px] font-black px-2 py-1 rounded-none uppercase tracking-wider">
+                        <div className="absolute bottom-2 left-2 bg-amber-50 border border-amber-200 text-amber-700 text-2xs font-medium px-2 py-1 rounded-sm">
                           Pending upload
                         </div>
                       )}
                     </div>
                   ) : (
-                    <label className="border-2 border-dashed border-violet-300 hover:border-violet-500 rounded-none p-4 flex flex-col items-center gap-2 bg-violet-50/20 cursor-pointer">
-                      <UploadCloud size={18} className="text-violet-400" />
-                      <p className="text-xs text-violet-600 font-bold">Upload diagram image</p>
+                    <label className="border-2 border-dashed border-brand-300 hover:border-brand-500 p-4 flex flex-col items-center gap-2 bg-brand-50/20 cursor-pointer rounded-lg">
+                      <UploadCloud size={18} className="text-brand-400" />
+                      <p className="text-xs text-brand-600 font-medium">Upload diagram image</p>
                       <input type="file" accept="image/*" className="hidden"
                         onChange={(e) => { const f = e.target.files?.[0]; if (f) handleReplaceImage(idx, f); }}
                       />
@@ -967,8 +973,8 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
               )}
 
               {isEditMode && q.type === "diagram_mcq" && (
-                <div className="mb-3 space-y-1.5 border border-gray-150 p-3 bg-gray-50/50">
-                  <label className="text-[9px] font-black uppercase tracking-wider text-gray-500 block">Backup image (optional)</label>
+                <div className="mb-3 space-y-1.5 border border-gray-200 p-3 bg-gray-50 rounded-lg">
+                  <label className="text-2xs font-medium text-gray-500 block">Backup image (optional)</label>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="text"
@@ -986,9 +992,9 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
                         }
                         setEditForm({ ...editForm!, questions: qs });
                       }}
-                      className="flex-1 bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-955 font-bold outline-none focus:border-blue-600"
+                      className="flex-1 bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-900 font-medium outline-none focus:border-brand-600 rounded-lg"
                     />
-                    <label className="bg-white border border-gray-300 text-gray-750 hover:text-blue-600 px-3 py-1.5 rounded-none shadow-sm cursor-pointer text-xs font-bold text-center flex items-center justify-center gap-1">
+                    <label className="bg-white border border-gray-200 text-gray-700 hover:text-brand-600 px-3 py-1.5 shadow-sm cursor-pointer text-xs font-medium text-center flex items-center justify-center gap-1 rounded-xl">
                       <UploadCloud size={13} />
                       <span>Upload File</span>
                       <input
@@ -1007,47 +1013,47 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
 
               {isEditMode ? (
                 <textarea value={q.question} onChange={(e) => updateEditQuestion(idx, "question", e.target.value)} rows={2}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm font-bold text-gray-900 outline-none focus:border-blue-600 resize-none mb-3" />
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 outline-none focus:border-brand-600 resize-none mb-3 rounded-lg" />
               ) : (
-                <p className="text-sm font-bold text-gray-900 mb-4">{q.question}</p>
+                <p className="text-sm font-medium text-gray-900 mb-4">{q.question}</p>
               )}
 
               {(q.type === "multiple_choice" || q.type === "diagram_mcq") && q.options?.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-4">
                   {q.options.map((opt: string, optIdx: number) => (
                     <div key={optIdx} className="flex items-center gap-2">
-                      <span className="text-[10px] font-black text-blue-600 shrink-0">{String.fromCharCode(65 + optIdx)}.</span>
+                      <span className="text-2xs font-medium text-brand-600 shrink-0">{String.fromCharCode(65 + optIdx)}.</span>
                       {isEditMode ? (
                         <input value={opt} onChange={(e) => updateEditOption(idx, optIdx, e.target.value)}
-                          className="w-full bg-white border border-gray-300 rounded-none px-2 py-1.5 text-xs text-gray-900 outline-none focus:border-blue-600" />
+                          className="w-full bg-white border border-gray-300 px-2 py-1.5 text-xs text-gray-900 outline-none focus:border-brand-600 rounded-lg" />
                       ) : (
-                        <span className="w-full bg-gray-50 border border-gray-200 rounded-none px-3 py-2 text-xs text-gray-700 print:border-gray-200">{opt}</span>
+                        <span className="w-full bg-gray-50 border border-gray-200 px-3 py-2 text-xs text-gray-700 print:border-gray-200 rounded-lg">{opt}</span>
                       )}
                     </div>
                   ))}
                 </div>
               )}
 
-              <div className={`mt-3 p-3 bg-emerald-50 border border-emerald-100 rounded-none ${!printIncludeAnswers ? "print:hidden" : ""}`}>
+              <div className={`mt-3 p-3 bg-emerald-50 border border-emerald-100 rounded-lg ${!printIncludeAnswers ? "print:hidden" : ""}`}>
                 {isEditMode && editForm ? (
                   <div className="space-y-1">
-                    <label className="text-[9px] font-black uppercase tracking-wider text-emerald-800">Correct Answer</label>
+                    <label className="text-2xs font-medium text-emerald-800">Correct Answer</label>
                     <input value={q.correctAnswer} onChange={(e) => updateEditQuestion(idx, "correctAnswer", e.target.value)}
-                      className="w-full bg-white border border-emerald-250 rounded-none px-3 py-1.5 text-xs text-emerald-850 outline-none" />
+                      className="w-full bg-white border border-emerald-200 px-3 py-1.5 text-xs text-emerald-800 outline-none rounded-lg" />
                   </div>
                 ) : (
-                  <p className="text-[11px] font-bold text-emerald-700">
-                    ✔ Answer: <span className="text-emerald-950 font-black">{q.correctAnswer}</span>
+                  <p className="text-2xs font-medium text-emerald-700">
+                    ✔ Answer: <span className="text-emerald-950 font-semibold">{q.correctAnswer}</span>
                   </p>
                 )}
                 {q.explanation && !isEditMode && (
-                  <p className="text-[10px] text-gray-500 italic mt-1 leading-relaxed">{q.explanation}</p>
+                  <p className="text-2xs text-gray-500 italic mt-1 leading-relaxed">{q.explanation}</p>
                 )}
                 {isEditMode && (
                   <div className="space-y-1 mt-2">
-                    <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Explanation</label>
+                    <label className="text-2xs font-medium text-gray-500">Explanation</label>
                     <textarea value={q.explanation || ""} onChange={(e) => updateEditQuestion(idx, "explanation", e.target.value)} rows={2}
-                      className="w-full bg-white border border-gray-300 rounded-none px-2 py-1.5 text-xs text-gray-700 outline-none resize-none italic focus:border-blue-600" />
+                      className="w-full bg-white border border-gray-300 px-2 py-1.5 text-xs text-gray-700 outline-none resize-none italic focus:border-brand-600 rounded-lg" />
                   </div>
                 )}
               </div>
@@ -1059,20 +1065,20 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
         {/* Conducted Sessions Accordion */}
         <div className="mt-12 space-y-6 no-print">
           <div className="flex items-center gap-3 border-b border-gray-200 pb-4">
-            <div className="h-10 w-10 bg-blue-50 border border-blue-100 text-blue-600 rounded-none flex items-center justify-center">
+            <div className="h-10 w-10 bg-brand-50 border border-brand-100 text-brand-600 flex items-center justify-center rounded-lg">
               <Calendar size={18} />
             </div>
             <div>
-              <h3 className="text-lg font-black text-gray-900">Conducted Evaluation Rooms</h3>
+              <h3 className="text-lg font-semibold text-gray-900">Conducted Evaluation Rooms</h3>
               <p className="text-xs text-gray-500 mt-0.5">List of live evaluation rooms launched for this template</p>
             </div>
           </div>
 
           {conductedSessions.length === 0 ? (
-            <div className="bg-white/80 border border-gray-200 rounded-none p-8 text-center text-gray-500 text-xs shadow-sm backdrop-blur-sm">
-              <p className="font-bold text-gray-900">No Conducted Rooms Yet</p>
-              <p className="text-gray-550 mt-1 max-w-sm mx-auto leading-relaxed">
-                Click on <span className="text-blue-600 font-bold">"Host Live Room"</span> in the header to launch a live room and invite teachers in real-time.
+            <div className="bg-white border border-gray-200 p-8 text-center text-gray-500 text-xs shadow-sm rounded-xl">
+              <p className="font-medium text-gray-900">No Conducted Rooms Yet</p>
+              <p className="text-gray-600 mt-1 max-w-sm mx-auto leading-relaxed">
+                Click on <span className="text-brand-600 font-medium">"Host Live Room"</span> in the header to launch a live room and invite teachers in real-time.
               </p>
             </div>
           ) : (
@@ -1083,49 +1089,49 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
                 const totalQ = Array.isArray(assessment?.questions) ? assessment?.questions.length : 0;
 
                 return (
-                  <div key={session.id} className="bg-white/80 border border-gray-200 rounded-none overflow-hidden transition-all shadow-sm backdrop-blur-sm">
+                  <div key={session.id} className="bg-white border border-gray-200 overflow-hidden transition-all shadow-sm rounded-xl">
                     {/* Header */}
                     <button
                       onClick={() => setExpandedSessionId(isExpanded ? null : session.id)}
                       className="w-full text-left p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-gray-50 transition-all cursor-pointer animate-in fade-in"
                     >
                       <div className="flex items-center gap-4">
-                        <div className={`h-8 w-8 rounded-none flex items-center justify-center text-xs font-bold shrink-0 ${
+                        <div className={`h-8 w-8 flex items-center justify-center text-xs font-medium shrink-0 rounded-lg ${
                           session.status === "COMPLETED" ? "bg-emerald-50 text-emerald-600 border border-emerald-100" :
-                          session.status === "ACTIVE" ? "bg-blue-50 text-blue-600 border border-blue-100 animate-pulse" :
+                          session.status === "ACTIVE" ? "bg-brand-50 text-brand-600 border border-brand-100" :
                           "bg-gray-100 text-gray-500 border border-gray-200"
                         }`}>
                           {session.status === "COMPLETED" ? "✔" : "●"}
                         </div>
                         <div>
-                          <p className="text-sm font-bold text-gray-900">Live Room ID: {session.id.slice(0, 8)}...</p>
-                          <p className="text-[10px] text-gray-500 mt-0.5">Created at {formattedTime}</p>
+                          <p className="text-sm font-medium text-gray-900">Live Room ID: {session.id.slice(0, 8)}...</p>
+                          <p className="text-2xs text-gray-500 mt-0.5">Created at {formattedTime}</p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-6 text-xs font-bold">
+                      <div className="flex items-center gap-6 text-xs font-medium">
                         <div className="text-right">
                           <p className="text-gray-900">{session.stats?.participantCount || 0} participants</p>
-                          <p className="text-[10px] text-gray-400 mt-0.5">Avg Score: {session.stats?.avgScore || 0}/{totalQ}</p>
+                          <p className="text-2xs text-gray-500 mt-0.5">Avg Score: {session.stats?.avgScore || 0}/{totalQ}</p>
                         </div>
-                        {isExpanded ? <ChevronUp size={16} className="text-gray-400" /> : <ChevronDown size={16} className="text-gray-400" />}
+                        {isExpanded ? <ChevronUp size={16} className="text-gray-500" /> : <ChevronDown size={16} className="text-gray-500" />}
                       </div>
                     </button>
 
                     {/* Accordion Details */}
                     {isExpanded && (
-                      <div className="border-t border-gray-150 p-6 bg-gray-50/50 space-y-4">
-                        <div className="flex flex-wrap gap-4 text-xs font-bold">
-                          <div className="bg-white border border-gray-200 px-4 py-3 rounded-none">
-                            <span className="text-[10px] text-gray-400 block uppercase">Average Score</span>
+                      <div className="border-t border-gray-200 p-6 bg-gray-50 space-y-4">
+                        <div className="flex flex-wrap gap-4 text-xs font-medium">
+                          <div className="bg-white border border-gray-200 px-4 py-3 rounded-lg">
+                            <span className="text-2xs text-gray-500 block">Average Score</span>
                             <span className="text-base text-gray-900">{session.stats?.avgScore || 0} / {totalQ}</span>
                           </div>
-                          <div className="bg-white border border-gray-200 px-4 py-3 rounded-none">
-                            <span className="text-[10px] text-gray-400 block uppercase">Highest Score</span>
+                          <div className="bg-white border border-gray-200 px-4 py-3 rounded-lg">
+                            <span className="text-2xs text-gray-500 block">Highest Score</span>
                             <span className="text-base text-emerald-600">{session.stats?.highScore || 0} / {totalQ}</span>
                           </div>
-                          <div className="bg-white border border-gray-200 px-4 py-3 rounded-none">
-                            <span className="text-[10px] text-gray-400 block uppercase">Lowest Score</span>
+                          <div className="bg-white border border-gray-200 px-4 py-3 rounded-lg">
+                            <span className="text-2xs text-gray-500 block">Lowest Score</span>
                             <span className="text-base text-gray-900">{session.stats?.lowScore || 0} / {totalQ}</span>
                           </div>
                         </div>
@@ -1133,7 +1139,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
                         <div className="flex justify-between items-center pt-2">
                           <Link
                             href={`/director/sessions/${session.id}`}
-                            className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-none cursor-pointer"
+                            className="bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs px-4 py-2 cursor-pointer rounded-lg"
                           >
                             Open Detailed Roster Report →
                           </Link>
@@ -1141,7 +1147,7 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
                           {session.status !== "COMPLETED" && (
                             <Link
                               href={`/live/director/${session.token}/host`}
-                              className="text-xs font-bold text-blue-600 hover:underline"
+                              className="text-xs font-medium text-brand-600 hover:underline"
                             >
                               Enter Live Control Room →
                             </Link>
@@ -1159,32 +1165,32 @@ export default function DirectorAssessmentDetailPage({ params }: { params: Promi
 
       {/* Print settings modal */}
       {showPrintModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white p-6 max-w-sm w-full border border-gray-300 space-y-4 shadow-2xl">
-            <h3 className="text-base font-black text-gray-900">Print Template Settings</h3>
+        <div className="fixed inset-0 bg-gray-950/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white p-6 max-w-sm w-full border border-gray-200 space-y-4 shadow-lg rounded-xl">
+            <h3 className="text-base font-semibold text-gray-900">Print Template Settings</h3>
             
             <label className="flex items-center gap-3 cursor-pointer group mt-2 pt-1">
               <div
                 onClick={() => setPrintIncludeAnswers(!printIncludeAnswers)}
-                className={`h-5 w-5 rounded-none border-2 flex items-center justify-center transition-all cursor-pointer ${
-                  printIncludeAnswers ? "bg-emerald-600 border-emerald-600" : "border-gray-300 bg-white"
+                className={`h-5 w-5 border-2 flex items-center justify-center transition-all cursor-pointer rounded-md ${
+                  printIncludeAnswers ? "bg-emerald-600 border-emerald-600" : "border-gray-200 bg-white"
                 }`}
               >
                 {printIncludeAnswers && <CheckCircle size={12} className="text-white" />}
               </div>
-              <span className="text-xs text-gray-700 font-bold group-hover:text-gray-950">Append AI Correct Answer Sheets</span>
+              <span className="text-xs text-gray-700 font-medium group-hover:text-gray-900">Append AI Correct Answer Sheets</span>
             </label>
 
             <div className="flex gap-2 justify-end pt-4 border-t border-gray-200">
               <button
                 type="button" onClick={() => setShowPrintModal(false)}
-                className="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold px-4 py-2 text-xs cursor-pointer"
+                className="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium px-4 py-2 text-xs cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={handlePrint}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2 text-xs cursor-pointer"
+                className="bg-brand-600 hover:bg-brand-700 text-white font-medium px-5 py-2 text-xs cursor-pointer"
               >
                 Trigger Print
               </button>

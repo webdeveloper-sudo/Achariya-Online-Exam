@@ -1,9 +1,12 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, BookmarkPlus, Eye, FilePlus2, FileUp, Loader2, Pencil, Save, Sparkles, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BookmarkPlus, Eye, FilePlus2, FileUp, Pencil, Save, Sparkles, X } from "lucide-react";
+import { Spinner } from "@/components/Loader";
 import { useToast } from "@/components/Toast";
-import { allschoolsdata } from "@/app/recruitment/generate/page";
+import { SharingField } from "@/components/CampusFields";
+import ExportPdfButton from "@/components/ExportPdfButton";
+import { NO_SHARING, sharingError, sharingOf, type Sharing } from "@/lib/sharing";
 import { PANEL_CONFIG, type Panel } from "@/lib/paper/panels";
 import { parsePaper, type Paper } from "@/lib/paper/schema";
 import { paperApi, type PdfDoc } from "@/lib/paper/client";
@@ -39,6 +42,7 @@ export default function PaperBuilder({
   const [paper, setPaper] = useState<Paper | null>(null);
   const [source, setSource] = useState<"ai" | "pdf">("ai");
   const [editId, setEditId] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<Sharing>();
   const [view, setView] = useState<"edit" | "preview">("edit");
   const [showKey, setShowKey] = useState(true);
   const [pdfDoc, setPdfDoc] = useState<PdfDoc | null>(null);
@@ -51,7 +55,7 @@ export default function PaperBuilder({
   // Auth guard + load ?id= for editing + offer to resume a draft
   useEffect(() => {
     if (!localStorage.getItem(cfg.tokenKey)) {
-      router.push(`/${panel === "recruitment" ? "recruitment" : panel}/login`);
+      router.push("/admin");
       return;
     }
     const id = new URLSearchParams(window.location.search).get("id");
@@ -63,6 +67,7 @@ export default function PaperBuilder({
           setPaper(parsePaper(assessment.paper));
           setSource(assessment.source === "pdf" ? "pdf" : "ai");
           setEditId(id);
+          setSharing(sharingOf(assessment));
           setStage("edit");
           if (panel === "director") onAudienceLoaded?.(assessment.audience === "students" ? "students" : "teachers");
         })
@@ -106,6 +111,7 @@ export default function PaperBuilder({
     localStorage.removeItem(draftKey);
     setPaper(null);
     setEditId(null);
+    setSharing(undefined);
     setPdfDoc(null);
     setStage("choose");
   };
@@ -120,7 +126,7 @@ export default function PaperBuilder({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-32 text-gray-500 gap-2">
-        <Loader2 className="animate-spin" /> Loading assessment…
+        <Spinner size={24} /> Loading assessment…
       </div>
     );
   }
@@ -135,7 +141,7 @@ export default function PaperBuilder({
           </Btn>
         )}
         <div className="flex-1">
-          <h1 className="text-xl font-black text-gray-900">Assessment Paper Builder</h1>
+          <h1 className="text-xl font-semibold text-gray-900">Assessment Paper Builder</h1>
           <p className="text-xs text-gray-500">
             {stage === "choose" && "Generate a full paper with AI, or import a prepared question paper."}
             {stage === "ai" && "Design the structure, then let AI write each section."}
@@ -150,14 +156,15 @@ export default function PaperBuilder({
         </div>
         {stage === "edit" && paper && (
           <>
-            <div className="flex border border-gray-300">
-              <button type="button" onClick={() => setView("edit")} className={cx("px-3 py-2 text-xs font-bold flex items-center gap-1 cursor-pointer", view === "edit" ? "bg-[#20407D] text-white" : "bg-white")}>
+            <div className="flex border border-gray-200">
+              <button type="button" onClick={() => setView("edit")} className={cx("px-3 py-2 text-xs font-medium flex items-center gap-1 cursor-pointer", view === "edit" ? "bg-brand-600 text-white" : "bg-white")}>
                 <Pencil size={12} /> Edit
               </button>
-              <button type="button" onClick={() => setView("preview")} className={cx("px-3 py-2 text-xs font-bold flex items-center gap-1 cursor-pointer", view === "preview" ? "bg-[#20407D] text-white" : "bg-white")}>
+              <button type="button" onClick={() => setView("preview")} className={cx("px-3 py-2 text-xs font-medium flex items-center gap-1 cursor-pointer", view === "preview" ? "bg-brand-600 text-white" : "bg-white")}>
                 <Eye size={12} /> Preview
               </button>
             </div>
+            <ExportPdfButton assessment={{ title: paper.title, paper }} />
             <Btn onClick={() => setTemplateOpen(true)}>
               <BookmarkPlus size={14} /> Save as template
             </Btn>
@@ -172,7 +179,7 @@ export default function PaperBuilder({
       {stage === "choose" && (
         <>
           {draft && (
-            <Card className="p-4 flex items-center gap-3 border-l-4 border-l-amber-400">
+            <Card className="p-4 flex items-center gap-3 !border-amber-200 !bg-amber-50">
               <div className="flex-1 text-sm">
                 <b>Unsaved paper:</b> {draft.paper.title} <span className="text-xs text-gray-500">· {new Date(draft.savedAt).toLocaleString()}</span>
               </div>
@@ -180,6 +187,10 @@ export default function PaperBuilder({
                 variant="primary"
                 onClick={() => {
                   setEditId(draft.editId || null);
+                  if (draft.editId)
+                    paperApi<{ assessment: any }>(panel, `assessments/${draft.editId}`)
+                      .then(({ assessment }) => setSharing(sharingOf(assessment)))
+                      .catch(() => {});
                   openEditor(draft.paper, draft.source);
                 }}
               >
@@ -223,10 +234,10 @@ export default function PaperBuilder({
       {stage === "edit" && paper && (
         <>
           {issues.length > 0 && (
-            <Card className={cx("p-3 border-l-4", errors.length ? "border-l-[#C72323]" : "border-l-amber-400")}>
+            <Card className={cx("p-3", errors.length ? "!border-red-200 !bg-red-50" : "!border-amber-200 !bg-amber-50")}>
               <div className="flex items-center gap-2 flex-wrap">
-                <AlertTriangle size={14} className={errors.length ? "text-[#C72323]" : "text-amber-600"} />
-                <span className="text-xs font-bold">
+                <AlertTriangle size={14} className={errors.length ? "text-red-600" : "text-amber-600"} />
+                <span className="text-xs font-medium">
                   {errors.length ? `${errors.length} thing${errors.length === 1 ? "" : "s"} to fix before saving` : "Looks good — a few suggestions"}
                 </span>
                 {unconfirmed > 0 && <Badge tone="amber">{unconfirmed} AI answers to check</Badge>}
@@ -237,9 +248,9 @@ export default function PaperBuilder({
                   </Btn>
                 )}
               </div>
-              <ul className="mt-2 text-[11px] text-gray-600 max-h-28 overflow-auto space-y-0.5 pl-6 list-disc">
+              <ul className="mt-2 text-2xs text-gray-600 max-h-28 overflow-auto space-y-0.5 pl-6 list-disc">
                 {issues.slice(0, 30).map((i, k) => (
-                  <li key={k} className={i.level === "error" ? "text-[#C72323]" : ""}>
+                  <li key={k} className={i.level === "error" ? "text-red-600" : ""}>
                     {i.message}
                   </li>
                 ))}
@@ -269,6 +280,7 @@ export default function PaperBuilder({
           editId={editId}
           source={source}
           audience={audience}
+          saved={sharing}
           blocked={errors.length > 0}
           onClose={() => setSaveOpen(false)}
           onSaved={() => {
@@ -285,9 +297,9 @@ export default function PaperBuilder({
 
 function ModeCard({ icon, title, text, onClick }: { icon: React.ReactNode; title: string; text: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="text-left bg-white border border-gray-200 hover:border-[#20407D] hover:shadow-md transition-all p-6 space-y-3 cursor-pointer group">
-      <span className="inline-flex h-12 w-12 items-center justify-center bg-[#20407D]/10 text-[#20407D] group-hover:bg-[#20407D] group-hover:text-white transition-colors">{icon}</span>
-      <h3 className="text-base font-black text-gray-900">{title}</h3>
+    <button type="button" onClick={onClick} className="flex flex-col items-start text-left rounded-xl bg-white border border-gray-200 hover:border-brand-600 hover:shadow-md transition-all p-6 space-y-3 cursor-pointer group">
+      <span className="inline-flex h-12 w-12 items-center justify-center bg-brand-600/10 text-brand-600 group-hover:bg-brand-600 group-hover:text-white transition-colors rounded-lg">{icon}</span>
+      <h3 className="text-base font-semibold text-gray-900">{title}</h3>
       <p className="text-xs text-gray-600 leading-relaxed">{text}</p>
     </button>
   );
@@ -301,6 +313,7 @@ function SaveDialog({
   editId,
   source,
   audience,
+  saved,
   blocked,
   onClose,
   onSaved,
@@ -310,6 +323,8 @@ function SaveDialog({
   editId: string | null;
   source: "ai" | "pdf";
   audience?: "teachers" | "students";
+  /** who can use the assessment being edited */
+  saved?: Sharing;
   blocked: boolean;
   onClose: () => void;
   onSaved: () => void;
@@ -319,26 +334,27 @@ function SaveDialog({
     durationMin: paper.durationMin,
     subject: paper.header.programme || "",
     lesson: "",
-    isPublic: false,
     position: "",
     department: "",
     teaching: "teaching",
-    recruitmentFor: panel === "director" ? "common" : allschoolsdata[0]?.name || "common",
     audience: audience || "teachers",
   });
+  const [sharing, setSharing] = useState<Sharing>(saved ?? NO_SHARING);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
   const save = async () => {
     setErr("");
     if (!meta.title.trim()) return setErr("Give the assessment a title.");
-    // When editing, only the title, duration and paper (and the director's audience) are updated.
+    // When editing, only the title, duration, sharing and paper (and the director's audience) are updated.
     if (!editId && panel === "teacher" && (!meta.subject.trim() || !meta.lesson.trim())) return setErr("Subject and lesson are required.");
     if (!editId && panel !== "teacher" && !meta.position.trim()) return setErr("Position / role is required.");
+    const problem = sharingError(panel, sharing);
+    if (problem) return setErr(problem);
     setBusy(true);
     try {
-      if (editId) await paperApi(panel, `assessments/${editId}`, { meta, paper }, "PUT");
-      else await paperApi(panel, "assessments", { meta: { ...meta, source }, paper });
+      if (editId) await paperApi(panel, `assessments/${editId}`, { meta: { ...meta, ...sharing }, paper }, "PUT");
+      else await paperApi(panel, "assessments", { meta: { ...meta, ...sharing, source }, paper });
       // open the director's lists on the tab this paper was saved under
       if (panel === "director") localStorage.setItem("directorAudience", meta.audience);
       onSaved();
@@ -351,16 +367,16 @@ function SaveDialog({
   const F = (k: keyof typeof meta) => ({ value: meta[k] as any, onChange: (e: any) => setMeta({ ...meta, [k]: e.target.value }) });
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-lg p-6 space-y-4">
+    <div className="fixed inset-0 z-[80] bg-gray-950/50 flex items-center justify-center p-4">
+      <Card className="w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4">
         <div className="flex items-center">
-          <h3 className="font-black flex-1">{editId ? "Save changes" : "Save assessment"}</h3>
+          <h3 className="font-semibold flex-1">{editId ? "Save changes" : "Save assessment"}</h3>
           <Btn variant="ghost" onClick={onClose}>
             <X size={16} />
           </Btn>
         </div>
         {blocked && (
-          <p className="text-xs text-[#C72323] bg-red-50 border border-red-100 px-3 py-2 flex gap-2">
+          <p className="text-xs text-red-600 bg-red-50 border border-red-100 px-3 py-2 flex gap-2 rounded-lg">
             <AlertTriangle size={14} className="shrink-0" /> Fix the problems listed above the paper first (missing or unconfirmed answers, empty questions, missing audio).
           </p>
         )}
@@ -397,9 +413,6 @@ function SaveDialog({
                 <Input {...F("lesson")} />
               </div>
             </div>
-            <label className="flex items-center gap-2 text-xs">
-              <input type="checkbox" checked={meta.isPublic} onChange={(e) => setMeta({ ...meta, isPublic: e.target.checked })} /> Share with other teachers
-            </label>
           </>
         ) : (
           <>
@@ -429,24 +442,14 @@ function SaveDialog({
                 </Select>
               </div>
             </div>
-            <div>
-              <Label>School</Label>
-              <Select {...F("recruitmentFor")}>
-                <option value="common">COMMON</option>
-                {allschoolsdata.map((s) => (
-                  <option key={s.id} value={s.name}>
-                    {s.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
           </>
         )}
-        {err && <p className="text-xs text-[#C72323]">{err}</p>}
+        <SharingField panel={panel} value={sharing} onChange={setSharing} />
+        {err && <p role="alert" className="text-xs text-red-600">{err}</p>}
         <div className="flex justify-end gap-2">
           <Btn onClick={onClose}>Cancel</Btn>
           <Btn variant="primary" onClick={save} disabled={busy || blocked}>
-            {busy ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
+            {busy ? <Spinner size={14} /> : <Save size={14} />} Save
           </Btn>
         </div>
       </Card>
@@ -471,9 +474,9 @@ function TemplateDialog({ panel, paper, onClose, onSaved }: { panel: Panel; pape
     }
   };
   return (
-    <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[80] bg-gray-950/50 flex items-center justify-center p-4">
       <Card className="w-full max-w-md p-6 space-y-4">
-        <h3 className="font-black">Save as template</h3>
+        <h3 className="font-semibold">Save as template</h3>
         <p className="text-xs text-gray-600">Keeps the structure — sections, parts, question types, counts, marks and timers — so AI can write a fresh paper in the same format.</p>
         <div>
           <Label>Template name</Label>
@@ -482,11 +485,11 @@ function TemplateDialog({ panel, paper, onClose, onSaved }: { panel: Panel; pape
         <label className="flex items-center gap-2 text-xs">
           <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Share with everyone in this panel
         </label>
-        {err && <p className="text-xs text-[#C72323]">{err}</p>}
+        {err && <p className="text-xs text-red-600">{err}</p>}
         <div className="flex justify-end gap-2">
           <Btn onClick={onClose}>Cancel</Btn>
           <Btn variant="primary" onClick={save} disabled={busy || !name.trim()}>
-            {busy && <Loader2 size={14} className="animate-spin" />} Save template
+            {busy && <Spinner size={14} />} Save template
           </Btn>
         </div>
       </Card>

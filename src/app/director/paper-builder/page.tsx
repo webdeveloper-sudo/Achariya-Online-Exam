@@ -10,7 +10,7 @@ export default function PaperBuilderPage() {
     <>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 print:hidden">
         <AudienceTabs value={tab} onChange={setTab} />
-        <p className="text-[11px] text-gray-500 mt-2">
+        <p className="text-2xs text-gray-500 mt-2">
           Papers made here are saved for <b>{tab}</b> and listed under the {tab === "students" ? "Students" : "Teachers"} tab of your assessments.
         </p>
       </div>

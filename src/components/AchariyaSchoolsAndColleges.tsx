@@ -30,7 +30,7 @@ const AchariyaSchoolsAndColleges: React.FC<
   };
 
   return (
-    <section className="w-full  overflow-hidden">
+    <section className="w-full overflow-hidden">
       <div className=" mx-auto px-4">
      
 
@@ -73,10 +73,10 @@ const RowScroller = ({
   return (
     <div className="overflow-hidden relative w-full">
       {/* Left Fade */}
-      <div className="absolute left-0 top-0 z-10 h-full w-12 bg-gradient-to-r from-white to-transparent pointer-events-none" />
+      <div className="absolute left-0 top-0 z-10 h-full w-12 bg-gradient-to-r from-gray-100 to-transparent pointer-events-none" />
 
       {/* Right Fade */}
-      <div className="absolute right-0 top-0 z-10 h-full w-12 bg-gradient-to-l from-white to-transparent pointer-events-none" />
+      <div className="absolute right-0 top-0 z-10 h-full w-12 bg-gradient-to-l from-gray-100 to-transparent pointer-events-none" />
 
       {/* Scrolling Track */}
       <div
@@ -88,12 +88,12 @@ const RowScroller = ({
         {[...logos, ...logos].map((logo, i) => (
           <div
             key={i}
-            className="flex items-center justify-center min-w-[260px] h-32 bg-white rounded-2xl border border-gray-100 shadow-sm px-6"
+            className="flex items-center justify-center min-w-[260px] h-32 bg-white rounded-xl border border-gray-100 shadow-sm px-6"
           >
             <img
               src={logo}
               alt={`school-logo-${i}`}
-              className="max-w-full md:max-h-28 max-h-20 object-contain  transition duration-300"
+              className="max-w-full md:max-h-28 max-h-20 object-contain transition duration-300"
               loading="lazy"
             />
           </div>

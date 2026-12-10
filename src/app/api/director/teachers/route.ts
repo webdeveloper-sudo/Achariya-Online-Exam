@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 
     // Fetch all assessments created by this director (or all if Admin)
     const assessments = await prisma.directorAssessment.findMany({
-      where: decoded.role === "Admin" ? {} : { createdById: decoded.id },
+      where: { createdById: decoded.id },
       select: { id: true },
     });
 

@@ -23,7 +23,7 @@ export async function POST(request: Request) {
 
     const ctx: GenerationContext = { panelRole: ROLE_TEXT[user.panel], audience: "candidates", ...(body.context || {}) };
     const prompt = sectionGenerationPrompt(blueprint.data, ctx, String(body.paperTitle || "Assessment"));
-    const raw: any = await generateJSON({ prompt, jsonSchema: SECTION_JSON_SCHEMA, temperature: 0.7, label: "generate" });
+    const raw: any = await generateJSON({ prompt, jsonSchema: SECTION_JSON_SCHEMA, temperature: 0.7, label: "generate", budgetMs: 115_000 });
 
     const parsed = SectionSchema.safeParse(raw?.parts ? raw : raw?.section ?? raw);
     if (!parsed.success) throw new HttpError(502, "The AI returned a section in the wrong format. Please try again.");

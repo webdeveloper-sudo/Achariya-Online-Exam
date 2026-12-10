@@ -1,19 +1,7 @@
 import { NextResponse } from "next/server";
 import * as XLSX from "xlsx";
-import { verifyToken } from "@/lib/auth";
-
-async function checkAdmin(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return null;
-  }
-  const token = authHeader.split(" ")[1];
-  const decoded = verifyToken(token);
-  if (!decoded || (decoded.role !== "Admin" && decoded.role !== "Director")) {
-    return null;
-  }
-  return decoded;
-}
+import { requireDirector } from "@/lib/access";
+import { campusFinder } from "@/lib/campuses";
 
 // Helper to safely parse dates from Excel
 const parseExcelDate = (value: any) => {
@@ -45,10 +33,8 @@ const parseExcelDate = (value: any) => {
 
 export async function POST(request: Request) {
   try {
-    const admin = await checkAdmin(request);
-    if (!admin) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    }
+    const { denied } = await requireDirector(request);
+    if (denied) return denied;
 
     const formData = await request.formData();
     const file = formData.get("file") as Blob | null;
@@ -92,6 +78,7 @@ export async function POST(request: Request) {
         .filter(Boolean);
     };
 
+    const findCampus = await campusFinder();
     const mappedData = jsonData
       .map((row: any) => {
         const normalizedRow = Object.fromEntries(
@@ -155,7 +142,8 @@ export async function POST(request: Request) {
           userId: toSafeString(getUserId()),
           userName: toSafeString(getUserName()),
           joiningDate: joiningDate || new Date(),
-          branch: toSafeString(getBranch()),
+          // full campus name when the sheet uses the name or the short name
+          branch: findCampus(getBranch())?.name ?? toSafeString(getBranch()),
           designation: toSafeString(getDesignation()),
           subjects: parseArray(toSafeString(getSubjects())),
           qualifications: toSafeString(getQualifications()),

@@ -47,10 +47,9 @@ export async function GET(
     }
 
     // Auth Guard: Only Admin OR the Director who conducted the session can view details
-    const isAdmin = decoded.role === "Admin";
     const isHost = decoded.id === session.directorId;
 
-    if (!isAdmin && !isHost) {
+    if (!isHost) {
       return NextResponse.json({ message: "Access Denied: You do not have permissions to view this session." }, { status: 403 });
     }
 
@@ -188,10 +187,9 @@ export async function POST(
       return NextResponse.json({ message: "Session not found." }, { status: 404 });
     }
 
-    const isAdmin = decoded.role === "Admin";
     const isHost = decoded.id === session.directorId;
 
-    if (!isAdmin && !isHost) {
+    if (!isHost) {
       return NextResponse.json({ message: "Access Denied." }, { status: 403 });
     }
 

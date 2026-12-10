@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/db";
+import { sendEmail } from "@/lib/mail";
 
 export async function POST(request: Request) {
   try {
@@ -35,11 +36,20 @@ export async function POST(request: Request) {
       },
     });
 
-    console.log(`[DEV ONLY] Reset Password OTP for ${email} is: ${otp}`);
+    const sent = await sendEmail(
+      teacher.email,
+      "Password reset code - Achariya",
+      `<p>Hello ${teacher.userName},</p><p>Your password reset code is <strong>${otp}</strong>. It is valid for 10 minutes.</p><p>If you did not ask for this, you can ignore this email.</p>`
+    );
+    // The code must never reach the browser on a live site: whoever has it can take over the account.
+    const dev = process.env.NODE_ENV !== "production";
+    if (!sent && !dev) {
+      return NextResponse.json({ message: "The reset email could not be sent. Please try again later." }, { status: 502 });
+    }
 
     return NextResponse.json({
-      message: "Reset OTP generated successfully",
-      devOtp: otp,
+      message: "Reset code sent to your email.",
+      ...(!sent && dev ? { devOtp: otp } : {}),
     });
   } catch (error: any) {
     console.error("Error in forgot password endpoint:", error);

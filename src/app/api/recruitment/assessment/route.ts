@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
+import { canOpenPage } from "@/lib/access";
 
 export async function GET(request: Request) {
   try {
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
     let myAssessments;
     let publicAssessments: any[] = [];
 
-    if (decoded.role === "Admin") {
+    if (await canOpenPage(decoded, "recruiter_assessments")) {
       myAssessments = await prisma.recruitmentAssessment.findMany({
         orderBy: { createdAt: "desc" }
       });

@@ -322,7 +322,7 @@ export function stripAnswers(paper: Paper): Paper {
 }
 
 /** Deterministic shuffle (seeded by question id) so every poll returns the same order. */
-function shuffled<T>(arr: T[], seed: string): T[] {
+export function shuffled<T>(arr: T[], seed: string): T[] {
   let h = 2166136261;
   for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   const rand = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296;

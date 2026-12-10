@@ -84,7 +84,7 @@ function PaperSettings({ paper, mutate }: { paper: Paper; mutate: Mutate }) {
     <Card className="p-4">
       <button type="button" onClick={() => setOpen(!open)} className="flex items-center gap-2 w-full text-left cursor-pointer">
         {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-        <h3 className="text-sm font-black text-gray-900 flex-1">Paper details</h3>
+        <h3 className="text-sm font-semibold text-gray-900 flex-1">Paper details</h3>
         <span className="text-xs text-gray-500">
           {paperMarks(paper)} marks · {paper.durationMin} min
         </span>
@@ -163,17 +163,17 @@ function SectionEditor({ section, si, count, mutate, panel, requestSnip }: { sec
   const [open, setOpen] = useState(true);
   const S = (fn: (s: Section, p: Paper) => void) => mutate((p) => fn(p.sections[si], p));
   return (
-    <Card className="border-l-4 border-l-[#1f2a5a]">
+    <Card>
       <div className="flex items-center gap-2 px-4 py-3 bg-gray-50 border-b border-gray-200">
         <button type="button" onClick={() => setOpen(!open)} className="cursor-pointer">
           {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         </button>
-        <Input value={section.code} onChange={(e) => S((s) => void (s.code = e.target.value.toUpperCase().slice(0, 3)))} className="!w-12 text-center !font-black" />
-        <Input value={section.title} onChange={(e) => S((s) => void (s.title = e.target.value))} className="!font-black flex-1" placeholder="Section title" />
-        <span className="text-[11px] text-gray-500 whitespace-nowrap">{sectionMarks(section)} marks</span>
+        <Input value={section.code} onChange={(e) => S((s) => void (s.code = e.target.value.toUpperCase().slice(0, 3)))} className="!w-12 text-center !font-semibold" />
+        <Input value={section.title} onChange={(e) => S((s) => void (s.title = e.target.value))} className="!font-semibold flex-1" placeholder="Section title" />
+        <span className="text-2xs text-gray-500 whitespace-nowrap">{sectionMarks(section)} marks</span>
         <div className="flex items-center gap-1">
           <Input type="number" min={0} value={section.durationMin} onChange={(e) => S((s) => void (s.durationMin = Math.max(0, Number(e.target.value) || 0)))} className="!w-16 !py-1" title="Minutes (0 = no section timer)" />
-          <span className="text-[10px] text-gray-500">min</span>
+          <span className="text-2xs text-gray-500">min</span>
         </div>
         <Btn variant="ghost" className="!px-1.5" disabled={si === 0} onClick={() => mutate((p) => move(p.sections, si, -1))} title="Move up">
           <ArrowUp size={14} />
@@ -211,10 +211,10 @@ function PartEditor({ part, si, pi, count, mutate, panel, requestSnip }: { part:
 
   return (
     <div className="border border-gray-200">
-      <div className="flex items-center gap-2 px-3 py-2 bg-[#faf7f0] border-b border-gray-200">
-        <Input value={part.title} onChange={(e) => P((p) => void (p.title = e.target.value))} className="!font-bold flex-1" placeholder="Part title, e.g. Part 1 · Questions 1–4" />
-        <span className="text-[11px] text-gray-500 whitespace-nowrap">{partMarks(part)} marks</span>
-        <label className="flex items-center gap-1 text-[11px] text-gray-600 whitespace-nowrap" title="Candidates answer only some of the questions in this part">
+      <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 border-b border-gray-200">
+        <Input value={part.title} onChange={(e) => P((p) => void (p.title = e.target.value))} className="!font-medium flex-1" placeholder="Part title, e.g. Part 1 · Questions 1–4" />
+        <span className="text-2xs text-gray-500 whitespace-nowrap">{partMarks(part)} marks</span>
+        <label className="flex items-center gap-1 text-2xs text-gray-600 whitespace-nowrap" title="Candidates answer only some of the questions in this part">
           <input type="checkbox" checked={!!part.choose} onChange={(e) => P((p) => (e.target.checked ? (p.choose = { pick: 1 }) : delete p.choose))} />
           Answer
           {part.choose ? (
@@ -311,7 +311,7 @@ function StimulusEditor({ stimulus, onChange, panel, requestSnip }: { stimulus?:
   const k = stimulus.kind;
   const textual = k === "passage" || k === "article" || k === "poem" || k === "audio";
   return (
-    <div className="border border-[#e8dcc0] bg-[#fdfbf6] p-3 space-y-2">
+    <div className="border border-gray-200 bg-gray-50 p-3 space-y-2 rounded-lg">
       <div className="flex items-center gap-2">
         <Badge tone="blue">{STIMULUS_LABEL[k]}</Badge>
         <Input value={stimulus.label || ""} onChange={(e) => S((s) => void (s.label = e.target.value))} placeholder="Label, e.g. PICTURE 1" className="!w-36" />
@@ -330,7 +330,7 @@ function StimulusEditor({ stimulus, onChange, panel, requestSnip }: { stimulus?:
             <Input type="number" min={1} max={5} value={stimulus.maxPlays || 2} onChange={(e) => S((s) => void (s.maxPlays = Math.max(1, Number(e.target.value) || 1)))} className="!w-16 !py-1" />
           </div>
           <AudioField panel={panel} url={stimulus.audioUrl} transcript={stimulus.transcript} onChange={(u) => S((s) => void (s.audioUrl = u))} onTranscriptChange={(t) => S((s) => void (s.transcript = t))} />
-          <p className="text-[10px] text-gray-500">Optional text shown on screen while listening (e.g. a poem with gaps):</p>
+          <p className="text-2xs text-gray-500">Optional text shown on screen while listening (e.g. a poem with gaps):</p>
         </>
       )}
       {textual && (
@@ -340,7 +340,7 @@ function StimulusEditor({ stimulus, onChange, panel, requestSnip }: { stimulus?:
             value={stimulus.text || ""}
             onChange={(e) => S((s) => void (s.text = e.target.value))}
             placeholder={"Text. Mark gaps as {{5}}, {{6}} … and set the same number as the question's gap reference.\nLeave a blank line between paragraphs / stanzas."}
-            className="font-serif !text-sm"
+            className="!text-sm"
           />
           {k === "article" && (
             <label className="flex items-center gap-2 text-xs">
@@ -413,10 +413,10 @@ function GapMap({ part, P }: { part: Part; P: (fn: (p: Part) => void) => void })
   const Q = (id: string, fn: (q: Question) => void) => P((p) => { const q = p.questions.find((x) => x.id === id); if (q) fn(q); });
 
   return (
-    <div className="border border-[#e8dcc0] bg-white">
-      <div className="flex items-center gap-2 px-3 py-2 bg-[#faf7f0] border-b border-[#e8dcc0]">
-        <span className="text-xs font-black text-[#1f2a5a]">Gaps in the text</span>
-        <span className="text-[11px] text-gray-500">
+    <div className="border border-gray-200 bg-white rounded-lg">
+      <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 border-b border-gray-200">
+        <span className="text-xs font-medium text-brand-800">Gaps in the text</span>
+        <span className="text-2xs text-gray-500">
           {refs.length - missing.length} of {refs.length} linked
         </span>
         <div className="flex-1" />
@@ -432,7 +432,7 @@ function GapMap({ part, P }: { part: Part; P: (fn: (p: Part) => void) => void })
             const q = byRef.get(r);
             return (
               <tr key={r} className="border-t border-gray-100 first:border-t-0">
-                <td className="px-3 py-1.5 w-14 font-bold text-[#a07a1f]">({r})</td>
+                <td className="px-3 py-1.5 w-14 font-medium text-amber-600">({r})</td>
                 {q ? (
                   <>
                     <td className="py-1.5 w-40">
@@ -480,7 +480,7 @@ function GapMap({ part, P }: { part: Part; P: (fn: (p: Part) => void) => void })
                 ) : (
                   <td colSpan={3} className="px-2 py-1.5 text-gray-500">
                     No question answers this gap.{" "}
-                    <button type="button" className="text-[#20407D] font-bold underline cursor-pointer" onClick={() => add([r])}>
+                    <button type="button" className="text-brand-600 font-medium underline cursor-pointer" onClick={() => add([r])}>
                       Add it
                     </button>
                   </td>
@@ -491,7 +491,7 @@ function GapMap({ part, P }: { part: Part; P: (fn: (p: Part) => void) => void })
         </tbody>
       </table>
       {(orphans.length > 0 || dupRefs.length > 0) && (
-        <div className="px-3 py-2 border-t border-amber-200 bg-amber-50 text-[11px] text-amber-800 space-y-0.5">
+        <div className="px-3 py-2 border-t border-amber-200 bg-amber-50 text-2xs text-amber-800 space-y-0.5">
           {orphans.map((q) => (
             <p key={q.id}>
               Question {q.displayNo || "?"} is a gap question but {q.gapRef ? `gap (${q.gapRef}) is not in the text` : "is not linked to a gap"} — set its gap below or delete it.
@@ -548,20 +548,20 @@ function QuestionEditor({
     });
 
   return (
-    <div className={cx("border bg-white", q.aiSuggested ? "border-amber-300" : missingAnswer ? "border-red-200" : "border-gray-200")}>
+    <div className={cx("border bg-white rounded-lg", q.aiSuggested ? "border-amber-300" : missingAnswer ? "border-red-200" : "border-gray-200")}>
       <div className="flex items-center gap-2 px-3 py-2">
         <button type="button" onClick={() => setOpen(!open)} className="cursor-pointer">
           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </button>
-        <Input value={q.displayNo} onChange={(e) => mutateQ((x) => void (x.displayNo = e.target.value))} className="!w-14 !py-1 !font-bold text-center" />
+        <Input value={q.displayNo} onChange={(e) => mutateQ((x) => void (x.displayNo = e.target.value))} className="!w-14 !py-1 !font-medium text-center" />
         <button type="button" onClick={() => setOpen(!open)} className="flex-1 text-left text-xs text-gray-700 truncate cursor-pointer">
-          {q.prompt || <span className="text-gray-400 italic">{q.gapRef ? `Gap (${q.gapRef})` : "New question"}</span>}
+          {q.prompt || <span className="text-gray-500 italic">{q.gapRef ? `Gap (${q.gapRef})` : "New question"}</span>}
         </button>
         <Badge>{TYPE_LABELS[q.type]}</Badge>
         {q.aiSuggested && <Badge tone="amber">Check answer</Badge>}
         {missingAnswer && <Badge tone="red">No answer</Badge>}
         <Input type="number" min={0} step={0.5} value={q.marks} onChange={(e) => mutateQ((x) => void (x.marks = Math.max(0, Number(e.target.value) || 0)))} className="!w-14 !py-1" title="Marks" />
-        <span className="text-[10px] text-gray-400">mk</span>
+        <span className="text-2xs text-gray-500">mk</span>
         <Btn variant="ghost" className="!px-1" disabled={index === 0} onClick={() => onMove(-1)}>
           <ArrowUp size={13} />
         </Btn>
@@ -571,7 +571,7 @@ function QuestionEditor({
         <Btn variant="ghost" className="!px-1" onClick={onDuplicate} title="Duplicate">
           <Copy size={13} />
         </Btn>
-        <Btn variant="ghost" className="!px-1 hover:!text-[#C72323]" onClick={onDelete} title="Delete">
+        <Btn variant="ghost" className="!px-1 hover:!text-red-600" onClick={onDelete} title="Delete">
           <Trash2 size={13} />
         </Btn>
       </div>
@@ -662,7 +662,7 @@ function QuestionEditor({
           </div>
 
           {q.aiSuggested && (
-            <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+            <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800 rounded-lg">
               <AlertTriangle size={14} />
               <span className="flex-1">The answer was worked out by AI. Check it, then confirm.</span>
               <Btn variant="success" className="!py-1" onClick={() => mutateQ((x) => void (x.aiSuggested = false))}>
@@ -693,10 +693,10 @@ function OptionsEditor({ q, panel, requestSnip, mutateQ }: { q: Question; panel:
       <Label>Options — tick the correct {multi ? "ones" : "one"}</Label>
       <div className={picture ? "grid sm:grid-cols-3 gap-2" : "space-y-1.5"}>
         {(q.options || []).map((o, i) => (
-          <div key={i} className={cx("flex gap-2", picture ? "flex-col border border-gray-200 p-2" : "items-center")}>
+          <div key={i} className={cx("flex gap-2 rounded-lg", picture ? "flex-col border border-gray-200 p-2" : "items-center")}>
             <div className="flex items-center gap-2">
               <input type={multi ? "checkbox" : "radio"} checked={keys.has(o.id)} onChange={() => toggle(o.id)} name={`ans-${q.id}`} className="cursor-pointer" />
-              <span className="font-bold text-xs w-5">({o.id})</span>
+              <span className="font-medium text-xs w-5">({o.id})</span>
               {!picture && <Input value={o.text} onChange={(e) => mutateQ((x) => void (x.options![i].text = e.target.value))} className="flex-1" />}
               <Btn
                 variant="ghost"
@@ -753,7 +753,7 @@ function MatchingEditor({ q, mutateQ }: { q: Question; mutateQ: (fn: (q: Questio
         <Label>Left items and their match</Label>
         {(q.matchLeft || []).map((l, i) => (
           <div key={i} className="flex gap-1.5 items-center">
-            <span className="text-xs font-bold w-4">{l.id}</span>
+            <span className="text-xs font-medium w-4">{l.id}</span>
             <Input value={l.text} onChange={(e) => mutateQ((x) => void (x.matchLeft![i].text = e.target.value))} />
             <Select value={pairs[l.id] || ""} onChange={(e) => setPair(l.id, e.target.value)} className="!w-16">
               <option value="">—</option>
@@ -771,7 +771,7 @@ function MatchingEditor({ q, mutateQ }: { q: Question; mutateQ: (fn: (q: Questio
         <Label>Right items</Label>
         {(q.options || []).map((o, i) => (
           <div key={i} className="flex gap-1.5 items-center">
-            <span className="text-xs font-bold w-4">{o.id}</span>
+            <span className="text-xs font-medium w-4">{o.id}</span>
             <Input value={o.text} onChange={(e) => mutateQ((x) => void (x.options![i].text = e.target.value))} />
           </div>
         ))}
@@ -789,7 +789,7 @@ function OrderingEditor({ q, mutateQ }: { q: Question; mutateQ: (fn: (q: Questio
       <Label>Items in the CORRECT order (candidates see them shuffled)</Label>
       {(q.orderItems || []).map((it, i) => (
         <div key={i} className="flex gap-1.5 items-center">
-          <span className="text-xs font-bold w-4">{i + 1}</span>
+          <span className="text-xs font-medium w-4">{i + 1}</span>
           <Input
             value={it.text}
             onChange={(e) =>

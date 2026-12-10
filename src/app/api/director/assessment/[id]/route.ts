@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
+import { sharingData, SharingError } from "@/lib/campuses";
 
 const JWT_SECRET = process.env.JWT_SECRET || "achariya_secure_jwt_secret_key_987654321";
 
@@ -31,10 +32,9 @@ export async function GET(
     }
 
     // Must be created by this Director (or if Admin)
-    const isAdmin = decoded.role === "Admin";
     const isOwner = assessment.createdById === decoded.id;
 
-    if (!isAdmin && !isOwner) {
+    if (!isOwner) {
       return NextResponse.json({ message: "Access Denied: You do not have permission to view this assessment." }, { status: 403 });
     }
 
@@ -77,10 +77,9 @@ export async function PUT(
       return NextResponse.json({ message: "Assessment not found." }, { status: 404 });
     }
 
-    const isAdmin = decoded.role === "Admin";
     const isOwner = assessment.createdById === decoded.id;
 
-    if (!isAdmin && !isOwner) {
+    if (!isOwner) {
       return NextResponse.json({ message: "Access Denied: You cannot modify assessments created by other users." }, { status: 403 });
     }
 
@@ -93,7 +92,6 @@ export async function PUT(
       date,
       day,
       position,
-      recruitmentFor,
       questions,
     } = body;
 
@@ -107,7 +105,7 @@ export async function PUT(
         date: date !== undefined ? date : assessment.date,
         day: day !== undefined ? day : assessment.day,
         position: position !== undefined ? position : assessment.position,
-        recruitmentFor: recruitmentFor !== undefined ? recruitmentFor : assessment.recruitmentFor,
+        ...(await sharingData("director", body)),
         questions: questions !== undefined ? (typeof questions === "string" ? JSON.parse(questions) : questions) : assessment.questions,
       },
     });
@@ -118,6 +116,7 @@ export async function PUT(
       assessment: updated,
     });
   } catch (error: any) {
+    if (error instanceof SharingError) return NextResponse.json({ message: error.message }, { status: 400 });
     console.error("Error updating director assessment:", error);
     return NextResponse.json(
       { message: "Internal server error: " + error.message },
@@ -152,10 +151,9 @@ export async function DELETE(
       return NextResponse.json({ message: "Assessment not found." }, { status: 404 });
     }
 
-    const isAdmin = decoded.role === "Admin";
     const isOwner = assessment.createdById === decoded.id;
 
-    if (!isAdmin && !isOwner) {
+    if (!isOwner) {
       return NextResponse.json({ message: "Access Denied: You cannot delete assessments created by other users." }, { status: 403 });
     }
 

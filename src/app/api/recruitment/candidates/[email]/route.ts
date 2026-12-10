@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { legacyTotal } from "@/lib/paper/totals";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
+import { canOpenPage } from "@/lib/access";
 
 const JWT_SECRET = process.env.JWT_SECRET || "achariya_secure_jwt_secret_key_987654321";
 
@@ -27,6 +28,11 @@ export async function GET(
       decoded = jwt.verify(token, JWT_SECRET);
     } catch (err) {
       return NextResponse.json({ message: "Access Denied: Invalid token." }, { status: 401 });
+    }
+
+    // Recruiters, and staff who were given the candidate registry page
+    if (decoded.role !== "Recruiter" && !(await canOpenPage(decoded, "recruiter_candidates"))) {
+      return NextResponse.json({ message: "Access Denied: You do not have access to candidate records." }, { status: 403 });
     }
 
     const decodedEmail = decodeURIComponent(email).toLowerCase().trim();

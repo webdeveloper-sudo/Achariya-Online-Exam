@@ -1,30 +1,12 @@
 import { NextResponse } from "next/server";
 import { legacyTotal } from "@/lib/paper/totals";
-import jwt from "jsonwebtoken";
+import { requirePage } from "@/lib/access";
 import { prisma } from "@/lib/db";
-
-const JWT_SECRET = process.env.JWT_SECRET || "achariya_secure_jwt_secret_key_987654321";
 
 export async function GET(request: Request) {
   try {
-    const authHeader = request.headers.get("Authorization");
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return NextResponse.json({ message: "Access Denied: Missing or malformed token." }, { status: 401 });
-    }
-
-    const token = authHeader.split(" ")[1];
-    let decoded: any;
-
-    try {
-      decoded = jwt.verify(token, JWT_SECRET);
-    } catch (err) {
-      return NextResponse.json({ message: "Access Denied: Invalid token." }, { status: 401 });
-    }
-
-    // Verify role is Admin
-    if (decoded.role !== "Admin") {
-      return NextResponse.json({ message: "Access Denied: Admin authorization required." }, { status: 403 });
-    }
+    const { denied } = await requirePage(request, "live_sessions");
+    if (denied) return denied;
 
     // Fetch all live sessions along with their assessment and participants
     const sessions = await prisma.liveSession.findMany({

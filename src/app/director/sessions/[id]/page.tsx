@@ -162,7 +162,7 @@ export default function DirectorLiveSessionDetailPage({
   useEffect(() => {
     const t = localStorage.getItem("directorToken");
     if (!t) {
-      router.push("/director/login");
+      router.push("/admin");
       return;
     }
     setToken(t);
@@ -204,20 +204,20 @@ export default function DirectorLiveSessionDetailPage({
 
   if (error || !session) {
     return (
-      <div className="min-h-screen  flex items-center  justify-center">
-        <div className="m-auto p-8 py-16 space-y-6 text-center bg-white max-w-2xl border border-red-200">
-          <div className="h-16 w-16 bg-red-50 border border-red-200 rounded-none flex items-center justify-center text-red-500 mx-auto">
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="m-auto p-8 py-16 space-y-6 text-center bg-white max-w-2xl border border-red-200 rounded-xl">
+          <div className="h-16 w-16 bg-red-50 border border-red-200 flex items-center justify-center text-red-600 mx-auto rounded-lg">
             <AlertCircle size={32} />
           </div>
-          <h3 className="text-xl font-bold text-gray-900">
+          <h3 className="text-xl font-semibold text-gray-900">
             Analysis Compilation Failed
           </h3>
-          <p className="text-gray-550 text-sm">
+          <p className="text-gray-600 text-sm">
             {error || "The session report is unavailable or access was denied."}
           </p>
           <Link
             href="/director/sessions"
-            className="inline-flex items-center gap-2 bg-white border border-gray-300 px-6 py-3 rounded-none hover:bg-gray-50 text-sm font-bold text-gray-700 shadow-sm transition-all"
+            className="inline-flex items-center gap-2 bg-white border border-gray-300 px-6 py-3 hover:bg-gray-50 text-sm font-medium text-gray-700 shadow-sm transition-all rounded-xl"
           >
             <ArrowLeft size={16} /> Return to Conducted Rooms
           </Link>
@@ -241,12 +241,12 @@ export default function DirectorLiveSessionDetailPage({
       <Link href="/director/sessions" className="flex items-center gap-2 mb-4">
         {/* Back navigation & Header */}
         <span
-          className="flex items-center w-max p-2 bg-white border border-gray-400 rounded-none hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm"
+          className="flex items-center w-max p-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm rounded-xl"
           style={{ borderRadius: "100%" }}
         >
           <ArrowLeft size={16} />
         </span>
-        <span className="text-[11px] text-gray-600 ">BACK TO ALL SESSIONS</span>
+        <span className="text-2xs text-gray-600 ">Back to all sessions</span>
       </Link>
       <div className="flex items-center justify-between gap-4 flex-wrap mb-6">
         <div className="flex items-center gap-4">
@@ -256,29 +256,29 @@ export default function DirectorLiveSessionDetailPage({
                 Conducted Session Report
               </span>
               <span
-                className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-none border ${
+                className={`text-[9px] font-black px-2 py-0.5 rounded-none border ${
                   session.status === "COMPLETED"
                     ? "bg-emerald-50 text-emerald-600 border-emerald-200"
                     : "bg-blue-50 text-blue-600 border-blue-200 animate-pulse"
                 }`}
               >
-                {session.status}
+                <span className="status-text">{session.status}</span>
               </span>
             </div> */}
-            <h2 className="text-2xl font-black mt-1 text-gray-900">
+            <h2 className="text-2xl font-semibold mt-1 text-gray-900">
               {session.assessment.title}
             </h2>
             <p className="text-xs text-gray-500 mt-1">
               Focus:{" "}
-              <span className="font-bold text-gray-700">
+              <span className="font-medium text-gray-700">
                 {session.assessment.position}
               </span>{" "}
               · Institution:{" "}
-              <span className="font-bold text-gray-700">
+              <span className="font-medium text-gray-700">
                 {session.assessment.recruitmentFor}
               </span>{" "}
               · Room key:{" "}
-              <span className="font-mono text-blue-600 font-bold">
+              <span className="tabular-nums text-brand-600 font-medium">
                 {session.token}
               </span>
             </p>
@@ -288,7 +288,7 @@ export default function DirectorLiveSessionDetailPage({
         <button
           onClick={handleExportExcel}
           type="button"
-          className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-none font-bold text-xs shadow-sm hover:shadow transition-all cursor-pointer"
+          className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs shadow-sm hover:shadow transition-all cursor-pointer rounded-lg"
         >
           <Download size={13} />
           Export Results (Excel)
@@ -297,35 +297,35 @@ export default function DirectorLiveSessionDetailPage({
 
       {/* Overview Analytics Widgets */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
-        <div className="bg-white/80 border border-gray-200 rounded-none p-5 shadow-sm backdrop-blur-sm">
-          <div className="flex items-center gap-3 text-blue-600 mb-3">
+        <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
+          <div className="flex items-center gap-3 text-brand-600 mb-3">
             <Users size={16} />
-            <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">
+            <span className="text-2xs font-medium text-gray-500">
               Total Teachers
             </span>
           </div>
-          <p className="text-3xl font-black text-gray-900">
+          <p className="text-3xl font-semibold text-gray-900">
             {session.stats.participantCount}
           </p>
-          <p className="text-[10px] text-gray-400 mt-1">
+          <p className="text-2xs text-gray-500 mt-1">
             Joined onboarding queue
           </p>
         </div>
 
-        <div className="bg-white/80 border border-gray-200 rounded-none p-5 shadow-sm backdrop-blur-sm">
-          <div className="flex items-center gap-3 text-purple-600 mb-3">
+        <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
+          <div className="flex items-center gap-3 text-brand-600 mb-3">
             <BarChart2 size={16} />
-            <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">
+            <span className="text-2xs font-medium text-gray-500">
               Class Average
             </span>
           </div>
-          <p className="text-3xl font-black text-purple-600">
+          <p className="text-3xl font-semibold text-brand-600">
             {session.stats.avgScore}{" "}
-            <span className="text-xs text-gray-400 font-bold">
+            <span className="text-xs text-gray-500 font-medium">
               / {totalQuestions} Qs
             </span>
           </p>
-          <p className="text-[10px] text-gray-400 mt-1">
+          <p className="text-2xs text-gray-500 mt-1">
             Accuracy:{" "}
             {totalQuestions > 0
               ? ((session.stats.avgScore / totalQuestions) * 100).toFixed(0)
@@ -334,36 +334,36 @@ export default function DirectorLiveSessionDetailPage({
           </p>
         </div>
 
-        <div className="bg-white/80 border border-gray-200 rounded-none p-5 shadow-sm backdrop-blur-sm">
+        <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
           <div className="flex items-center gap-3 text-emerald-600 mb-3">
             <Trophy size={16} />
-            <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">
+            <span className="text-2xs font-medium text-gray-500">
               Highest Score
             </span>
           </div>
-          <p className="text-3xl font-black text-emerald-600">
+          <p className="text-3xl font-semibold text-emerald-600">
             {session.stats.highScore}{" "}
-            <span className="text-xs text-gray-400 font-bold">
+            <span className="text-xs text-gray-500 font-medium">
               / {totalQuestions}
             </span>
           </p>
-          <p className="text-[10px] text-gray-400 mt-1">Top candidate peak</p>
+          <p className="text-2xs text-gray-500 mt-1">Top candidate peak</p>
         </div>
 
-        <div className="bg-white/80 border border-gray-200 rounded-none p-5 shadow-sm backdrop-blur-sm">
-          <div className="flex items-center gap-3 text-red-500 mb-3">
+        <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
+          <div className="flex items-center gap-3 text-red-600 mb-3">
             <ShieldAlert size={16} />
-            <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">
+            <span className="text-2xs font-medium text-gray-500">
               Lowest Score
             </span>
           </div>
-          <p className="text-3xl font-black text-red-500">
+          <p className="text-3xl font-semibold text-red-600">
             {session.stats.lowScore}{" "}
-            <span className="text-xs text-gray-400 font-bold">
+            <span className="text-xs text-gray-500 font-medium">
               / {totalQuestions}
             </span>
           </p>
-          <p className="text-[10px] text-gray-400 mt-1">
+          <p className="text-2xs text-gray-500 mt-1">
             Lowest recorded grade
           </p>
         </div>
@@ -372,7 +372,7 @@ export default function DirectorLiveSessionDetailPage({
       {/* Leaderboard & Detailed Candidate Log */}
       <div >
         <div className=" mb-6">
-          <h3 className="text-lg font-black text-gray-900">
+          <h3 className="text-lg font-semibold text-gray-900">
             Teacher Leaderboard &amp; Response Audit
           </h3>
           <p className="text-xs text-gray-500 mt-0.5">
@@ -382,15 +382,15 @@ export default function DirectorLiveSessionDetailPage({
         </div>
 
         {session.participants.length === 0 ? (
-          <div className="bg-white border border-gray-200 rounded-none p-12 text-center text-gray-400 shadow-sm">
+          <div className="bg-white border border-gray-200 p-12 text-center text-gray-500 shadow-sm rounded-xl">
             No teachers registered or joined this room.
           </div>
         ) : (
-          <div className="bg-white/80 border border-gray-200 rounded-none overflow-hidden shadow-sm backdrop-blur-sm">
+          <div className="bg-white border border-gray-200 overflow-hidden shadow-sm rounded-xl">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 font-bold uppercase tracking-wider text-[10px]">
+                  <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 font-medium text-2xs">
                     <th className="px-6 py-4 text-center w-16">Rank</th>
                     <th className="px-6 py-4">Teacher details</th>
                     <th className="px-6 py-4">Designation &amp; Branch</th>
@@ -441,32 +441,32 @@ export default function DirectorLiveSessionDetailPage({
                       : scorePercentage >= 80
                         ? "bg-emerald-500"
                         : scorePercentage >= 50
-                          ? "bg-blue-500"
+                          ? "bg-brand-500"
                           : "bg-red-400";
 
                     return (
                       <Fragment key={p.id}>
-                        <tr className="hover:bg-gray-50/30 transition-all border-b border-gray-100">
+                        <tr className="hover:bg-gray-50 transition-all border-b border-gray-100">
                           {/* Rank */}
                           <td className="px-6 py-4 text-center">
                             {p.terminated ? (
-                              <span className="text-red-500 font-extrabold text-[10px]">
+                              <span className="text-red-600 font-medium text-2xs">
                                 DQ
                               </span>
                             ) : idx === 0 && p.score !== null ? (
-                              <span className="inline-flex h-6 w-6 rounded-none bg-amber-100 border border-amber-300 text-amber-600 font-black items-center justify-center text-[10px]">
+                              <span className="inline-flex h-6 w-6 bg-amber-100 border border-amber-300 text-amber-600 font-medium items-center justify-center text-2xs rounded-md">
                                 1st
                               </span>
                             ) : idx === 1 && p.score !== null ? (
-                              <span className="inline-flex h-6 w-6 rounded-none bg-gray-100 border border-gray-300 text-gray-600 font-black items-center justify-center text-[10px]">
+                              <span className="inline-flex h-6 w-6 bg-gray-100 border border-gray-200 text-gray-600 font-medium items-center justify-center text-2xs rounded-md">
                                 2nd
                               </span>
                             ) : idx === 2 && p.score !== null ? (
-                              <span className="inline-flex h-6 w-6 rounded-none bg-orange-100 border border-orange-300 text-orange-700 font-black items-center justify-center text-[10px]">
+                              <span className="inline-flex h-6 w-6 bg-amber-100 border border-amber-300 text-amber-700 font-medium items-center justify-center text-2xs rounded-md">
                                 3rd
                               </span>
                             ) : (
-                              <span className="text-gray-400 font-bold">
+                              <span className="text-gray-500 font-medium">
                                 {idx + 1}
                               </span>
                             )}
@@ -477,18 +477,18 @@ export default function DirectorLiveSessionDetailPage({
                             <div>
                               <Link
                                 href={`/director/teachers/${encodeURIComponent(p.email)}`}
-                                className="font-bold text-gray-900 text-sm hover:text-blue-600 transition-colors hover:underline cursor-pointer"
+                                className="font-medium text-gray-900 text-sm hover:text-brand-600 transition-colors hover:underline cursor-pointer"
                               >
                                 {p.name}
                               </Link>
-                              <p className="text-[10px] text-gray-500 font-bold mt-0.5">
+                              <p className="text-2xs text-gray-500 font-medium mt-0.5">
                                 Emp ID: {p.userId}
                               </p>
-                              <p className="text-[10px] text-gray-400 flex items-center gap-1.5">
+                              <p className="text-2xs text-gray-500 flex items-center gap-1.5">
                                 <Mail size={11} className="shrink-0" />
                                 <span className="truncate">{p.email}</span>
                               </p>
-                              <p className="text-[10px] text-gray-400 flex items-center gap-1.5">
+                              <p className="text-2xs text-gray-500 flex items-center gap-1.5">
                                 <Phone size={11} className="shrink-0" />
                                 <span>{p.phone}</span>
                               </p>
@@ -498,17 +498,17 @@ export default function DirectorLiveSessionDetailPage({
                           {/* Designation & Branch */}
                           <td className="px-6 py-4">
                             <div>
-                              <p className="font-bold text-gray-700">
+                              <p className="font-medium text-gray-700">
                                 {p.designation || "N/A"}
                               </p>
-                              <p className="text-[10px] text-gray-400 flex items-center gap-1 mt-0.5">
+                              <p className="text-2xs text-gray-500 flex items-center gap-1 mt-0.5">
                                 <School
                                   size={11}
-                                  className="text-blue-500 shrink-0"
+                                  className="text-brand-500 shrink-0"
                                 />
                                 <span>{p.branch || "Branch N/A"}</span>
                               </p>
-                              <p className="text-[10px] text-gray-400 italic">
+                              <p className="text-2xs text-gray-500 italic">
                                 Qual: {p.qualification || "None"}
                               </p>
                             </div>
@@ -517,36 +517,36 @@ export default function DirectorLiveSessionDetailPage({
                           {/* Registry State */}
                           <td className="px-6 py-4">
                             {p.activated ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-none text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-100">
+                              <span className="inline-flex items-center px-2 py-0.5 text-2xs font-medium bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-sm">
                                 Activated teacher
                               </span>
                             ) : (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-none text-[10px] font-bold bg-amber-50 text-amber-600 border border-amber-100">
+                              <span className="inline-flex items-center px-2 py-0.5 text-2xs font-medium bg-amber-50 text-amber-600 border border-amber-100 rounded-sm">
                                 Non-activated teacher
                               </span>
                             )}
                           </td>
 
                           {/* Duration Taken */}
-                          <td className="px-6 py-4 text-gray-600 font-mono">
+                          <td className="px-6 py-4 text-gray-600 tabular-nums">
                             {formatTime(p.timeTakenSeconds)}
                           </td>
 
                           {/* Integrity switches */}
                           <td className="px-6 py-4">
                             {p.terminated ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-none animate-pulse">
+                              <span className="inline-flex items-center gap-1 text-2xs font-medium text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-sm">
                                 <ShieldAlert size={10} />
                                 Disqualified (Tab Switched)
                               </span>
                             ) : p.tabSwitches > 0 ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-none">
+                              <span className="inline-flex items-center gap-1 text-2xs font-medium text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-sm">
                                 <ShieldAlert size={10} />
                                 {p.tabSwitches} Warning
                                 {p.tabSwitches > 1 ? "s" : ""}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-none">
+                              <span className="inline-flex items-center gap-1 text-2xs font-medium text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-sm">
                                 <Shield size={10} />
                                 Verified Secured
                               </span>
@@ -556,18 +556,18 @@ export default function DirectorLiveSessionDetailPage({
                           {/* Marks accuracy */}
                           <td className="px-6 py-4">
                             {p.terminated ? (
-                              <span className="font-extrabold text-red-500 text-xs uppercase">
+                              <span className="font-medium text-red-600 text-xs">
                                 Disqualified
                               </span>
                             ) : p.score !== null ? (
                               <div className="w-32 space-y-1">
-                                <div className="flex justify-between items-center text-[10px] font-bold">
+                                <div className="flex justify-between items-center text-2xs font-medium">
                                   <span className="text-gray-700">{`${p.score} / ${totalQuestions}`}</span>
-                                  <span className="text-gray-400">
+                                  <span className="text-gray-500">
                                     {scorePercentage.toFixed(0)}%
                                   </span>
                                 </div>
-                                <div className="w-full bg-gray-100 h-1.5 rounded-none overflow-hidden border border-gray-200">
+                                <div className="w-full bg-gray-100 h-1.5 overflow-hidden border border-gray-200 rounded-full">
                                   <div
                                     className={`h-full ${barColor}`}
                                     style={{ width: `${scorePercentage}%` }}
@@ -575,7 +575,7 @@ export default function DirectorLiveSessionDetailPage({
                                 </div>
                               </div>
                             ) : (
-                              <span className="text-amber-600 font-bold text-[11px] animate-pulse">
+                              <span className="text-amber-600 font-medium text-2xs">
                                 Evaluating...
                               </span>
                             )}
@@ -587,7 +587,7 @@ export default function DirectorLiveSessionDetailPage({
                               {p.scoreDetail && (
                                 <button
                                   onClick={() => router.push(`/director/paper-review/${p.id}`)}
-                                  className={`p-1.5 border rounded-none transition-all flex items-center gap-1 font-bold text-[10px] mx-auto mb-1 cursor-pointer ${p.scoreDetail.needsReview ? "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100" : "bg-white border-gray-300 text-gray-700 hover:border-blue-300"}`}
+                                  className={`p-1.5 border transition-all flex items-center gap-1 font-medium text-2xs mx-auto mb-1 cursor-pointer rounded-lg ${p.scoreDetail.needsReview ? "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100" : "bg-white border-gray-300 text-gray-700 hover:border-brand-300"}`}
                                   title="Open the marking review for writing and speaking answers"
                                 >
                                   {p.scoreDetail.needsReview ? "Review marks" : "Marks"}
@@ -595,7 +595,7 @@ export default function DirectorLiveSessionDetailPage({
                               )}
                               <button
                                 onClick={() => toggleStudentExpand(p.id)}
-                                className="p-1.5 bg-white border border-gray-200 hover:border-blue-300 rounded-none hover:bg-blue-50 text-gray-500 hover:text-blue-600 transition-all flex items-center gap-1 font-bold text-[10px] cursor-pointer shadow-sm animate-in duration-200"
+                                className="p-1.5 bg-white border border-gray-200 hover:border-brand-300 hover:bg-brand-50 text-gray-500 hover:text-brand-600 transition-all flex items-center gap-1 font-medium text-2xs cursor-pointer shadow-sm animate-in duration-200 rounded-lg"
                               >
                                 <span>Inspect</span>
                                 {isExpanded ? (
@@ -609,10 +609,10 @@ export default function DirectorLiveSessionDetailPage({
                                 onClick={() => handleShareReport(p)}
                                 disabled={sharingStudentId === p.id}
                                 type="button"
-                                className={`p-1.5 border rounded-none transition-all flex items-center justify-center shadow-sm cursor-pointer ${
+                                className={`p-1.5 border transition-all flex items-center justify-center shadow-sm cursor-pointer rounded-lg ${
                                   sharingStudentId === p.id
-                                    ? "bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed"
-                                    : "bg-white border-gray-200 hover:border-violet-300 hover:bg-violet-50 text-gray-500 hover:text-violet-600"
+                                    ? "bg-gray-100 border-gray-200 text-gray-500 cursor-not-allowed"
+                                    : "bg-white border-gray-200 hover:border-brand-300 hover:bg-brand-50 text-gray-500 hover:text-brand-600"
                                 }`}
                                 title="Share Report via Email"
                               >
@@ -620,7 +620,7 @@ export default function DirectorLiveSessionDetailPage({
                                   size={12}
                                   className={
                                     sharingStudentId === p.id
-                                      ? "animate-pulse"
+                                      ? ""
                                       : ""
                                   }
                                 />
@@ -631,17 +631,17 @@ export default function DirectorLiveSessionDetailPage({
 
                         {/* Collapsed Answers View */}
                         {isExpanded && (
-                          <tr className="bg-gray-50/50">
+                          <tr className="bg-gray-50">
                             <td
                               colSpan={8}
                               className="px-8 py-6 border-t border-b border-gray-100"
                             >
                               <div className="space-y-4 animate-in slide-in-from-top-2 duration-200">
                                 <div className="flex items-center justify-between">
-                                  <h5 className="font-black text-xs uppercase tracking-wider text-gray-500">
+                                  <h5 className="font-semibold text-xs text-gray-500">
                                     Response Sheet Audit: {p.name}
                                   </h5>
-                                  <span className="text-[10px] text-gray-400 font-mono">
+                                  <span className="text-2xs text-gray-500 tabular-nums">
                                     Time of Submission:{" "}
                                     {p.completedAt
                                       ? new Date(p.completedAt).toLocaleString()
@@ -650,7 +650,7 @@ export default function DirectorLiveSessionDetailPage({
                                 </div>
 
                                 {answersArray.length === 0 ? (
-                                  <p className="text-xs text-gray-400 italic">
+                                  <p className="text-xs text-gray-500 italic">
                                     No submissions reported for this educator.
                                   </p>
                                 ) : (
@@ -659,14 +659,14 @@ export default function DirectorLiveSessionDetailPage({
                                       (ans: any, aIdx: number) => (
                                         <div
                                           key={aIdx}
-                                          className={`p-4 border rounded-none flex items-start gap-3 ${
+                                          className={`p-4 border flex items-start gap-3 rounded-lg ${
                                             ans.isCorrect
                                               ? "bg-emerald-50 border-emerald-200 text-emerald-700"
                                               : "bg-red-50 border-red-200 text-red-700"
                                           }`}
                                         >
                                           <span
-                                            className={`h-5 w-5 rounded-none flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 border ${
+                                            className={`h-5 w-5 flex items-center justify-center text-2xs font-medium shrink-0 mt-0.5 border rounded-md ${
                                               ans.isCorrect
                                                 ? "bg-emerald-100 text-emerald-600 border-emerald-300"
                                                 : "bg-red-100 text-red-600 border-red-300"
@@ -679,21 +679,21 @@ export default function DirectorLiveSessionDetailPage({
                                             )}
                                           </span>
                                           <div className="text-xs space-y-1">
-                                            <p className="font-bold text-gray-900">
+                                            <p className="font-medium text-gray-900">
                                               Q{ans.questionIndex + 1}:{" "}
                                               {ans.questionText ||
                                                 `Question ${ans.questionIndex + 1}`}
                                             </p>
-                                            <p className="text-[11px] text-gray-500 mt-1">
+                                            <p className="text-2xs text-gray-500 mt-1">
                                               Educator Selection:{" "}
-                                              <span className="font-extrabold text-gray-700">
+                                              <span className="font-semibold text-gray-700">
                                                 {ans.studentAnswer || "N/A"}
                                               </span>
                                             </p>
                                             {!ans.isCorrect && (
-                                              <p className="text-[11px] text-emerald-600">
+                                              <p className="text-2xs text-emerald-600">
                                                 ✔ Expected Solution:{" "}
-                                                <span className="font-extrabold">
+                                                <span className="font-semibold">
                                                   {ans.correctAnswer}
                                                 </span>
                                               </p>

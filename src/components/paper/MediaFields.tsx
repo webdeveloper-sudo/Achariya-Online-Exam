@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
-import { Crop, ImagePlus, Loader2, Mic2, Sparkles, Trash2, Upload } from "lucide-react";
+import { Crop, ImagePlus, Mic2, Sparkles, Trash2, Upload } from "lucide-react";
+import { Spinner } from "@/components/Loader";
 import type { Panel } from "@/lib/paper/panels";
 import { paperApi, uploadForAuthor } from "@/lib/paper/client";
 import { Btn, Input, TextArea } from "./ui";
@@ -62,10 +63,10 @@ export function ImageField({
       <div className={compact ? "h-24 w-full" : "h-28 w-40 shrink-0"}>
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt="" className="h-full w-full object-contain bg-gray-50 border border-gray-200" />
+          <img src={url} alt="" className="h-full w-full object-contain bg-gray-50 border border-gray-200 rounded-lg" />
         ) : (
-          <div className="h-full w-full bg-gray-50 border border-dashed border-gray-300 flex items-center justify-center text-gray-300">
-            {busy ? <Loader2 className="animate-spin" size={18} /> : <ImagePlus size={20} />}
+          <div className="h-full w-full bg-gray-50 border border-dashed border-gray-200 flex items-center justify-center text-gray-300 rounded-lg">
+            {busy ? <Spinner size={18} /> : <ImagePlus size={20} />}
           </div>
         )}
       </div>
@@ -73,11 +74,11 @@ export function ImageField({
         {onPromptChange && <Input value={prompt || ""} onChange={(e) => onPromptChange(e.target.value)} placeholder="Describe the picture (for AI)" />}
         <div className="flex flex-wrap gap-1">
           <Btn onClick={() => file.current?.click()} disabled={!!busy} className="!px-2 !py-1">
-            {busy === "upload" ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />} Upload
+            {busy === "upload" ? <Spinner size={12} /> : <Upload size={12} />} Upload
           </Btn>
           {onPromptChange && (
             <Btn onClick={generate} disabled={!!busy} className="!px-2 !py-1">
-              {busy === "ai" ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} AI
+              {busy === "ai" ? <Spinner size={12} /> : <Sparkles size={12} />} AI
             </Btn>
           )}
           {requestSnip && (
@@ -91,7 +92,7 @@ export function ImageField({
             </Btn>
           )}
         </div>
-        {err && <p className="text-[10px] text-[#C72323]">{err}</p>}
+        {err && <p className="text-2xs text-red-600">{err}</p>}
       </div>
       <input ref={file} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
     </div>
@@ -153,12 +154,12 @@ export function AudioField({
       />
       <div className="flex flex-wrap items-center gap-2">
         <Btn onClick={tts} disabled={!!busy}>
-          {busy === "tts" ? <Loader2 size={12} className="animate-spin" /> : <Mic2 size={12} />} Make audio from transcript
+          {busy === "tts" ? <Spinner size={12} /> : <Mic2 size={12} />} Make audio from transcript
         </Btn>
         <Btn onClick={() => file.current?.click()} disabled={!!busy}>
           {busy === "upload" ? (
             <>
-              <Loader2 size={12} className="animate-spin" /> {pct}%
+              <Spinner size={12} /> {pct}%
             </>
           ) : (
             <>
@@ -173,7 +174,7 @@ export function AudioField({
           </Btn>
         )}
       </div>
-      {err && <p className="text-[10px] text-[#C72323]">{err}</p>}
+      {err && <p className="text-2xs text-red-600">{err}</p>}
       <input ref={file} type="file" accept="audio/*" hidden onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
     </div>
   );

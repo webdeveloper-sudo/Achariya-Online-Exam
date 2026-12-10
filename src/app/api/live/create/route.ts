@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
+import { teacherCanUse } from "@/lib/campuses";
 import { randomUUID } from "crypto";
 
 const JWT_SECRET = process.env.JWT_SECRET || "achariya_secure_jwt_secret_key_987654321";
@@ -39,8 +40,8 @@ export async function POST(request: Request) {
     if (!assessment) {
       return NextResponse.json({ message: "Assessment not found." }, { status: 404 });
     }
-    if (assessment.createdById !== decoded.id && !assessment.isPublic) {
-      return NextResponse.json({ message: "You can only host your own assessments or public assessments." }, { status: 403 });
+    if (!(await teacherCanUse(decoded.id, assessment))) {
+      return NextResponse.json({ message: "You can only host your own assessments, your campus's assessments or public assessments." }, { status: 403 });
     }
 
     // Create session with a cryptographically unique token

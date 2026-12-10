@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
 import mammoth from "mammoth";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { generateQuestions } from "@/lib/ai/questions";
+import { errorResponse, HttpError, requirePanelUser } from "@/lib/paper/server";
 
 // @ts-ignore — pdf-parse v1.1.1 (CJS) has no TS types
 const pdfParse = require("pdf-parse");
-
-// Initialise Gemini exactly as mi-way-lms does
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY || "");
 
 // Helper to extract page range from contextual instructions
 function extractPageRange(text: string): { start: number; end: number } | null {
@@ -23,15 +21,11 @@ function extractPageRange(text: string): { start: number; end: number } | null {
   return null;
 }
 
+export const maxDuration = 120;
+
 export async function POST(request: Request) {
   try {
-    // ── 0. Guard: API key ──────────────────────────────────────────────────
-    if (!process.env.GOOGLE_AI_API_KEY) {
-      return NextResponse.json(
-        { success: false, message: "Google AI API Key is not configured on the server." },
-        { status: 500 }
-      );
-    }
+    if ((await requirePanelUser(request)).panel !== "teacher") throw new HttpError(403, "Please sign in again.");
 
     // ── 1. Read multipart form ─────────────────────────────────────────────
     const formData = await request.formData();
@@ -238,9 +232,6 @@ export async function POST(request: Request) {
       }
     }
 
-    // ── 3. Call Gemini — exact same model alias as mi-way-lms ───────────────
-    // (Model initialization moved to fallback generation block below)
-
     // ── 4. Prompt Engineering ───────────────────────────────────────────────
     let prompt = "";
     
@@ -357,71 +348,13 @@ Return ONLY a JSON object. No markdown, no conversational text.
 `;
     }
 
-    let textResponse = "";
-    let lastError: any = null;
-
-    // Ordered fallback models. Since gemini-flash-latest (or gemini-3.5-flash) might hit daily/minute limits,
-    // we use a tiered list of high-availability models with separate independent quotas.
-    const modelsToTry = [
-      "gemini-1.5-flash",
-      "gemini-2.5-flash",
-      "gemini-2.5-flash-lite",
-      "gemini-1.5-pro",
-      "gemini-flash-latest"
-    ];
-
-    for (const modelName of modelsToTry) {
-      try {
-        console.log(`Attempting question generation with Gemini model: ${modelName}`);
-        const model = genAI.getGenerativeModel({ model: modelName });
-        const result = await model.generateContent(prompt);
-        const response = await result.response;
-        const text = response.text();
-        if (text && text.trim().length > 0) {
-          textResponse = text;
-          console.log(`Successfully generated questions using model: ${modelName}`);
-          break;
-        }
-      } catch (err: any) {
-        console.warn(`Gemini Model ${modelName} failed or hit quota limits:`, err.message || err);
-        lastError = err;
-      }
-    }
-
-    if (!textResponse) {
-      throw lastError || new Error("All fallback Gemini models failed to generate content.");
-    }
-
-    // Clean up potential markdown formatting from the LLM response
-    textResponse = textResponse.replace(/```json/g, "").replace(/```/g, "").trim();
-
-    // ── 5. Parse and return ────────────────────────────────────────────────
-    let parsedResponse: any;
-    try {
-      parsedResponse = JSON.parse(textResponse);
-    } catch (parseErr) {
-      console.error("Error parsing LLM response as JSON:", textResponse);
-      return NextResponse.json(
-        { success: false, message: "Failed to parse AI response into strict JSON format." },
-        { status: 500 }
-      );
-    }
-
     return NextResponse.json({
       success: true,
       message: "Questions generated successfully",
-      questions: parsedResponse.questions || [],
+      questions: await generateQuestions(prompt, "teacher"),
     });
 
-  } catch (error: any) {
-    console.error("Error generating questions:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Internal server error: " + error.message,
-      },
-      { status: 500 }
-    );
+  } catch (error) {
+    return errorResponse(error);
   }
 }
-

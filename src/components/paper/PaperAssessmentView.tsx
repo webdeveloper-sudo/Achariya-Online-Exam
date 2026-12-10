@@ -1,7 +1,11 @@
 "use client";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, Eye, Loader2, Pencil, Play, Printer, Save, Trash2, Undo2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Eye, Pencil, Play, Printer, Save, Trash2, Undo2 } from "lucide-react";
+import { ShareButton, ShareDialog, SharingBadge } from "@/components/CampusFields";
+import ExportPdfButton from "@/components/ExportPdfButton";
+import { Spinner } from "@/components/Loader";
+import type { Sharing } from "@/lib/sharing";
 import type { Panel } from "@/lib/paper/panels";
 import { parsePaper, type Paper } from "@/lib/paper/schema";
 import { paperApi } from "@/lib/paper/client";
@@ -40,7 +44,8 @@ export default function PaperAssessmentView({
   hosting?: boolean;
   onHost: () => void;
   onDelete?: () => void;
-  onSaved?: (paper: Paper) => void;
+  /** the saved paper, and the changed fields of the assessment row */
+  onSaved?: (paper: Paper, updated: any) => void;
   sessions?: any[];
   badges?: ReactNode;
 }) {
@@ -48,7 +53,7 @@ export default function PaperAssessmentView({
   const [paper, setPaper] = useState<Paper>(saved);
   const [mode, setMode] = useState<"preview" | "edit">("preview");
   const [showKey, setShowKey] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
   const [err, setErr] = useState("");
   const [savedNote, setSavedNote] = useState(false);
   const [askDiscard, setAskDiscard] = useState(false);
@@ -74,26 +79,24 @@ export default function PaperAssessmentView({
     return () => window.removeEventListener("beforeunload", h);
   }, [dirty]);
 
-  const save = async () => {
+  const askSave = () => {
     setErr("");
     if (errors.length) return setErr(`Fix ${errors.length} problem${errors.length === 1 ? "" : "s"} listed above before saving.`);
-    setBusy(true);
-    try {
-      await paperApi(panel, `assessments/${assessment.id}`, { meta: { title: paper.title, durationMin: paper.durationMin }, paper }, "PUT");
-      onSaved?.(paper);
-      setSavedNote(true);
-      setTimeout(() => setSavedNote(false), 2500);
-    } catch (e: any) {
-      setErr(e.message || "Could not save.");
-    } finally {
-      setBusy(false);
-    }
+    setSaveOpen(true);
+  };
+  const save = async (sharing: Sharing) => {
+    const d = await paperApi(panel, `assessments/${assessment.id}`, { meta: { title: paper.title, durationMin: paper.durationMin, ...sharing }, paper }, "PUT");
+    setSaveOpen(false);
+    onSaved?.(paper, d.assessment);
+    setSavedNote(true);
+    setTimeout(() => setSavedNote(false), 2500);
   };
 
   const questions = allQuestions(paper).length;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5 print:p-0">
+      {saveOpen && <ShareDialog panel={panel} assessment={assessment} onClose={() => setSaveOpen(false)} onConfirm={save} />}
       <ConfirmDialog
         open={askDiscard}
         title="Discard your changes?"
@@ -110,14 +113,15 @@ export default function PaperAssessmentView({
 
       {/* Header */}
       <div className="flex items-start gap-3 flex-wrap border-b border-gray-200 pb-4 print:hidden">
-        <Link href={backHref} className="p-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-600" aria-label="Back">
+        <Link href={backHref} className="p-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-600 rounded-lg" aria-label="Back">
           <ArrowLeft size={16} />
         </Link>
         <div className="flex-1 min-w-[220px]">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-xl font-black text-gray-900">{paper.title}</h1>
+            <h1 className="text-xl font-semibold text-gray-900">{paper.title}</h1>
             <Badge tone="amber">Paper Builder</Badge>
             {badges}
+            <SharingBadge panel={panel} assessment={assessment} />
           </div>
           <p className="text-xs text-gray-500 mt-1">
             {paper.sections.length} sections · {questions} questions · {paperMarks(paper)} marks · {paper.durationMin} min
@@ -126,33 +130,35 @@ export default function PaperAssessmentView({
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex border border-gray-300">
-            <button type="button" onClick={() => setMode("preview")} className={cx("px-3 py-2 text-xs font-bold flex items-center gap-1 cursor-pointer", mode === "preview" ? "bg-[#20407D] text-white" : "bg-white")}>
+          <div className="flex border border-gray-200">
+            <button type="button" onClick={() => setMode("preview")} className={cx("px-3 py-2 text-xs font-medium flex items-center gap-1 cursor-pointer", mode === "preview" ? "bg-brand-600 text-white" : "bg-white")}>
               <Eye size={12} /> Preview
             </button>
             {isOwner && (
-              <button type="button" onClick={() => setMode("edit")} className={cx("px-3 py-2 text-xs font-bold flex items-center gap-1 cursor-pointer", mode === "edit" ? "bg-[#20407D] text-white" : "bg-white")}>
+              <button type="button" onClick={() => setMode("edit")} className={cx("px-3 py-2 text-xs font-medium flex items-center gap-1 cursor-pointer", mode === "edit" ? "bg-brand-600 text-white" : "bg-white")}>
                 <Pencil size={12} /> Edit
               </button>
             )}
           </div>
           {dirty ? (
             <>
-              <Btn onClick={() => setAskDiscard(true)} disabled={busy}>
+              <Btn onClick={() => setAskDiscard(true)}>
                 <Undo2 size={14} /> Discard
               </Btn>
-              <Btn variant="primary" onClick={save} disabled={busy}>
-                {busy ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save changes
+              <Btn variant="primary" onClick={askSave}>
+                <Save size={14} /> Save changes
               </Btn>
             </>
           ) : (
             <>
               <Btn variant="primary" onClick={onHost} disabled={hosting}>
-                {hosting ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} Host live room
+                {hosting ? <Spinner size={14} /> : <Play size={14} />} Host live room
               </Btn>
               <Btn onClick={() => (setMode("preview"), setTimeout(() => window.print(), 50))}>
                 <Printer size={14} /> Print
               </Btn>
+              <ExportPdfButton assessment={assessment} />
+              {isOwner && <ShareButton panel={panel} assessment={assessment} onSaved={(a) => onSaved?.(saved, a)} />}
               {isOwner && onDelete && (
                 <Btn variant="danger" onClick={onDelete}>
                   <Trash2 size={14} /> Delete
@@ -163,21 +169,21 @@ export default function PaperAssessmentView({
         </div>
       </div>
 
-      {savedNote && <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 print:hidden">Changes saved.</p>}
-      {err && <p className="text-xs font-bold text-[#C72323] bg-red-50 border border-red-200 px-3 py-2 print:hidden">{err}</p>}
+      {savedNote && <p className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 print:hidden rounded-lg">Changes saved.</p>}
+      {err && <p className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 px-3 py-2 print:hidden rounded-lg">{err}</p>}
 
       {mode === "edit" && issues.length > 0 && (
-        <Card className={cx("p-3 border-l-4 print:hidden", errors.length ? "border-l-[#C72323]" : "border-l-amber-400")}>
+        <Card className={cx("p-3 print:hidden", errors.length ? "!border-red-200 !bg-red-50" : "!border-amber-200 !bg-amber-50")}>
           <div className="flex items-center gap-2 flex-wrap">
-            <AlertTriangle size={14} className={errors.length ? "text-[#C72323]" : "text-amber-600"} />
-            <span className="text-xs font-bold">
+            <AlertTriangle size={14} className={errors.length ? "text-red-600" : "text-amber-600"} />
+            <span className="text-xs font-medium">
               {errors.length ? `${errors.length} thing${errors.length === 1 ? "" : "s"} to fix before saving` : "Looks good — a few suggestions"}
             </span>
             {unconfirmed > 0 && <Badge tone="amber">{unconfirmed} AI answers to check</Badge>}
           </div>
-          <ul className="mt-2 text-[11px] text-gray-600 max-h-28 overflow-auto space-y-0.5 pl-6 list-disc">
+          <ul className="mt-2 text-2xs text-gray-600 max-h-28 overflow-auto space-y-0.5 pl-6 list-disc">
             {issues.slice(0, 30).map((i, k) => (
-              <li key={k} className={i.level === "error" ? "text-[#C72323]" : ""}>
+              <li key={k} className={i.level === "error" ? "text-red-600" : ""}>
                 {i.message}
               </li>
             ))}
@@ -199,20 +205,20 @@ export default function PaperAssessmentView({
       {/* Conducted sessions */}
       {sessions.length > 0 && (
         <Card className="p-4 space-y-3 print:hidden">
-          <h3 className="text-sm font-black text-gray-900">Sessions conducted ({sessions.length})</h3>
-          <div className="divide-y divide-gray-100">
+          <h3 className="text-sm font-semibold text-gray-900">Sessions conducted ({sessions.length})</h3>
+          <div className="divide-y divide-gray-200">
             {sessions.map((s) => (
               <div key={s.id} className="flex items-center gap-3 py-2 text-xs flex-wrap">
-                <Badge tone={s.status === "COMPLETED" ? "green" : s.status === "ACTIVE" ? "blue" : "gray"}>{s.status}</Badge>
+                <Badge tone={s.status === "COMPLETED" ? "green" : s.status === "ACTIVE" ? "blue" : "gray"}><span className="status-text">{s.status}</span></Badge>
                 <span className="text-gray-600">{new Date(s.createdAt).toLocaleString()}</span>
                 <span className="text-gray-500">{s.stats?.participantCount ?? s.participantCount ?? 0} joined</span>
                 <div className="flex-1" />
                 {s.status !== "COMPLETED" ? (
-                  <Link href={`/live/${panel === "teacher" ? "" : `${panel}/`}${s.token}/host`} className="font-bold text-[#20407D] hover:underline">
+                  <Link href={`/live/${panel === "teacher" ? "" : `${panel}/`}${s.token}/host`} className="font-medium text-brand-600 hover:underline">
                     Open room
                   </Link>
                 ) : (
-                  <Link href={SESSION_PATH[panel](s.id)} className="font-bold text-[#20407D] hover:underline">
+                  <Link href={SESSION_PATH[panel](s.id)} className="font-medium text-brand-600 hover:underline">
                     View results
                   </Link>
                 )}

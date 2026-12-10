@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Loader2, RefreshCw, Save } from "lucide-react";
+import { ArrowLeft, CheckCircle2, RefreshCw, Save } from "lucide-react";
+import { Spinner } from "@/components/Loader";
 import type { Panel } from "@/lib/paper/panels";
 import type { Paper } from "@/lib/paper/schema";
 import type { ScoreDetail, ScoreItem } from "@/lib/paper/scoring";
@@ -58,11 +59,11 @@ export default function GradingPanel({ panel, participantId }: { panel: Panel; p
     }
   };
 
-  if (err && !data) return <p className="p-8 text-sm text-[#C72323]">{err}</p>;
+  if (err && !data) return <p className="p-8 text-sm text-red-600">{err}</p>;
   if (!data || !detail)
     return (
       <div className="flex items-center justify-center py-32 text-gray-500 gap-2">
-        <Loader2 className="animate-spin" /> Loading answers…
+        <Spinner size={24} /> Loading answers…
       </div>
     );
 
@@ -83,32 +84,32 @@ export default function GradingPanel({ panel, participantId }: { panel: Panel; p
           <ArrowLeft size={14} />
         </Btn>
         <div className="flex-1">
-          <h1 className="text-xl font-black">{participant.name}</h1>
+          <h1 className="text-xl font-semibold">{participant.name}</h1>
           <p className="text-xs text-gray-500">{paper.title}</p>
         </div>
         <div className="text-right">
-          <p className="text-2xl font-black text-[#20407D]">
-            {detail.total} <span className="text-sm text-gray-400">/ {detail.max}</span>
+          <p className="text-2xl font-semibold text-brand-600">
+            {detail.total} <span className="text-sm text-gray-500">/ {detail.max}</span>
           </p>
-          <p className="text-[10px] uppercase font-bold text-gray-500">{detail.grading ? "AI marking in progress" : detail.needsReview ? "Provisional" : "Final"}</p>
+          <p className="text-2xs font-medium text-gray-500">{detail.grading ? "AI marking in progress" : detail.needsReview ? "Provisional" : "Final"}</p>
         </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {Object.values(detail.sections).map((s) => (
           <Card key={s.code} className="p-3">
-            <p className="text-[10px] uppercase font-bold text-gray-500">
+            <p className="text-2xs font-medium text-gray-500">
               {s.code} · {s.title}
             </p>
-            <p className="text-lg font-black">
-              {s.marks} <span className="text-xs text-gray-400">/ {s.max}</span>
+            <p className="text-lg font-semibold">
+              {s.marks} <span className="text-xs text-gray-500">/ {s.max}</span>
             </p>
           </Card>
         ))}
       </div>
 
       <Card className="p-3 flex items-center gap-3 flex-wrap">
-        <span className="text-xs font-bold">{toReview.length ? `${toReview.length} answer(s) need checking` : "All marks confirmed"}</span>
+        <span className="text-xs font-medium">{toReview.length ? `${toReview.length} answer(s) need checking` : "All marks confirmed"}</span>
         <label className="flex items-center gap-1.5 text-xs">
           <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Show only writing & speaking
         </label>
@@ -119,13 +120,13 @@ export default function GradingPanel({ panel, participantId }: { panel: Panel; p
           </Btn>
         )}
         <Btn onClick={() => submit({ regrade: true }, "regrade")} disabled={!!busy}>
-          {busy === "regrade" ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />} Re-run AI marking
+          {busy === "regrade" ? <Spinner size={12} /> : <RefreshCw size={12} />} Re-run AI marking
         </Btn>
         <Btn variant="success" onClick={confirmAll} disabled={!!busy || (!toReview.length && !Object.keys(edits).length)}>
-          {busy === "save" ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />} Confirm marks
+          {busy === "save" ? <Spinner size={12} /> : <CheckCircle2 size={12} />} Confirm marks
         </Btn>
       </Card>
-      {err && <p className="text-xs text-[#C72323]">{err}</p>}
+      {err && <p className="text-xs text-red-600">{err}</p>}
 
       {paper.sections.map((s) => (
         <Card key={s.id} className="p-5 space-y-5">
@@ -143,15 +144,15 @@ export default function GradingPanel({ panel, participantId }: { panel: Panel; p
                   const st = STATUS[item.status];
                   const edit = edits[q.id];
                   return (
-                    <div key={q.id} className={cx("border p-4 space-y-3", item.status === "ai" || item.status === "pending" ? "border-amber-300" : "border-gray-200")}>
+                    <div key={q.id} className={cx("border p-4 space-y-3 rounded-lg", item.status === "ai" || item.status === "pending" ? "border-amber-300" : "border-gray-200")}>
                       <QuestionView q={q} value={answers[q.id] || ""} disabled showKey />
                       {q.type === "speaking" && answers[q.id] && <audio src={answers[q.id]} controls className="w-full" />}
-                      <div className="bg-gray-50 border border-gray-200 p-3 space-y-2">
+                      <div className="bg-gray-50 border border-gray-200 p-3 space-y-2 rounded-lg">
                         <div className="flex items-center gap-2 flex-wrap">
                           <Badge tone={st.tone}>{st.label}</Badge>
-                          {item.wordCount != null && <span className="text-[11px] text-gray-500">{item.wordCount} words</span>}
+                          {item.wordCount != null && <span className="text-2xs text-gray-500">{item.wordCount} words</span>}
                           <div className="flex-1" />
-                          <span className="text-xs font-bold">Marks</span>
+                          <span className="text-xs font-medium">Marks</span>
                           <Input
                             type="number"
                             min={0}
@@ -164,7 +165,7 @@ export default function GradingPanel({ panel, participantId }: { panel: Panel; p
                           <span className="text-xs text-gray-500">/ {item.max}</span>
                         </div>
                         {item.breakdown && (
-                          <ul className="text-[11px] text-gray-600 grid sm:grid-cols-2 gap-x-4">
+                          <ul className="text-2xs text-gray-600 grid sm:grid-cols-2 gap-x-4">
                             {item.breakdown.map((b) => (
                               <li key={b.criterion}>
                                 {b.criterion}: <b>{b.marks}</b>/{b.max}

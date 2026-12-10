@@ -1,15 +1,15 @@
 "use client";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
-// Small styled primitives matching the portal's look (square corners, blue/red accents).
+// Small styled primitives matching the portal's look (colours and corners come from globals.css).
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 export function Label({ children }: { children: ReactNode }) {
-  return <label className="block text-[10px] font-black uppercase tracking-wider text-gray-500 mb-1">{children}</label>;
+  return <label className="block text-2xs font-medium text-gray-500 mb-1">{children}</label>;
 }
 
-const field = "w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-gray-900 outline-none focus:border-blue-600";
+const field = "w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-900 outline-none focus:border-brand-600 rounded-lg";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(field, "font-semibold", props.className)} />;
@@ -25,10 +25,10 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
 
 type BtnVariant = "primary" | "secondary" | "danger" | "ghost" | "success";
 const variants: Record<BtnVariant, string> = {
-  primary: "bg-[#20407D] text-white hover:bg-[#1a3466] border border-[#20407D]",
-  secondary: "bg-white text-gray-800 border border-gray-300 hover:border-[#20407D] hover:text-[#20407D]",
-  danger: "bg-white text-[#C72323] border border-red-200 hover:bg-red-50",
-  ghost: "bg-transparent text-gray-600 hover:text-[#20407D] border border-transparent",
+  primary: "bg-brand-600 text-white hover:bg-brand-700 border border-brand-600",
+  secondary: "bg-white text-gray-800 border border-gray-300 hover:border-brand-600 hover:text-brand-600",
+  danger: "bg-white text-red-600 border border-red-200 hover:bg-red-50",
+  ghost: "bg-transparent text-gray-600 hover:text-brand-600 border border-transparent",
   success: "bg-emerald-600 text-white hover:bg-emerald-700 border border-emerald-600",
 };
 
@@ -38,7 +38,7 @@ export function Btn({ variant = "secondary", className, ...props }: ButtonHTMLAt
       type="button"
       {...props}
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer",
+        "inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer rounded-lg",
         variants[variant],
         className,
       )}
@@ -47,18 +47,18 @@ export function Btn({ variant = "secondary", className, ...props }: ButtonHTMLAt
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("bg-white border border-gray-200 shadow-sm", className)}>{children}</div>;
+  return <div className={cx("bg-white border border-gray-200 shadow-sm rounded-xl", className)}>{children}</div>;
 }
 
 export function Badge({ children, tone = "gray" }: { children: ReactNode; tone?: "gray" | "blue" | "amber" | "red" | "green" }) {
   const tones = {
     gray: "bg-gray-100 text-gray-600",
-    blue: "bg-blue-50 text-[#20407D]",
+    blue: "bg-brand-50 text-brand-600",
     amber: "bg-amber-50 text-amber-700 border border-amber-200",
-    red: "bg-red-50 text-[#C72323]",
+    red: "bg-red-50 text-red-600",
     green: "bg-emerald-50 text-emerald-700",
   };
-  return <span className={cx("inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide", tones[tone])}>{children}</span>;
+  return <span className={cx("inline-flex items-center gap-1 px-2 py-0.5 text-2xs font-medium rounded-sm whitespace-nowrap", tones[tone])}>{children}</span>;
 }
 
 /**
@@ -84,9 +84,9 @@ export function ConfirmDialog({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[300] bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <div className="max-w-md w-full bg-white border border-gray-200 shadow-lg p-6 space-y-4">
-        <h3 className="text-lg font-black text-[#1f2a5a]">{title}</h3>
+    <div className="fixed inset-0 z-[300] bg-gray-950/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+      <div className="max-w-md w-full bg-white border border-gray-200 shadow-lg p-6 space-y-4 rounded-xl">
+        <h3 className="text-lg font-semibold text-brand-800">{title}</h3>
         {message && <div className="text-sm text-gray-600 leading-relaxed">{message}</div>}
         <div className="flex justify-end gap-2 pt-1">
           <Btn onClick={onCancel} className="!px-4 !py-2.5">

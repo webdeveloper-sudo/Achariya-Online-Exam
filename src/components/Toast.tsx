@@ -1,7 +1,8 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { Check, AlertCircle, X, Loader2, Info } from "lucide-react";
+import { Check, AlertCircle, X, Info } from "lucide-react";
+import { Spinner } from "@/components/Loader";
 import { motion, AnimatePresence } from "framer-motion";
 
 export type ToastType = "success" | "error" | "loading" | "info";
@@ -117,23 +118,23 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
 
   const config = {
     success: {
-      bg: "bg-white/95 border-l-4 border-l-emerald-600 border border-gray-200",
+      bg: "border-emerald-200",
       icon: <Check className="h-5 w-5 text-emerald-600 shrink-0" />,
       title: "Success",
     },
     error: {
-      bg: "bg-white/95 border-l-4 border-l-[#C72323] border border-gray-200",
-      icon: <AlertCircle className="h-5 w-5 text-[#C72323] shrink-0" />,
+      bg: "border-red-200",
+      icon: <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />,
       title: "Error",
     },
     loading: {
-      bg: "bg-white/95 border-l-4 border-l-[#20407D] border border-gray-200",
-      icon: <Loader2 className="h-5 w-5 text-[#20407D] shrink-0 animate-spin" />,
+      bg: "border-brand-200",
+      icon: <Spinner size={20} className="text-brand-600" />,
       title: "Processing",
     },
     info: {
-      bg: "bg-white/95 border-l-4 border-l-blue-500 border border-gray-200",
-      icon: <Info className="h-5 w-5 text-blue-500 shrink-0" />,
+      bg: "border-gray-200",
+      icon: <Info className="h-5 w-5 text-brand-500 shrink-0" />,
       title: "Notification",
     },
   }[type];
@@ -144,24 +145,24 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
       initial={{ opacity: 0, y: -20, scale: 0.95, x: 50 }}
       animate={{ opacity: 1, y: 0, scale: 1, x: 0 }}
       exit={{ opacity: 0, scale: 0.95, x: 50, transition: { duration: 0.2 } }}
-      className={`pointer-events-auto w-full p-4 flex gap-3 shadow-lg select-none rounded-none backdrop-blur-sm ${config.bg}`}
+      className={`pointer-events-auto w-full p-4 flex gap-3 shadow-lg select-none rounded-xl border bg-white ${config.bg}`}
       role="alert"
     >
       <div className="flex-shrink-0 mt-0.5">
         {config.icon}
       </div>
       <div className="flex-1 space-y-1">
-        <h4 className="text-xs font-black uppercase tracking-wider text-gray-900 leading-none">
+        <h4 className="text-sm font-semibold text-gray-900">
           {config.title}
         </h4>
-        <p className="text-xs text-gray-600 leading-normal font-sans">
+        <p className="text-sm text-gray-600">
           {message}
         </p>
       </div>
       {type !== "loading" && (
         <button
           onClick={onClose}
-          className="flex-shrink-0 h-5 w-5 flex items-center justify-center text-gray-400 hover:text-gray-900 transition-colors cursor-pointer"
+          className="flex-shrink-0 h-5 w-5 flex items-center justify-center text-gray-500 hover:text-gray-900 transition-colors cursor-pointer"
           aria-label="Close notification"
         >
           <X className="h-4 w-4" />

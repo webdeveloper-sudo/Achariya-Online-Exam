@@ -1,13 +1,16 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { LOGO_SRC } from "@/lib/logo";
 import { useRouter } from "next/navigation";
 import {
-  UploadCloud, FileText, Sliders, Zap, Loader as LoaderIcon, Plus, Trash2,
+  UploadCloud, FileText, Sliders, Zap, Plus, Trash2,
   CheckCircle, AlertCircle, Save, X, GripVertical, Printer, FileDown,
   Image as ImageIcon, RefreshCw, Edit2, ArrowLeft, Lightbulb, TimerIcon
 } from "lucide-react";
-import Loader from "@/components/Loader";
+import Loader, { Spinner } from "@/components/Loader";
+import { CampusSelect, SharingField } from "@/components/CampusFields";
+import { GROUP_NAME, NO_SHARING, sharingError, type Sharing } from "@/lib/sharing";
 import dynamic from "next/dynamic";
 
 const PDFDownloadLink = dynamic(
@@ -28,113 +31,6 @@ interface Question {
   imagePending?: boolean; // true = base64, not yet uploaded to Cloudinary
   imageGenerating?: boolean; // true = AI is currently generating image
 }
-
-export const allschoolsdata = [
-  {
-    id: 1,
-    name: "ACHARIYA ARTS AND SCIENCE COLLEGE (AASC) - VILLIANUR, PUDUCHERRY",
-  },
-  { id: 2, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) ADYAR - ADYAR, CHENNAI" },
-  {
-    id: 3,
-    name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) ALPKM - ALAPAKKAM, CHENNAI",
-  },
-  { id: 4, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) KKN - KK NAGAR, CHENNAI" },
-  {
-    id: 5,
-    name: "ACHARIYA BALA SIKSHA MANDIR (ABSM)-TT PP - THENGATHITTU, PUDUCHERRY",
-  },
-  {
-    id: 6,
-    name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) KP - KALAPET, PUDUCHERRY",
-  },
-  {
-    id: 7,
-    name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) MVL CHENNAI - MADURAVOYAL, CHENNAI",
-  },
-  { id: 8, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) - NOLAMBUR" },
-  { id: 9, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) PBN - PADMANAB NAGAR" },
-  { id: 10, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) RKN - RK NAGAR" },
-  {
-    id: 11,
-    name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) SGM - SALIGRAMAM, CHENNAI",
-  },
-  {
-    id: 12,
-    name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) THIRU NAGAR - THIRUNAGAR",
-  },
-  { id: 13, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) TRICHY - TRICHY" },
-  {
-    id: 14,
-    name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) VGM - VIRUGAMBAKKAM, CHENNAI",
-  },
-  { id: 15, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) VN - VENKATA NAGAR" },
-  {
-    id: 16,
-    name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) VVK - VALASARAVAKKAM, CHENNAI",
-  },
-  { id: 17, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM)-GM - GORIMEDU" },
-  {
-    id: 18,
-    name: "ACHARIYA BALA SIKSHA MANDIR (ABSM)-LP - LAWSPET, PUDUCHERRY",
-  },
-  {
-    id: 19,
-    name: "ACHARIYA BALA SIKSHA MANDIR (ABSM)-MLP - MUTHIALPET, PUDUCHERRY",
-  },
-  {
-    id: 20,
-    name: "ACHARIYA BALA SIKSHA MANDIR (ABSM)-TT - THENGATHITTU, PUDUCHERRY",
-  },
-  {
-    id: 21,
-    name: "ACHARIYA CENTRE FOR EXCELLENCE IN TEACHING (ACET) - VILLIANUR, PUDUCHERRY",
-  },
-  { id: 22, name: "AKLAVYA INTERNATIONAL SCHOOL - THENGAITITTU, PUDUCHERRY" },
-  {
-    id: 23,
-    name: "ANUGRAHA TOWNSHIP MANDIR (TKM) - THAVALAKUPPAM, PUDUCHERRY",
-  },
-  { id: 24, name: "ACHARIYA SIKSHA MANDIR (ASM) - ALAPAKKAM, CHENNAI" },
-  { id: 25, name: "ACHARIYA SIKSHA MANDIR (ASM) - KKL - KARAIKAL" },
-  { id: 26, name: "ACHARIYA SIKSHA MANDIR (ASM) - TRICHY - TRICHY" },
-  {
-    id: 27,
-    name: "ACHARIYA SIKSHA MANDIR (ASM) - WESTERN GHATS INTERNATIONAL - ETTIMADAI, COIMBATORE",
-  },
-  { id: 28, name: "ACHARIYA SIKSHA MANDIR (ASM) ERODE - ERODE" },
-  {
-    id: 29,
-    name: "ACHARIYA SIKSHA MANDIR (ASM) ERODE - FEEDER CENTER - ERODE",
-  },
-  {
-    id: 30,
-    name: "ACHARIYA SIKSHA MANDIR (ASM) ERODE - PERUNDURAI CENTER - ERODE",
-  },
-  { id: 31, name: "ACHARIYA SIKSHA MANDIR (ASM)-HSC" },
-  { id: 32, name: "ACHARIYA SIKSHA MANDIR (ASM)-MKM - MOOLAKULAM, PUDUCHERRY" },
-  {
-    id: 33,
-    name: "ACHARIYA SIKSHA MANDIR (ASM)-MP - MUTHIRAYARPALAYAM, PUDUCHERRY",
-  },
-  { id: 34, name: "AKLAVYA RP - REDDIARPALAYAM, PUDUCHERRY" },
-  {
-    id: 35,
-    name: "ACHARIYA SIKSHA MANDIR (ASM)-TKM - THAVALAKUPPAM, PUDUCHERRY",
-  },
-  {
-    id: 36,
-    name: "ACHARIYA SIKSHA MANDIR (ASM)-VL (9 to 12) - VILLIANUR, PUDUCHERRY",
-  },
-  {
-    id: 37,
-    name: "ACHARIYA SIKSHA MANDIR (ASM)-VL (1 to 8) - VILLIANUR, PUDUCHERRY",
-  },
-  { id: 38, name: "ACHARIYA SIKHA THIRUMANDIRAM (ASTHM) - PATHUKANNU" },
-  { id: 39, name: "SRI SAMPOORNA VIDYALAYAM (SSV)-VL - VILLIANUR, PUDUCHERRY" },
-  { id: 40, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) - TINDIVANAM" },
-  { id: 41, name: "ACHARIYA SIKSHA MANDIR (ASM) - VILLUPURAM" },
-];
 
 export default function GeneratePage() {
   const router = useRouter();
@@ -218,15 +114,15 @@ export default function GeneratePage() {
     duration: 30,
     subject: "",
     lesson: "",
-    isPublic: false,
   });
+  const [sharing, setSharing] = useState<Sharing>(NO_SHARING);
 
   // Print / Export Popups and layouts states
   const [activePrintMode, setActivePrintMode] = useState<"print" | "pdf">("print");
   const [showPrintConfigModal, setShowPrintConfigModal] = useState(false);
   const [printConfig, setPrintConfig] = useState({
     assessmentName: "",
-    schoolName: "ACHARIYA WORLD CLASS EDUCATION",
+    schoolName: "",
     subject: "",
     lesson: "",
     grade: "5th Grade",
@@ -241,14 +137,14 @@ export default function GeneratePage() {
     setActivePrintMode(mode);
     setPrintConfig({
       assessmentName: printConfig.assessmentName || saveForm.title || (topic || "AI Generated") + " Assessment",
-      schoolName: printConfig.schoolName && printConfig.schoolName !== "Achariya Higher Secondary School" ? printConfig.schoolName : "ACHARIYA WORLD CLASS EDUCATION",
+      schoolName: printConfig.schoolName || teacher?.campus?.name || GROUP_NAME,
       subject: printConfig.subject || saveForm.subject || subjectFromSelection(),
       lesson: printConfig.lesson || saveForm.lesson || "Chapter 1",
       grade: printConfig.grade || grade || "5th Grade",
       date: printConfig.date || new Date().toLocaleDateString("en-IN"),
       day: printConfig.day || new Date().toLocaleDateString("en-IN", { weekday: 'long' }),
       duration: printConfig.duration || `${saveForm.duration || 30} Minutes`,
-      generatedBy: printConfig.generatedBy || teacher?.userName || teacher?.email?.split("@")[0] || "",
+      generatedBy: printConfig.generatedBy || teacher?.name || teacher?.email?.split("@")[0] || "",
       includeAnswers: printConfig.includeAnswers !== undefined ? printConfig.includeAnswers : true,
     });
     setShowPrintConfigModal(true);
@@ -257,14 +153,14 @@ export default function GeneratePage() {
   const openSaveModal = () => {
     setPrintConfig({
       assessmentName: printConfig.assessmentName || saveForm.title || (topic || "AI Generated") + " Assessment",
-      schoolName: printConfig.schoolName && printConfig.schoolName !== "Achariya Higher Secondary School" ? printConfig.schoolName : "ACHARIYA WORLD CLASS EDUCATION",
+      schoolName: printConfig.schoolName || teacher?.campus?.name || GROUP_NAME,
       subject: printConfig.subject || saveForm.subject || subjectFromSelection(),
       lesson: printConfig.lesson || saveForm.lesson || "Chapter 1",
       grade: printConfig.grade || grade || "5th Grade",
       date: printConfig.date || new Date().toLocaleDateString("en-IN"),
       day: printConfig.day || new Date().toLocaleDateString("en-IN", { weekday: 'long' }),
       duration: printConfig.duration || `${saveForm.duration || 30} Minutes`,
-      generatedBy: printConfig.generatedBy || teacher?.userName || teacher?.email?.split("@")[0] || "",
+      generatedBy: printConfig.generatedBy || teacher?.name || teacher?.email?.split("@")[0] || "",
       includeAnswers: printConfig.includeAnswers !== undefined ? printConfig.includeAnswers : true,
     });
     setShowSaveModal(true);
@@ -274,7 +170,7 @@ export default function GeneratePage() {
     setIsMounted(true);
     const t = localStorage.getItem("teacherToken");
     const u = localStorage.getItem("teacherUser");
-    if (!t || !u) { router.push("/teacher/login"); return; }
+    if (!t || !u) { router.push("/admin"); return; }
     setToken(t);
     setTeacher(JSON.parse(u));
 
@@ -418,7 +314,7 @@ export default function GeneratePage() {
     formData.append("assessmentStyle", assessmentStyle);
 
     try {
-      const res = await fetch("/api/teacher/assessment/generate", { method: "POST", body: formData });
+      const res = await fetch("/api/teacher/assessment/generate", { method: "POST", headers: { Authorization: `Bearer ${localStorage.getItem("teacherToken")}` }, body: formData });
       const data = await res.json();
       if (res.ok && data.success) {
         const questions: Question[] = data.questions;
@@ -436,20 +332,19 @@ export default function GeneratePage() {
           title: autoTitle,
           duration: 30,
           subject: subjectFromSelection(),
-          lesson: "Chapter 1",
-          isPublic: false
+          lesson: "Chapter 1"
         });
 
         setPrintConfig({
           assessmentName: autoTitle,
-          schoolName: "ACHARIYA WORLD CLASS EDUCATION",
+          schoolName: teacher?.campus?.name || GROUP_NAME,
           subject: subjectFromSelection(),
           lesson: "Chapter 1",
           grade: grade || "5th Grade",
           date: new Date().toLocaleDateString("en-IN"),
           day: new Date().toLocaleDateString("en-IN", { weekday: 'long' }),
           duration: "30 Minutes",
-          generatedBy: teacher?.userName || teacher?.email?.split("@")[0] || "",
+          generatedBy: teacher?.name || teacher?.email?.split("@")[0] || "",
           includeAnswers: true,
         });
 
@@ -465,7 +360,7 @@ export default function GeneratePage() {
           try {
             const imgRes = await fetch("/api/teacher/generate-diagram-image", {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("teacherToken")}` },
               body: JSON.stringify({
                 questionText: q.question,
                 context: contextText,
@@ -512,6 +407,11 @@ export default function GeneratePage() {
       setSaveError("Assessment Name and Subject are required.");
       return;
     }
+    const problem = sharingError("teacher", sharing);
+    if (problem) {
+      setSaveError(problem);
+      return;
+    }
 
     setSaveLoading(true);
     setSaveError(null);
@@ -536,7 +436,7 @@ export default function GeneratePage() {
           duration: durationNum,
           subject,
           lesson,
-          isPublic: saveForm.isPublic,
+          isPublic: sharing.isPublic,
           questions: cleanQuestions
         }),
       });
@@ -662,7 +562,7 @@ export default function GeneratePage() {
     try {
       const imgRes = await fetch("/api/teacher/generate-diagram-image", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("teacherToken")}` },
         body: JSON.stringify({
           questionText: q.question,
           context: contextText,
@@ -787,9 +687,9 @@ export default function GeneratePage() {
   return (
     <div className="p-8 space-y-8 animate-in fade-in slide-in-from-bottom duration-300">
       <div className="no-print">
-        <h2 className="text-3xl font-black text-gray-900">AI Question Bank Generator</h2>
+        <h2 className="text-3xl font-semibold text-gray-900">AI Question Bank Generator</h2>
         <p className="text-sm text-gray-600 mt-1">
-          Upload course syllabi, textbooks, or notes. Gemini AI parses the document and builds a custom exam.
+          Upload course syllabi, textbooks, or notes. The AI parses the document and builds a custom exam.
         </p>
       </div>
 
@@ -801,11 +701,11 @@ export default function GeneratePage() {
         <div className="lg:col-span-2 space-y-6 no-print">
           <form ref={formRef} onSubmit={handleGenerate} className="space-y-6">
             {/* Generation Mode Selector */}
-            <div className="bg-white/80 border border-gray-200 shadow-sm backdrop-blur-sm p-5 space-y-3">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500 block">
+            <div className="bg-white border border-gray-200 shadow-sm p-5 space-y-3 rounded-xl">
+              <label className="text-2xs font-medium text-gray-500 block">
                 Generation Mode
               </label>
-              <div className="grid grid-cols-3 gap-2 bg-gray-50 p-1 border border-gray-200">
+              <div className="grid grid-cols-3 gap-2 bg-gray-50 p-1 border border-gray-200 rounded-lg">
                 {[
                   { id: "pdf_only", label: "PDF Only", icon: FileText },
                   { id: "pdf_context", label: "PDF + Context", icon: Zap },
@@ -820,9 +720,9 @@ export default function GeneratePage() {
                         setGenerationMode(mode.id as any);
                         setGeneratorError(null);
                       }}
-                      className={`flex flex-col items-center gap-1.5 py-2.5 px-1 text-[10px] font-extrabold transition-all ${
+                      className={`flex flex-col items-center gap-1.5 py-2.5 px-1 text-2xs font-medium transition-all ${
                         generationMode === mode.id
-                          ? "bg-blue-600 text-white shadow-sm"
+                          ? "bg-brand-600 text-white shadow-sm"
                           : "text-gray-500 hover:text-gray-800 hover:bg-gray-100"
                       }`}
                     >
@@ -836,16 +736,16 @@ export default function GeneratePage() {
 
             {/* File Upload - shown for Document-based modes */}
             {generationMode !== "text_only" && (
-              <div className="bg-white/80 border border-gray-200 shadow-sm backdrop-blur-sm p-6 space-y-4">
+              <div className="bg-white border border-gray-200 shadow-sm p-6 space-y-4 rounded-xl">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <FileText size={16} className="text-blue-600" />
-                    <h3 className="text-sm font-bold text-gray-900">Source Documents</h3>
+                    <FileText size={16} className="text-brand-600" />
+                    <h3 className="text-sm font-semibold text-gray-900">Source Documents</h3>
                   </div>
-                  <span className="text-[10px] text-gray-500 font-bold">{files.length} uploaded</span>
+                  <span className="text-2xs text-gray-500 font-medium">{files.length} uploaded</span>
                 </div>
                 
-                <label className="border-2 border-dashed border-gray-300 hover:border-blue-500 p-6 flex flex-col items-center gap-3 bg-gray-50/50 transition-colors cursor-pointer group relative">
+                <label className="border-2 border-dashed border-gray-200 hover:border-brand-500 p-6 flex flex-col items-center gap-3 bg-gray-50 transition-colors cursor-pointer group relative rounded-xl">
                   <input
                     type="file"
                     multiple
@@ -853,12 +753,12 @@ export default function GeneratePage() {
                     onChange={handleFileChange}
                     className="absolute inset-0 opacity-0 cursor-pointer"
                   />
-                  <div className="h-12 w-12 bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
+                  <div className="h-12 w-12 bg-brand-50 border border-brand-100 flex items-center justify-center text-brand-600 group-hover:scale-110 transition-transform rounded-lg">
                     <UploadCloud size={24} />
                   </div>
                   <div className="text-center">
-                    <p className="font-bold text-gray-700 text-sm">Click or drag files here</p>
-                    <p className="text-[10px] text-gray-500 mt-1">PDF, DOCX, or TXT (Supports multiple)</p>
+                    <p className="font-medium text-gray-700 text-sm">Click or drag files here</p>
+                    <p className="text-2xs text-gray-500 mt-1">PDF, DOCX, or TXT (Supports multiple)</p>
                   </div>
                 </label>
 
@@ -867,17 +767,17 @@ export default function GeneratePage() {
                     {files.map((f, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-between bg-white border border-gray-200 px-3 py-2 text-xs"
+                        className="flex items-center justify-between bg-white border border-gray-200 px-3 py-2 text-xs rounded-lg"
                       >
                         <div className="flex items-center gap-2 truncate max-w-[200px]">
-                          <FileText size={13} className="text-blue-600 shrink-0" />
-                          <span className="font-bold text-blue-600 truncate">{f.name}</span>
-                          <span className="text-[9px] text-gray-400 shrink-0">({(f.size / 1024).toFixed(1)} KB)</span>
+                          <FileText size={13} className="text-brand-600 shrink-0" />
+                          <span className="font-medium text-brand-600 truncate">{f.name}</span>
+                          <span className="text-2xs text-gray-500 shrink-0">({(f.size / 1024).toFixed(1)} KB)</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => removeFile(idx)}
-                          className="text-gray-400 hover:text-red-500 transition-colors p-1"
+                          className="text-gray-500 hover:text-red-600 transition-colors p-1"
                         >
                           <X size={12} />
                         </button>
@@ -890,14 +790,14 @@ export default function GeneratePage() {
 
             {/* Custom Context / Text Instructions */}
             {generationMode !== "pdf_only" && (
-              <div className="bg-white/80 border border-gray-200 shadow-sm backdrop-blur-sm p-6 space-y-4">
+              <div className="bg-white border border-gray-200 shadow-sm p-6 space-y-4 rounded-xl">
                 <div className="flex items-center gap-2">
-                  <Sliders size={16} className="text-blue-600" />
-                  <h3 className="text-sm font-bold text-gray-900">Contextual Instructions</h3>
+                  <Sliders size={16} className="text-brand-600" />
+                  <h3 className="text-sm font-semibold text-gray-900">Contextual Instructions</h3>
                 </div>
                 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
+                  <label className="text-2xs font-medium text-gray-500">
                     What should the AI focus on?
                   </label>
                   <textarea
@@ -910,9 +810,9 @@ export default function GeneratePage() {
                         : "e.g., 'Generate 50 assessment questions under the topic of vocabulary for 5th grade students aligned with the Puducherry CBSE syllabus.'"
                     }
                     rows={4}
-                    className="w-full bg-white border border-gray-300 px-4 py-3 text-sm text-gray-800 outline-none focus:border-blue-600 transition-all placeholder:text-gray-400 resize-none font-bold"
+                    className="w-full bg-white border border-gray-300 px-4 py-3 text-sm text-gray-800 outline-none focus:border-brand-600 transition-all placeholder:text-gray-500 resize-none font-medium"
                   />
-                  <p className="text-[9px] text-gray-500 italic">
+                  <p className="text-2xs text-gray-500 italic">
                     {generationMode === "pdf_context"
                       ? "💡 Tip: You can reference specific pages (e.g. 'pages 2-4') or key subtopics within the uploaded document."
                       : "💡 Tip: Mention specific syllabus, level, and concepts to achieve accurate, high-quality standalone questions."}
@@ -923,17 +823,17 @@ export default function GeneratePage() {
 
             {/* Target Alignment Options Accordion */}
             {generationMode !== "pdf_only" && (
-              <div className="bg-white/80 border border-gray-200 shadow-sm backdrop-blur-sm p-6 space-y-4">
+              <div className="bg-white border border-gray-200 shadow-sm p-6 space-y-4 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setShowAdvanced(!showAdvanced)}
                   className="flex items-center justify-between w-full text-left outline-none"
                 >
                   <div className="flex items-center gap-2">
-                    <Sliders size={16} className="text-blue-600" />
-                    <h3 className="text-sm font-bold text-gray-900">Target Alignment Options</h3>
+                    <Sliders size={16} className="text-brand-600" />
+                    <h3 className="text-sm font-semibold text-gray-900">Target Alignment Options</h3>
                   </div>
-                  <span className="text-[10px] text-blue-600 font-bold hover:underline">
+                  <span className="text-2xs text-brand-600 font-medium hover:underline">
                     {showAdvanced ? "Hide Options" : "Show Options"}
                   </span>
                 </button>
@@ -943,11 +843,11 @@ export default function GeneratePage() {
                     <div className="grid grid-cols-2 gap-3">
                       {/* Difficulty */}
                       <div className="space-y-1">
-                        <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Difficulty</label>
+                        <label className="text-2xs font-medium text-gray-500">Difficulty</label>
                         <select
                            value={difficulty}
                            onChange={(e) => setDifficulty(e.target.value)}
-                           className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-blue-600 font-bold"
+                           className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-brand-600 font-medium"
                         >
                           <option value="mixed">Mixed Difficulty</option>
                           <option value="easy">Easy / Recall</option>
@@ -958,11 +858,11 @@ export default function GeneratePage() {
 
                       {/* Grade */}
                       <div className="space-y-1">
-                        <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Grade Level</label>
+                        <label className="text-2xs font-medium text-gray-500">Grade Level</label>
                         <select
                           value={grade}
                           onChange={(e) => setGrade(e.target.value)}
-                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-blue-600 font-bold"
+                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-brand-600 font-medium"
                         >
                           {["1st Grade", "2nd Grade", "3rd Grade", "4th Grade", "5th Grade", "6th Grade", "7th Grade", "8th Grade", "9th Grade", "10th Grade", "11th Grade", "12th Grade"].map((g) => (
                             <option key={g} value={g}>{g}</option>
@@ -974,23 +874,23 @@ export default function GeneratePage() {
                     <div className="grid grid-cols-2 gap-3">
                       {/* Syllabus */}
                       <div className="space-y-1">
-                        <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Syllabus / Board</label>
+                        <label className="text-2xs font-medium text-gray-500">Syllabus / Board</label>
                         <input
                           type="text"
                           value={syllabus}
                           onChange={(e) => setSyllabus(e.target.value)}
                           placeholder="e.g. CBSE / State Board"
-                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-blue-600 font-bold"
+                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-brand-600 font-medium"
                         />
                       </div>
 
                       {/* Assessment Style */}
                       <div className="space-y-1">
-                        <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Style</label>
+                        <label className="text-2xs font-medium text-gray-500">Style</label>
                         <select
                           value={assessmentStyle}
                           onChange={(e) => setAssessmentStyle(e.target.value)}
-                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-blue-600 font-bold"
+                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-brand-600 font-medium"
                         >
                           <option value="standard">Standard Exam</option>
                           <option value="concept_focused">Concept Focused</option>
@@ -1002,13 +902,13 @@ export default function GeneratePage() {
 
                     {/* Topic */}
                     <div className="space-y-1">
-                      <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Topic / Subject Category</label>
+                      <label className="text-2xs font-medium text-gray-500">Topic / Subject Category</label>
                       <input
                         type="text"
                         value={topic}
                         onChange={(e) => setTopic(e.target.value)}
                         placeholder="e.g. Biology - Photosynthesis"
-                        className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-blue-600 font-bold"
+                        className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-brand-600 font-medium"
                       />
                     </div>
                   </div>
@@ -1017,25 +917,25 @@ export default function GeneratePage() {
             )}
 
             {/* Config */}
-            <div className="bg-white/80 border border-gray-200 shadow-sm backdrop-blur-sm p-6 space-y-5">
+            <div className="bg-white border border-gray-200 shadow-sm p-6 space-y-5 rounded-xl">
               <div className="flex items-center gap-2 mb-1">
-                <Sliders size={16} className="text-blue-600" />
-                <h3 className="text-sm font-bold text-gray-900">Generator Configuration</h3>
+                <Sliders size={16} className="text-brand-600" />
+                <h3 className="text-sm font-semibold text-gray-900">Generator Configuration</h3>
               </div>
 
               <div className="space-y-2">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                  Number of Questions: <span className="text-gray-900 font-extrabold">{numQuestions}</span>
+                <label className="text-2xs font-medium text-gray-500">
+                  Number of Questions: <span className="text-gray-900 font-semibold">{numQuestions}</span>
                 </label>
                 <input
                   type="range" min={5} max={30} value={numQuestions}
                   onChange={(e) => setNumQuestions(parseInt(e.target.value))}
-                  className="w-full accent-blue-600"
+                  className="w-full accent-brand-600"
                 />
-                <div className="flex justify-between text-[10px] text-gray-400"><span>5</span><span>30</span></div>
+                <div className="flex justify-between text-2xs text-gray-500"><span>5</span><span>30</span></div>
               </div>
               <div className="space-y-2">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Question Types</label>
+                <label className="text-2xs font-medium text-gray-500">Question Types</label>
                 {[
                   { key: "multiple_choice", label: "Multiple Choice (MCQ)" },
                   { key: "true_false", label: "True / False" },
@@ -1045,21 +945,21 @@ export default function GeneratePage() {
                     label: "Diagram-Based MCQ (AI Image Generated)",
                     badge: "NEW",
                     badgeColor:
-                      "bg-violet-100 text-violet-700 border-violet-200",
+                      "bg-brand-100 text-brand-700 border-brand-200",
                   },
                   {
                     key: "diagram_short_answer",
                     label: "Diagram-Based Short Answer (AI Image Generated)",
                     badge: "NEW",
                     badgeColor:
-                      "bg-violet-100 text-violet-700 border-violet-200",
+                      "bg-brand-100 text-brand-700 border-brand-200",
                   },
                 ].map(({ key, label, badge, badgeColor }) => (
                   <label key={key} className="flex items-center gap-3 cursor-pointer group">
                     <div
                       onClick={() => setQuestionTypes({ ...questionTypes, [key]: !(questionTypes as any)[key] })}
-                      className={`h-5 w-5 border-2 flex items-center justify-center transition-all cursor-pointer ${
-                        (questionTypes as any)[key] ? "bg-blue-600 border-blue-600 text-white" : "border-gray-300 bg-transparent"
+                      className={`h-5 w-5 border-2 flex items-center justify-center transition-all cursor-pointer rounded-md ${
+                        (questionTypes as any)[key] ? "bg-brand-600 border-brand-600 text-white" : "border-gray-200 bg-transparent"
                       }`}
                     >
                       {(questionTypes as any)[key] && <CheckCircle size={12} className="text-white" />}
@@ -1067,7 +967,7 @@ export default function GeneratePage() {
                     <span className="text-xs text-gray-700 group-hover:text-gray-900 transition-colors flex-1">{label}</span>
                     {badge && (
                       <span
-                        className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 border rounded-none ${badgeColor}`}
+                        className={`text-2xs font-medium px-1.5 py-0.5 border rounded-sm ${badgeColor}`}
                       >
                         {badge}
                       </span>
@@ -1077,12 +977,12 @@ export default function GeneratePage() {
 
                 {(questionTypes.diagram_mcq ||
                   questionTypes.diagram_short_answer) && (
-                  <div className="mt-2 p-3 bg-violet-50 border border-violet-200 rounded-none flex items-start gap-2">
+                  <div className="mt-2 p-3 bg-brand-50 border border-brand-200 flex items-start gap-2 rounded-lg">
                     <ImageIcon
                       size={13}
-                      className="text-violet-600 shrink-0 mt-0.5"
+                      className="text-brand-600 shrink-0 mt-0.5"
                     />
-                    <p className="text-[10px] text-violet-700 font-medium leading-relaxed">
+                    <p className="text-2xs text-brand-700 font-medium leading-relaxed">
                       Diagram questions will automatically generate a relevant
                       educational illustration using AI. Images are saved to
                       Cloudinary when you save the assessment.
@@ -1093,7 +993,7 @@ export default function GeneratePage() {
             </div>
 
             {generatorError && (
-              <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 text-xs text-red-600">
+              <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 text-xs text-red-600 rounded-lg">
                 <AlertCircle size={14} className="shrink-0 mt-0.5" />
                 <span>{generatorError}</span>
               </div>
@@ -1107,17 +1007,17 @@ export default function GeneratePage() {
                 (generationMode === "pdf_context" && (files.length === 0 || !contextText.trim())) ||
                 (generationMode === "text_only" && !contextText.trim())
               }
-              className="w-full bg-brand-red hover:bg-[#b01f1f] disabled:opacity-50 disabled:cursor-not-allowed py-4 font-black text-sm flex items-center justify-center gap-2 transition-all shadow-sm text-white animate-in"
+              className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed py-4 font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow-sm text-white animate-in"
             >
               {generatorLoading ? (
                 <>
-                  <LoaderIcon size={16} className="animate-spin text-white" /> 
+                  <Spinner size={16} className="text-white" /> 
                   {generationMode === "text_only" ? "Generating Questions..." : "Processing Documents..."}
                 </>
               ) : (
                 <>
                   <Zap size={16} /> 
-                  Execute Gemini Generator
+                  Generate questions
                 </>
               )}
             </button>
@@ -1125,10 +1025,10 @@ export default function GeneratePage() {
         </div>
 
         {/* RIGHT: Generated Questions Preview */}
-        <div className="lg:col-span-3 space-y-6 print-page relative h-full overflow-y-auto custom-scrollbar bg-white/20 border border-gray-200 rounded-none px-6 pb-6 space-y-4 shadow-sm backdrop-blur-sm">
+        <div className="lg:col-span-3 space-y-6 print-page relative h-full overflow-y-auto custom-scrollbar bg-white border border-gray-200 px-6 pb-6 space-y-4 shadow-sm rounded-xl">
           {/* Print Watermark */}
           <div className="print-watermark-container">
-            <img src="/images/ACHARIYA-lOGO-OUTLINE-01.png" className="print-watermark-image" alt="Watermark" />
+            <img src={LOGO_SRC} className="print-watermark-image" alt="Watermark" />
           </div>
 
           {/* Print Styles */}
@@ -1186,10 +1086,10 @@ export default function GeneratePage() {
 
           {/* Print-Only Headers */}
           {activePrintMode === "pdf" && (
-            <div className="hidden print:block mb-8 border-b-2 border-slate-900 pb-4 text-black font-sans">
+            <div className="hidden print:block mb-8 border-b-2 border-gray-900 pb-4 text-gray-900">
               {/* School Name at the very top, centered */}
               {printConfig.schoolName && (
-                <div className="text-center font-black uppercase text-lg tracking-wider mb-4 border-b border-slate-200 pb-2">
+                <div className="text-center font-semibold text-lg mb-4 border-b border-gray-200 pb-2">
                   {printConfig.schoolName}
                 </div>
               )}
@@ -1197,74 +1097,74 @@ export default function GeneratePage() {
               {/* Three Column Top Row */}
               <div className="grid grid-cols-3 items-center gap-4 text-xs font-semibold">
                 {/* Left Column: Date */}
-                <div className="text-left text-slate-700">
-                  <span className="block font-bold text-slate-500 uppercase tracking-wider text-[9px]">Date</span>
-                  <span className="text-slate-900 font-extrabold text-[11px] mt-0.5 block">{printConfig.date}</span>
+                <div className="text-left text-gray-700">
+                  <span className="block font-medium text-gray-500 text-2xs">Date</span>
+                  <span className="text-gray-900 font-medium text-2xs mt-0.5 block">{printConfig.date}</span>
                 </div>
                 
                 {/* Center Column: Title, and Subject & Lesson below */}
                 <div className="text-center space-y-1">
-                  <h1 className="text-xl font-black tracking-tight uppercase text-black leading-tight">
+                  <h1 className="text-xl font-semibold text-gray-900 leading-tight">
                     {printConfig.assessmentName}
                   </h1>
-                  <p className="text-[10px] text-slate-600 font-bold uppercase tracking-wide">
+                  <p className="text-2xs text-gray-600 font-medium">
                     {printConfig.subject}{printConfig.lesson ? ` · ${printConfig.lesson}` : ""}
                   </p>
                 </div>
                 
                 {/* Right Column: Duration */}
-                <div className="text-right text-slate-700">
-                  <span className="block font-bold text-slate-500 uppercase tracking-wider text-[9px]">Duration</span>
-                  <span className="text-slate-900 font-extrabold text-[11px] mt-0.5 block">{printConfig.duration}</span>
+                <div className="text-right text-gray-700">
+                  <span className="block font-medium text-gray-500 text-2xs">Duration</span>
+                  <span className="text-gray-900 font-medium text-2xs mt-0.5 block">{printConfig.duration}</span>
                 </div>
               </div>
 
-              <div className="mt-6 text-[10px] text-slate-500 italic leading-relaxed border-l-2 border-slate-300 pl-3">
+              <div className="mt-6 text-2xs text-gray-500 italic leading-relaxed border-l-2 border-gray-200 pl-3">
                 Instructions: Read all questions carefully. Select the most appropriate option or provide a clear and concise response in the designated spaces.
               </div>
             </div>
           )}
 
           {activePrintMode === "print" && (
-            <div className="hidden print:block mb-8 border-b-2 border-slate-900 pb-4 text-black font-sans">
+            <div className="hidden print:block mb-8 border-b-2 border-gray-900 pb-4 text-gray-900">
               {/* School Name */}
               {printConfig.schoolName && (
-                <div className="text-center font-black uppercase text-xl tracking-wider mb-2">
+                <div className="text-center font-semibold text-xl mb-2">
                   {printConfig.schoolName}
                 </div>
               )}
               
-              <div className="flex justify-between items-start border-t border-slate-200 pt-3 mt-2">
+              <div className="flex justify-between items-start border-t border-gray-200 pt-3 mt-2">
                 <div>
-                  <h1 className="text-2xl font-black tracking-tight uppercase text-black leading-tight">
+                  <h1 className="text-2xl font-semibold text-gray-900 leading-tight">
                     {printConfig.assessmentName}
                   </h1>
-                  <p className="text-xs text-slate-600 mt-1 font-semibold uppercase">
+                  <p className="text-xs text-gray-600 mt-1 font-semibold">
                     {printConfig.subject}{printConfig.lesson ? ` · ${printConfig.lesson}` : ""}
                   </p>
                 </div>
-                <div className="text-right text-xs text-slate-500">
-                  <p className="font-bold text-black uppercase tracking-wider">Achariya Educator Platform</p>
+                <div className="text-right text-xs text-gray-500">
+                  <p className="font-medium text-gray-900">Achariya Educator Platform</p>
                   <p className="mt-0.5">{printConfig.date}</p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-4 mt-6 p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-black">
+              <div className="grid grid-cols-3 gap-4 mt-6 p-4 bg-gray-50 rounded-xl border border-gray-200 text-xs text-gray-900">
                 <div>
-                  <span className="font-bold text-slate-500 uppercase tracking-wider text-[9px] block">Subject Category</span>
-                  <span className="text-slate-800 font-extrabold text-[11px] mt-0.5 block">{printConfig.subject || "General"}</span>
+                  <span className="font-medium text-gray-500 text-2xs block">Subject Category</span>
+                  <span className="text-gray-800 font-medium text-2xs mt-0.5 block">{printConfig.subject || "General"}</span>
                 </div>
                 <div>
-                  <span className="font-bold text-slate-500 uppercase tracking-wider text-[9px] block">Duration Allowance</span>
-                  <span className="text-slate-800 font-extrabold text-[11px] mt-0.5 block">{printConfig.duration}</span>
+                  <span className="font-medium text-gray-500 text-2xs block">Duration Allowance</span>
+                  <span className="text-gray-800 font-medium text-2xs mt-0.5 block">{printConfig.duration}</span>
                 </div>
                 <div>
-                  <span className="font-bold text-slate-500 uppercase tracking-wider text-[9px] block">Difficulty Level</span>
-                  <span className="text-slate-800 font-extrabold text-[11px] mt-0.5 block uppercase">{difficulty}</span>
+                  <span className="font-medium text-gray-500 text-2xs block">Difficulty Level</span>
+                  <span className="text-gray-800 font-medium text-2xs mt-0.5 block">{difficulty}</span>
                 </div>
               </div>
 
-              <div className="mt-6 text-[10px] text-slate-500 italic leading-relaxed border-l-2 border-slate-300 pl-3">
+              <div className="mt-6 text-2xs text-gray-500 italic leading-relaxed border-l-2 border-gray-200 pl-3">
                 Instructions: Read all questions carefully. Select the most appropriate option or provide a clear and concise response in the designated spaces.
               </div>
             </div>
@@ -1276,7 +1176,7 @@ export default function GeneratePage() {
                 <button
                   type="button"
                   onClick={addQuestion}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-gray-50 text-xs font-bold text-gray-700 border border-gray-300 transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 border border-gray-300 transition-all cursor-pointer"
                 >
                   <Plus size={12} /> Add Question
                 </button>
@@ -1284,7 +1184,7 @@ export default function GeneratePage() {
                 <button
                   type="button"
                   onClick={() => openPrintModal("print")}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-750 px-4 py-2 rounded-none text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 text-xs font-medium transition-all cursor-pointer rounded-lg"
                 >
                   <Printer size={12} /> Print Exam
                 </button>
@@ -1292,7 +1192,7 @@ export default function GeneratePage() {
                 <button
                   type="button"
                   onClick={() => openPrintModal("pdf")}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-emerald-600 px-4 py-2 rounded-none text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-emerald-600 px-4 py-2 text-xs font-medium transition-all cursor-pointer rounded-lg"
                 >
                   <FileDown size={12} /> Export PDF
                 </button>
@@ -1300,7 +1200,7 @@ export default function GeneratePage() {
                 <button
                   type="button"
                   onClick={handleDiscardAssessment}
-                  className="bg-red-50 border border-red-200 hover:bg-red-100 text-red-650 px-4 py-2 rounded-none text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  className="bg-red-50 border border-red-200 hover:bg-red-100 text-red-600 px-4 py-2 text-xs font-medium transition-all flex items-center gap-1.5 shadow-sm cursor-pointer rounded-lg"
                 >
                   <Trash2 size={12} /> Discard
                 </button>
@@ -1308,7 +1208,7 @@ export default function GeneratePage() {
                 <button
                   type="button"
                   onClick={() => openSaveModal()}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-none text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  className="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 text-xs font-medium transition-all flex items-center gap-1.5 shadow-sm cursor-pointer rounded-lg"
                 >
                   <Save size={12} /> Save Assessment
                 </button>
@@ -1317,36 +1217,36 @@ export default function GeneratePage() {
           </div>
 
           {generatorLoading ? (
-            <div className="bg-white border border-gray-200 rounded-none p-16 text-center text-gray-500 h-1/2 flex flex-col items-center justify-start space-y-6 no-print shadow-sm min-h-[350px]">
-              <h3 className="text-lg font-extrabold flex items-center gap-2">
+            <div className="bg-white border border-gray-200 p-16 text-center text-gray-500 h-1/2 flex flex-col items-center justify-start space-y-6 no-print shadow-sm min-h-[350px] rounded-xl">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
                 <TimerIcon/>
-                <span className="text-gray-900 font-extrabold">
+                <span className="text-gray-900 font-semibold">
                   Please Wait, It May Take Few Minutes...
                 </span>
               </h3>
               <Loader variant="inline" message="Formulating questions..." className="scale-150 py-8" />
               <div className="space-y-2 max-w-md">
-                <p className="text-[10px] font-black uppercase tracking-wider text-blue-600 animate-pulse flex items-end mx-auto justify-center gap-1">
+                <p className="text-2xs font-medium text-brand-600 flex items-end mx-auto justify-center gap-1">
                  <Lightbulb size={18}/> Did you know?
                 </p>
-                <p className="text-xs text-gray-700 leading-relaxed font-bold italic text-center">
+                <p className="text-xs text-gray-700 leading-relaxed font-medium italic text-center">
                   "{currentFact}"
                 </p>
               </div>
             </div>
           ) : generatedQuestions.length === 0 ? (
-            <div className="bg-white/65 border border-dashed border-gray-300 h-full flex flex-col items-center justify-center p-8 text-center gap-4 text-gray-400 backdrop-blur-sm shadow-sm">
-              <div className="h-16 w-16 bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-400">
-                <Zap size={32} className="text-gray-400 animate-pulse" />
+            <div className="bg-white border border-dashed border-gray-200 h-full flex flex-col items-center justify-center p-8 text-center gap-4 text-gray-500 shadow-sm rounded-xl">
+              <div className="h-16 w-16 bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-500 rounded-lg">
+                <Zap size={32} className="text-gray-500" />
               </div>
               <div>
-                <p className="font-black text-gray-700 text-base">
+                <p className="font-semibold text-gray-700 text-base">
                   {generationMode === "pdf_only" && "Upload documents to begin"}
                   {generationMode === "pdf_context" && "Upload documents & add instructions"}
                   {generationMode === "text_only" && "Provide text instructions to generate"}
                 </p>
                 <p className="text-xs text-gray-500 max-w-[280px] mx-auto mt-2">
-                  {generationMode === "pdf_only" && "Gemini AI will extract key syllabus facts and build your comprehensive exam bank."}
+                  {generationMode === "pdf_only" && "The AI will extract key syllabus facts and build your comprehensive exam bank."}
                   {generationMode === "pdf_context" && "Combine reference literature with your specific focal points and page ranges."}
                   {generationMode === "text_only" && "Standalone AI generation tailored by syllabus, difficulty, grade, and topic."}
                 </p>
@@ -1356,15 +1256,15 @@ export default function GeneratePage() {
             <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
               {/* New Question Draft Form at the top */}
               {newQuestionForm && (
-                <div className="bg-white border border-blue-200 p-5 space-y-4 shadow-md">
+                <div className="bg-white border border-brand-200 p-5 space-y-4 shadow-md rounded-xl">
                   <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-                    <span className="text-xs font-black uppercase tracking-widest text-blue-600">Draft New Question</span>
-                    <button onClick={() => { setNewQuestionForm(null); setNewQuestionError(null); }} className="p-1 text-gray-400 hover:text-gray-600 transition-colors">
+                    <span className="text-xs font-medium text-brand-600">Draft New Question</span>
+                    <button onClick={() => { setNewQuestionForm(null); setNewQuestionError(null); }} className="p-1 text-gray-500 hover:text-gray-600 transition-colors">
                       <X size={14} />
                     </button>
                                   {/* Question Type Options */}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Question Type</label>
+                    <label className="text-2xs font-medium text-gray-500">Question Type</label>
                     <div className="flex flex-wrap gap-2">
                       {[
                         { val: "multiple_choice", label: "Multiple Choice" },
@@ -1387,10 +1287,10 @@ export default function GeneratePage() {
                             });
                             setNewQuestionError(null);
                           }}
-                          className={`px-3 py-1.5 text-xs font-bold border transition-all ${
+                          className={`px-3 py-1.5 text-xs font-medium border transition-all ${
                             newQuestionForm.type === t.val
-                              ? "bg-blue-600 border-blue-600 text-white"
-                              : "bg-gray-50 border-gray-200 text-gray-650 hover:text-gray-900"
+                              ? "bg-brand-600 border-brand-600 text-white"
+                              : "bg-gray-50 border-gray-200 text-gray-600 hover:text-gray-900"
                           }`}
                         >
                           {t.label}
@@ -1401,30 +1301,30 @@ export default function GeneratePage() {
 
                   {/* Question Text */}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Question Text</label>
+                    <label className="text-2xs font-medium text-gray-500">Question Text</label>
                     <textarea
                       value={newQuestionForm.question}
                       onChange={(e) => setNewQuestionForm({ ...newQuestionForm, question: e.target.value })}
                       placeholder="Type the question..."
                       rows={2}
-                      className="w-full bg-white border border-gray-300 px-3 py-2 text-sm font-bold text-gray-900 outline-none focus:border-blue-600 resize-none"
+                      className="w-full bg-white border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 outline-none focus:border-brand-600 resize-none"
                     />
                   </div>
 
                   {/* Diagram image upload for manual question */}
                   {isDiagramType(newQuestionForm.type) && (
                     <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-gray-400 uppercase flex items-center gap-1.5">
-                        <ImageIcon size={11} className="text-violet-600" />{" "}
+                      <label className="text-2xs font-medium text-gray-500 flex items-center gap-1.5">
+                        <ImageIcon size={11} className="text-brand-600" />{" "}
                         Diagram Image
-                        <span className="text-gray-400 normal-case font-normal">
+                        <span className="text-gray-500 normal-case font-normal">
                           (upload or generate)
                         </span>
                       </label>
 
                       {newQuestionForm.type === "diagram_mcq" && (
-                        <div className="space-y-1.5 border border-gray-150 p-3 bg-gray-50/50">
-                          <label className="text-[9px] font-black uppercase tracking-wider text-gray-500 block">
+                        <div className="space-y-1.5 border border-gray-200 p-3 bg-gray-50 rounded-lg">
+                          <label className="text-2xs font-medium text-gray-500 block">
                             Backup image (optional)
                           </label>
                           <input
@@ -1455,7 +1355,7 @@ export default function GeneratePage() {
                                 });
                               }
                             }}
-                            className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-950 font-bold outline-none focus:border-blue-600"
+                            className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-900 font-medium outline-none focus:border-brand-600 rounded-lg"
                           />
                         </div>
                       )}
@@ -1465,9 +1365,9 @@ export default function GeneratePage() {
                           <img
                             src={newQuestionForm.imageUrl}
                             alt="Diagram preview"
-                            className="w-full max-h-40 object-contain border border-violet-200 rounded-none bg-violet-50/30"
+                            className="w-full max-h-40 object-contain border border-brand-200 bg-brand-50/30 rounded-lg"
                           />
-                          <label className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 bg-white border border-gray-300 text-gray-650 hover:text-blue-600 p-1.5 rounded-none shadow-sm cursor-pointer transition-opacity">
+                          <label className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 bg-white border border-gray-200 text-gray-600 hover:text-brand-600 p-1.5 shadow-sm cursor-pointer transition-opacity rounded-xl">
                             <UploadCloud size={11} />
                             <input
                               type="file"
@@ -1481,15 +1381,15 @@ export default function GeneratePage() {
                           </label>
                         </div>
                       ) : (
-                        <label className="border-2 border-dashed border-violet-300 hover:border-violet-500 rounded-none p-5 flex flex-col items-center gap-2 bg-violet-50/30 cursor-pointer transition-colors">
+                        <label className="border-2 border-dashed border-brand-300 hover:border-brand-500 p-5 flex flex-col items-center gap-2 bg-brand-50/30 cursor-pointer transition-colors rounded-xl">
                           <UploadCloud
                             size={20}
-                            className="text-violet-400"
+                            className="text-brand-400"
                           />
-                          <p className="text-xs text-violet-600 font-bold">
+                          <p className="text-xs text-brand-600 font-medium">
                             Upload diagram image
                           </p>
-                          <p className="text-[10px] text-gray-400">
+                          <p className="text-2xs text-gray-500">
                             PNG, JPG, GIF, WebP
                           </p>
                           <input
@@ -1510,11 +1410,11 @@ export default function GeneratePage() {
                   {/* Options & Correct Answer fields based on type */}
                   {(newQuestionForm.type === "multiple_choice" || newQuestionForm.type === "diagram_mcq") && (
                     <div className="space-y-3">
-                      <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Options</label>
+                      <label className="text-2xs font-medium text-gray-500">Options</label>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {newQuestionForm.options.map((opt: string, optIdx: number) => (
                           <div key={optIdx} className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-blue-600">{String.fromCharCode(65 + optIdx)}.</span>
+                            <span className="text-xs font-medium text-brand-600">{String.fromCharCode(65 + optIdx)}.</span>
                             <input
                               value={opt}
                               onChange={(e) => {
@@ -1523,18 +1423,18 @@ export default function GeneratePage() {
                                 setNewQuestionForm({ ...newQuestionForm, options: newOpts });
                               }}
                               placeholder={`Option ${String.fromCharCode(65 + optIdx)}`}
-                              className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-700 outline-none focus:border-blue-600"
+                              className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-700 outline-none focus:border-brand-600"
                             />
                           </div>
                         ))}
                       </div>
 
                       <div className="space-y-1.5 mt-2">
-                        <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 font-bold">Correct Answer</label>
+                        <label className="text-2xs font-medium text-gray-500">Correct Answer</label>
                         <select
                           value={newQuestionForm.correctAnswer}
                           onChange={(e) => setNewQuestionForm({ ...newQuestionForm, correctAnswer: e.target.value })}
-                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-700 outline-none focus:border-blue-600"
+                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-700 outline-none focus:border-brand-600"
                         >
                           <option value="">Select Correct Option</option>
                           {newQuestionForm.options.map((opt: string, optIdx: number) => {
@@ -1552,7 +1452,7 @@ export default function GeneratePage() {
 
                   {newQuestionForm.type === "true_false" && (
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Correct Answer</label>
+                      <label className="text-2xs font-medium text-gray-500">Correct Answer</label>
                       <div className="flex gap-4">
                         {["True", "False"].map((val) => (
                           <label key={val} className="flex items-center gap-2 cursor-pointer text-xs text-gray-700">
@@ -1562,7 +1462,7 @@ export default function GeneratePage() {
                               value={val}
                               checked={newQuestionForm.correctAnswer === val}
                               onChange={() => setNewQuestionForm({ ...newQuestionForm, correctAnswer: val })}
-                              className="accent-blue-600"
+                              className="accent-brand-600"
                             />
                             {val}
                           </label>
@@ -1573,30 +1473,30 @@ export default function GeneratePage() {
 
                   {newQuestionForm.type === "short_answer" && (
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Correct Answer Solution</label>
+                      <label className="text-2xs font-medium text-gray-500">Correct Answer Solution</label>
                       <input
                         value={newQuestionForm.correctAnswer}
                         onChange={(e) => setNewQuestionForm({ ...newQuestionForm, correctAnswer: e.target.value })}
                         placeholder="Enter the expected correct answer..."
-                        className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-700 outline-none focus:border-blue-600"
+                        className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-700 outline-none focus:border-brand-600"
                       />
                     </div>
                   )}
 
                   {/* Explanation */}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Explanation / Reasoning (Optional)</label>
+                    <label className="text-2xs font-medium text-gray-500">Explanation / Reasoning (Optional)</label>
                     <textarea
                       value={newQuestionForm.explanation || ""}
                       onChange={(e) => setNewQuestionForm({ ...newQuestionForm, explanation: e.target.value })}
                       placeholder="Explain why this answer is correct..."
                       rows={2}
-                      className="w-full bg-gray-50 border border-gray-200 px-3 py-2 text-xs text-gray-600 outline-none resize-none italic focus:border-blue-600"
+                      className="w-full bg-gray-50 border border-gray-200 px-3 py-2 text-xs text-gray-600 outline-none resize-none italic focus:border-brand-600"
                     />
                   </div>
 
                   {newQuestionError && (
-                    <div className="p-2.5 bg-red-50 border border-red-200 text-red-600 text-xs">
+                    <div className="p-2.5 bg-red-50 border border-red-200 text-red-600 text-xs rounded-lg">
                       {newQuestionError}
                     </div>
                   )}
@@ -1605,14 +1505,14 @@ export default function GeneratePage() {
                     <button
                       type="button"
                       onClick={() => { setNewQuestionForm(null); setNewQuestionError(null); }}
-                      className="px-3 py-1.5 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-600"
+                      className="px-3 py-1.5 bg-gray-50 hover:bg-gray-100 text-xs font-medium text-gray-600"
                     >
                       Cancel
                     </button>
                     <button
                       type="button"
                       onClick={saveNewQuestion}
-                      className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white shadow-sm"
+                      className="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-xs font-medium text-white shadow-sm"
                     >
                       Save Question
                     </button>
@@ -1639,24 +1539,24 @@ export default function GeneratePage() {
                     setGeneratedQuestions(updated);
                     setDraggedIndex(null);
                   }}
-                  className="bg-white/80 border border-gray-200 p-5 space-y-3 relative transition-all hover:border-blue-500/40 shadow-sm print:bg-white print:border-gray-300 print:text-black print:shadow-none print:p-4 print:mb-4 print:page-break-inside-avoid"
+                  className="bg-white border border-gray-200 p-5 space-y-3 relative transition-all hover:border-brand-500/40 shadow-sm print:bg-white print:border-gray-200 print:text-gray-900 print:shadow-none print:p-4 print:mb-4 print:page-break-inside-avoid rounded-xl"
                 >
                   <div className="flex items-center justify-between gap-2 no-print">
                     <div className="flex items-center gap-2">
-                      <div className="cursor-move p-1 text-gray-400 hover:text-gray-700" title="Drag to reorder">
+                      <div className="cursor-move p-1 text-gray-500 hover:text-gray-700" title="Drag to reorder">
                         <GripVertical size={14} />
                       </div>
-                      <span className="h-6 w-6 bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center font-bold text-[10px] shrink-0">
+                      <span className="h-6 w-6 bg-brand-50 border border-brand-100 text-brand-600 flex items-center justify-center font-medium text-2xs shrink-0 rounded-md">
                         {idx + 1}
                       </span>
                     </div>
-                    <span className="text-[9px] font-black uppercase tracking-widest text-gray-500 flex-1">{q.type.replace(/_/g, " ")}</span>
+                    <span className="text-2xs font-medium capitalize text-gray-500 flex-1">{q.type.replace(/_/g, " ")}</span>
                     {isDiagramType(q.type) && (
-                      <span className="text-[9px] font-black uppercase bg-violet-100 text-violet-700 border border-violet-200 px-1.5 py-0.5 rounded-none mr-2">
+                      <span className="text-2xs font-medium bg-brand-100 text-brand-700 border border-brand-200 px-1.5 py-0.5 mr-2 rounded-sm">
                         Diagram
                       </span>
                     )}
-                    <button onClick={() => removeQuestion(idx)} className="p-1 text-gray-400 hover:text-red-500 transition-colors">
+                    <button onClick={() => removeQuestion(idx)} className="p-1 text-gray-500 hover:text-red-600 transition-colors">
                       <Trash2 size={13} />
                     </button>
                   </div>
@@ -1665,9 +1565,9 @@ export default function GeneratePage() {
                   {isDiagramType(q.type) && (
                     <div className="space-y-2 print:hidden">
                       {q.imageGenerating ? (
-                        <div className="h-48 bg-gradient-to-r from-violet-50 via-purple-50 to-violet-50 border border-violet-200 rounded-none flex flex-col items-center justify-center gap-3 animate-pulse">
-                          <ImageIcon size={28} className="text-violet-400" />
-                          <p className="text-xs text-violet-600 font-bold">
+                        <div className="h-48 bg-brand-50 border border-brand-200 flex flex-col items-center justify-center gap-3 rounded-lg">
+                          <ImageIcon size={28} className="text-brand-400" />
+                          <p className="text-xs text-brand-600 font-medium">
                             Generating diagram with AI...
                           </p>
                         </div>
@@ -1676,13 +1576,13 @@ export default function GeneratePage() {
                           <img
                             src={q.imageUrl}
                             alt={`Diagram for question ${idx + 1}`}
-                            className="w-full max-h-56 object-contain border border-gray-200 rounded-none bg-gray-50"
+                            className="w-full max-h-56 object-contain border border-gray-200 bg-gray-50 rounded-lg"
                           />
                           <div className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                             <button
                               type="button"
                               onClick={() => handleRegenerateImage(idx)}
-                              className="bg-white border border-gray-300 text-gray-650 hover:text-violet-600 p-1.5 rounded-none shadow-sm cursor-pointer"
+                              className="bg-white border border-gray-300 text-gray-600 hover:text-brand-600 p-1.5 shadow-sm cursor-pointer rounded-lg"
                               title="Re-generate with AI"
                             >
                               <RefreshCw size={11} />
@@ -1695,27 +1595,27 @@ export default function GeneratePage() {
                                   [idx]: true,
                                 }))
                               }
-                              className="bg-white border border-gray-300 text-gray-650 hover:text-blue-600 p-1.5 rounded-none shadow-sm cursor-pointer"
+                              className="bg-white border border-gray-300 text-gray-600 hover:text-brand-600 p-1.5 shadow-sm cursor-pointer rounded-lg"
                               title="Edit Image URL or File"
                             >
                               <Edit2 size={11} />
                             </button>
                           </div>
                           {q.imagePending && (
-                            <div className="absolute bottom-2 left-2 bg-amber-50 border border-amber-200 text-amber-700 text-[9px] font-black px-2 py-1 rounded-none uppercase tracking-wider font-bold">
+                            <div className="absolute bottom-2 left-2 bg-amber-50 border border-amber-200 text-amber-700 text-2xs font-medium px-2 py-1 rounded-sm">
                               Will upload to Cloudinary on Save
                             </div>
                           )}
                         </div>
                       ) : (
-                        <div className="border border-dashed border-violet-300 p-6 flex flex-col gap-3 bg-violet-50/10">
+                        <div className="border border-dashed border-brand-300 p-6 flex flex-col gap-3 bg-brand-50/10 rounded-xl">
                           <div className="flex justify-between items-center">
                             <div className="flex items-center gap-1.5">
                               <ImageIcon
                                 size={22}
-                                className="text-violet-400"
+                                className="text-brand-400"
                               />
-                              <p className="text-xs text-violet-600 font-bold">
+                              <p className="text-xs text-brand-600 font-medium">
                                 {q.imageUrl
                                   ? "Modify Diagram Image"
                                   : "No image generated"}
@@ -1730,14 +1630,14 @@ export default function GeneratePage() {
                                     [idx]: false,
                                   }))
                                 }
-                                className="text-[10px] uppercase font-black tracking-wider text-red-650 hover:text-red-855 transition-colors cursor-pointer font-bold"
+                                className="text-2xs font-medium text-red-600 hover:text-red-900 transition-colors cursor-pointer"
                               >
                                 Cancel Edit
                               </button>
                             )}
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-[9px] font-black uppercase tracking-wider text-gray-400 block font-bold">
+                            <label className="text-2xs font-medium text-gray-500 block">
                               Backup image / Custom image
                             </label>
                             <div className="flex gap-2">
@@ -1769,10 +1669,10 @@ export default function GeneratePage() {
                                   }
                                   setGeneratedQuestions(updated);
                                 }}
-                                className="flex-1 bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-955 font-bold outline-none focus:border-blue-600"
+                                className="flex-1 bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-900 font-medium outline-none focus:border-brand-600 rounded-lg"
                               />
                               <label
-                                className="bg-white border border-gray-300 text-gray-650 hover:text-blue-600 px-3 py-1.5 rounded-none shadow-sm cursor-pointer flex items-center gap-1 text-xs font-bold animate-in duration-200"
+                                className="bg-white border border-gray-200 text-gray-600 hover:text-brand-600 px-3 py-1.5 shadow-sm cursor-pointer flex items-center gap-1 text-xs font-medium animate-in duration-200 rounded-xl"
                                 title="Upload custom image"
                               >
                                 <UploadCloud size={14} />
@@ -1795,8 +1695,8 @@ export default function GeneratePage() {
                   )}
 
                   {/* Print-only Question Number and Type */}
-                  <div className="hidden print:flex items-center gap-2 mb-2 text-black">
-                    <span className="text-xs font-black uppercase tracking-widest text-slate-500">
+                  <div className="hidden print:flex items-center gap-2 mb-2 text-gray-900">
+                    <span className="text-xs font-medium text-gray-500">
                       Question {idx + 1} · {q.type.replace("_", " ")}
                     </span>
                   </div>
@@ -1805,9 +1705,9 @@ export default function GeneratePage() {
                     value={q.question}
                     onChange={(e) => updateQuestion(idx, "question", e.target.value)}
                     rows={2}
-                    className="w-full bg-white border border-gray-200 px-3 py-2 text-sm font-bold text-gray-900 outline-none focus:border-blue-600 resize-none print:hidden"
+                    className="w-full bg-white border border-gray-200 px-3 py-2 text-sm font-medium text-gray-900 outline-none focus:border-brand-600 resize-none print:hidden"
                   />
-                  <p className="hidden print:block text-sm font-bold text-slate-900 leading-relaxed">
+                  <p className="hidden print:block text-sm font-medium text-gray-900 leading-relaxed">
                     {q.question}
                   </p>
 
@@ -1826,21 +1726,21 @@ export default function GeneratePage() {
                       <div className="grid grid-cols-2 gap-2 print:hidden">
                         {q.options.map((opt, optIdx) => (
                           <div key={optIdx} className="flex items-center gap-2">
-                            <span className="text-[10px] font-black text-blue-600 shrink-0">{String.fromCharCode(65 + optIdx)}.</span>
+                            <span className="text-2xs font-medium text-brand-600 shrink-0">{String.fromCharCode(65 + optIdx)}.</span>
                             <input
                               value={opt}
                               onChange={(e) => updateOption(idx, optIdx, e.target.value)}
-                              className="w-full bg-white border border-gray-200 px-2 py-1.5 text-xs text-gray-700 outline-none focus:border-blue-600"
+                              className="w-full bg-white border border-gray-200 px-2 py-1.5 text-xs text-gray-700 outline-none focus:border-brand-600"
                             />
                           </div>
                         ))}
                       </div>
                       
-                      <div className="hidden print:grid grid-cols-2 gap-4 mt-2 text-black">
+                      <div className="hidden print:grid grid-cols-2 gap-4 mt-2 text-gray-900">
                         {q.options.map((opt, optIdx) => (
                           <div key={optIdx} className="flex items-start gap-2 text-xs">
-                            <span className="font-extrabold text-slate-700">{String.fromCharCode(65 + optIdx)}.</span>
-                            <span className="text-slate-800">{opt}</span>
+                            <span className="font-semibold text-gray-700">{String.fromCharCode(65 + optIdx)}.</span>
+                            <span className="text-gray-800">{opt}</span>
                           </div>
                         ))}
                       </div>
@@ -1851,34 +1751,34 @@ export default function GeneratePage() {
                   <div className={`space-y-2 mt-3 ${!printConfig.includeAnswers ? "print:hidden" : ""}`}>
                     {/* Screen edit controls (hidden on print) */}
                     <div className="space-y-1.5 print:hidden">
-                      <label className="text-[9px] font-black uppercase tracking-wider text-blue-600">Correct Answer</label>
+                      <label className="text-2xs font-medium text-brand-600">Correct Answer</label>
                       <input
                         value={q.correctAnswer}
                         onChange={(e) => updateQuestion(idx, "correctAnswer", e.target.value)}
-                        className="w-full bg-green-50/50 border border-green-200 px-3 py-1.5 text-xs text-blue-800 outline-none focus:border-blue-600"
+                        className="w-full bg-emerald-50/50 border border-emerald-200 px-3 py-1.5 text-xs text-brand-800 outline-none focus:border-brand-600"
                       />
                     </div>
 
                     {q.explanation !== undefined && (
                       <div className="space-y-1.5 print:hidden">
-                        <label className="text-[9px] font-black uppercase tracking-wider text-gray-400">Explanation</label>
+                        <label className="text-2xs font-medium text-gray-500">Explanation</label>
                         <textarea
                           value={q.explanation}
                           onChange={(e) => updateQuestion(idx, "explanation", e.target.value)}
                           rows={2}
-                          className="w-full bg-gray-50 border border-gray-200 px-3 py-1.5 text-xs text-gray-600 outline-none focus:border-blue-600 resize-none italic"
+                          className="w-full bg-gray-50 border border-gray-200 px-3 py-1.5 text-xs text-gray-600 outline-none focus:border-brand-600 resize-none italic"
                         />
                       </div>
                     )}
 
                     {/* Print-only Answers & Explanations */}
-                    <div className="hidden print:block p-3 bg-slate-50 border border-slate-200 rounded-none space-y-1.5 text-xs text-black">
-                      <p className="font-extrabold text-emerald-700">
-                        ✔ Correct Answer: <span className="text-slate-950 font-black">{q.correctAnswer}</span>
+                    <div className="hidden print:block p-3 bg-gray-50 border border-gray-200 space-y-1.5 text-xs text-gray-900 rounded-lg">
+                      <p className="font-semibold text-emerald-700">
+                        ✔ Correct Answer: <span className="text-gray-900 font-semibold">{q.correctAnswer}</span>
                       </p>
                       {q.explanation && (
-                        <p className="text-[11px] text-slate-600 italic leading-relaxed">
-                          <span className="font-bold uppercase text-[9px] tracking-wider not-italic text-slate-500 block mb-0.5">Explanation / Reasoning</span>
+                        <p className="text-2xs text-gray-600 italic leading-relaxed">
+                          <span className="font-medium text-2xs not-italic text-gray-500 block mb-0.5">Explanation / Reasoning</span>
                           {q.explanation}
                         </p>
                       )}
@@ -1889,7 +1789,7 @@ export default function GeneratePage() {
 
               {/* Last Page PDF Footer / Generated By Sign */}
               {activePrintMode === "pdf" && printConfig.generatedBy && printConfig.generatedBy.trim() !== "" && (
-                <div className="hidden print:block mt-16 pt-4 border-t border-slate-200/60 text-right opacity-45 text-[10px] font-black uppercase tracking-widest text-slate-900">
+                <div className="hidden print:block mt-16 pt-4 border-t border-gray-200/60 text-right opacity-45 text-2xs font-medium text-gray-900">
                   Generated by: {printConfig.generatedBy.trim()}
                 </div>
               )}
@@ -1900,18 +1800,18 @@ export default function GeneratePage() {
 
       {/* Save Modal */}
       {showSaveModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-gray-200 w-full max-w-lg rounded-none p-8 space-y-6 shadow-2xl overflow-y-auto max-h-[90vh]">
+        <div className="fixed inset-0 z-50 bg-gray-950/60 flex items-center justify-center p-4">
+          <div className="bg-white border border-gray-200 w-full max-w-lg p-8 space-y-6 shadow-lg overflow-y-auto max-h-[90vh] rounded-xl">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div>
-                <h3 className="text-xl font-bold text-gray-900">Save Assessment</h3>
-                <p className="text-[10px] text-gray-500 mt-0.5">Commit assessment details to database</p>
+                <h3 className="text-xl font-semibold text-gray-900">Save Assessment</h3>
+                <p className="text-2xs text-gray-500 mt-0.5">Commit assessment details to database</p>
               </div>
-              <button onClick={() => setShowSaveModal(false)} className="p-2 hover:bg-gray-100 rounded-none text-gray-500 cursor-pointer"><X size={16} /></button>
+              <button onClick={() => setShowSaveModal(false)} className="p-2 hover:bg-gray-100 text-gray-500 cursor-pointer rounded-lg"><X size={16} /></button>
             </div>
 
             {generatedQuestions.some((q) => q.imagePending) && (
-              <div className="flex items-start gap-2 p-3 bg-violet-50 border border-violet-200 rounded-none text-xs text-violet-750 font-bold">
+              <div className="flex items-start gap-2 p-3 bg-brand-50 border border-brand-200 text-xs text-brand-700 font-medium rounded-lg">
                 <ImageIcon size={13} className="shrink-0 mt-0.5" />
                 <span>
                   <strong>
@@ -1925,58 +1825,47 @@ export default function GeneratePage() {
             <form onSubmit={handleSaveAssessment} className="space-y-4">
               {/* Assessment Name */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">Assessment Name</label>
+                <label className="text-2xs font-medium text-gray-600 block">Assessment Name</label>
                 <input
                   type="text"
                   required
                   value={printConfig.assessmentName}
                   onChange={(e) => setPrintConfig({ ...printConfig, assessmentName: e.target.value })}
                   placeholder="e.g. Chapter 3 Biology Quiz"
-                  className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                  className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                 />
               </div>
 
               {/* School Name select dropdown */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">School Name</label>
-                <select
-                  value={printConfig.schoolName}
-                  onChange={(e) => setPrintConfig({ ...printConfig, schoolName: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
-                >
-                  <option value="ACHARIYA WORLD CLASS EDUCATION">ACHARIYA WORLD CLASS EDUCATION</option>
-                  {allschoolsdata.map((school) => (
-                    <option key={school.id} value={school.name}>
-                      {school.name}
-                    </option>
-                  ))}
-                </select>
+                <label className="text-2xs font-medium text-gray-600 block">School Name</label>
+                <CampusSelect value={printConfig.schoolName} onChange={(schoolName) => setPrintConfig({ ...printConfig, schoolName })} extra={GROUP_NAME} />
               </div>
 
               {/* Subject & Lesson */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">Subject</label>
+                  <label className="text-2xs font-medium text-gray-600 block">Subject</label>
                   <input
                     type="text"
                     required
                     value={printConfig.subject}
                     onChange={(e) => setPrintConfig({ ...printConfig, subject: e.target.value })}
                     placeholder="e.g. Biology"
-                    className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                    className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block flex justify-between">
+                  <label className="text-2xs font-medium text-gray-600 block flex justify-between">
                     <span>Lesson</span>
-                    <span className="text-[8px] text-gray-400 font-normal">Optional</span>
+                    <span className="text-2xs text-gray-500 font-normal">Optional</span>
                   </label>
                   <input
                     type="text"
                     value={printConfig.lesson}
                     onChange={(e) => setPrintConfig({ ...printConfig, lesson: e.target.value })}
                     placeholder="e.g. Cell Division"
-                    className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                    className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                   />
                 </div>
               </div>
@@ -1986,25 +1875,25 @@ export default function GeneratePage() {
                 {/* Left Column: Date & Day Stack */}
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">Date</label>
+                    <label className="text-2xs font-medium text-gray-600 block">Date</label>
                     <input
                       type="text"
                       required
                       value={printConfig.date}
                       onChange={(e) => setPrintConfig({ ...printConfig, date: e.target.value })}
                       placeholder="e.g. 21/05/2026"
-                      className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                      className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">Day</label>
+                    <label className="text-2xs font-medium text-gray-600 block">Day</label>
                     <input
                       type="text"
                       required
                       value={printConfig.day}
                       onChange={(e) => setPrintConfig({ ...printConfig, day: e.target.value })}
                       placeholder="e.g. Thursday"
-                      className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                      className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                     />
                   </div>
                 </div>
@@ -2012,25 +1901,25 @@ export default function GeneratePage() {
                 {/* Right Column: Grade & Duration Stack */}
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">Grade</label>
+                    <label className="text-2xs font-medium text-gray-600 block">Grade</label>
                     <input
                       type="text"
                       required
                       value={printConfig.grade}
                       onChange={(e) => setPrintConfig({ ...printConfig, grade: e.target.value })}
                       placeholder="e.g. 5th Grade"
-                      className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                      className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block">Duration</label>
+                    <label className="text-2xs font-medium text-gray-600 block">Duration</label>
                     <input
                       type="text"
                       required
                       value={printConfig.duration}
                       onChange={(e) => setPrintConfig({ ...printConfig, duration: e.target.value })}
                       placeholder="e.g. 30 Minutes"
-                      className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                      className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                     />
                   </div>
                 </div>
@@ -2038,44 +1927,27 @@ export default function GeneratePage() {
 
               {/* Generated By */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 block flex justify-between">
+                <label className="text-2xs font-medium text-gray-600 block flex justify-between">
                   <span>Generated By</span>
-                  <span className="text-[8px] text-gray-400 font-normal">Optional</span>
+                  <span className="text-2xs text-gray-500 font-normal">Optional</span>
                 </label>
                 <input
                   type="text"
                   value={printConfig.generatedBy}
                   onChange={(e) => setPrintConfig({ ...printConfig, generatedBy: e.target.value })}
                   placeholder="e.g. Mr. Rajesh Kumar"
-                  className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                  className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                 />
               </div>
 
-              {/* Visibility Scope */}
-              <div className="flex items-center justify-between p-4 bg-gray-50 border border-gray-200 rounded-none">
-                <div>
-                  <p className="text-xs font-bold text-gray-800">Visibility Scope</p>
-                  <p className="text-[10px] text-gray-500 mt-0.5">Public = visible to all activated teachers</p>
-                </div>
-                <div className="flex gap-3">
-                  {[{ val: false, label: "Private" }, { val: true, label: "Public" }].map(({ val, label }) => (
-                    <button key={label} type="button" onClick={() => setSaveForm({ ...saveForm, isPublic: val })}
-                      className={`px-3 py-1.5 rounded-none text-[11px] font-bold border transition-all ${
-                        saveForm.isPublic === val ? "bg-blue-600 border-blue-600 text-white cursor-pointer" : "bg-white border-gray-300 text-gray-700 cursor-pointer"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <SharingField panel="teacher" value={sharing} onChange={setSharing} />
 
               {saveError && <p className="text-xs text-red-600 flex items-center gap-1"><AlertCircle size={12} />{saveError}</p>}
 
               <button type="submit" disabled={saveLoading}
-                className="w-full bg-brand-red hover:bg-brand-red/90 disabled:opacity-50 py-3.5 rounded-none font-bold text-sm flex items-center justify-center gap-2 transition-all text-white cursor-pointer"
+                className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 py-3.5 font-medium text-sm flex items-center justify-center gap-2 transition-all text-white cursor-pointer rounded-lg"
               >
-                {saveLoading ? <><LoaderIcon size={14} className="animate-spin" /> Saving...</> : <><Save size={14} /> Save to Database</>}
+                {saveLoading ? <><Spinner size={14} /> Saving...</> : <><Save size={14} /> Save to Database</>}
               </button>
             </form>
           </div>
@@ -2084,19 +1956,19 @@ export default function GeneratePage() {
 
       {/* Print / Export Config Modal */}
       {showPrintConfigModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 no-print animate-in fade-in duration-200">
-          <div className="bg-white border border-gray-200 w-full max-w-lg rounded-none p-8 space-y-6 shadow-2xl overflow-y-auto max-h-[90vh]">
+        <div className="fixed inset-0 z-50 bg-gray-950/60 flex items-center justify-center p-4 no-print animate-in fade-in duration-200">
+          <div className="bg-white border border-gray-200 w-full max-w-lg p-8 space-y-6 shadow-lg overflow-y-auto max-h-[90vh] rounded-xl">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div>
-                <h3 className="text-lg font-black text-gray-900">
+                <h3 className="text-lg font-semibold text-gray-900">
                   {activePrintMode === "pdf" ? "Export Assessment as PDF" : "Print Assessment Exam"}
                 </h3>
-                <p className="text-[10px] text-gray-500 mt-0.5">Configure exam print layout fields</p>
+                <p className="text-2xs text-gray-500 mt-0.5">Configure exam print layout fields</p>
               </div>
               <button
                 onClick={() => setShowPrintConfigModal(false)}
                 type="button"
-                className="p-2 hover:bg-gray-100 rounded-none text-gray-500 transition-colors cursor-pointer"
+                className="p-2 hover:bg-gray-100 text-gray-500 transition-colors cursor-pointer rounded-lg"
               >
                 <X size={16} />
               </button>
@@ -2104,7 +1976,7 @@ export default function GeneratePage() {
             
             {/* Format Choice: Questions Only vs With Answer Key */}
             <div className="space-y-2">
-              <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">
+              <label className="text-2xs font-medium text-gray-600 block">
                 Answer Key Option
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -2116,9 +1988,9 @@ export default function GeneratePage() {
                     key={label}
                     onClick={() => setPrintConfig({ ...printConfig, includeAnswers: value })}
                     type="button"
-                    className={`py-2.5 px-4 rounded-none border text-center font-bold transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2.5 px-4 border text-center font-medium transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer rounded-lg ${
                       printConfig.includeAnswers === value
-                        ? "bg-blue-50 border-blue-600 text-blue-600 shadow-sm"
+                        ? "bg-brand-50 border-brand-600 text-brand-600 shadow-sm"
                         : "bg-white border-gray-300 text-gray-600 hover:bg-gray-50"
                     }`}
                   >
@@ -2133,57 +2005,46 @@ export default function GeneratePage() {
             <div className="space-y-4">
               {/* Assessment Name */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">Assessment Name</label>
+                <label className="text-2xs font-medium text-gray-600 block">Assessment Name</label>
                 <input
                   type="text"
                   value={printConfig.assessmentName}
                   onChange={(e) => setPrintConfig({ ...printConfig, assessmentName: e.target.value })}
                   placeholder="e.g. Chapter 3 Biology Quiz"
-                  className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                  className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                 />
               </div>
 
               {/* School Name select dropdown */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">School Name</label>
-                <select
-                  value={printConfig.schoolName}
-                  onChange={(e) => setPrintConfig({ ...printConfig, schoolName: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
-                >
-                  <option value="ACHARIYA WORLD CLASS EDUCATION">ACHARIYA WORLD CLASS EDUCATION</option>
-                  {allschoolsdata.map((school) => (
-                    <option key={school.id} value={school.name}>
-                      {school.name}
-                    </option>
-                  ))}
-                </select>
+                <label className="text-2xs font-medium text-gray-600 block">School Name</label>
+                <CampusSelect value={printConfig.schoolName} onChange={(schoolName) => setPrintConfig({ ...printConfig, schoolName })} extra={GROUP_NAME} />
               </div>
 
               {/* Subject & Lesson */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">Subject</label>
+                  <label className="text-2xs font-medium text-gray-600 block">Subject</label>
                   <input
                     type="text"
                     value={printConfig.subject}
                     onChange={(e) => setPrintConfig({ ...printConfig, subject: e.target.value })}
                     placeholder="e.g. Biology"
-                    className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                    className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block flex justify-between">
+                  <label className="text-2xs font-medium text-gray-600 block flex justify-between">
                     <span>Lesson</span>
-                    <span className="text-[8px] text-gray-400 font-normal">Optional</span>
+                    <span className="text-2xs text-gray-500 font-normal">Optional</span>
                   </label>
                   <input
                     type="text"
                     value={printConfig.lesson}
                     onChange={(e) => setPrintConfig({ ...printConfig, lesson: e.target.value })}
                     placeholder="e.g. Cell Division"
-                    className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                    className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                   />
                 </div>
               </div>
@@ -2193,23 +2054,23 @@ export default function GeneratePage() {
                 {/* Left Column: Date & Day Stack */}
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">Date</label>
+                    <label className="text-2xs font-medium text-gray-600 block">Date</label>
                     <input
                       type="text"
                       value={printConfig.date}
                       onChange={(e) => setPrintConfig({ ...printConfig, date: e.target.value })}
                       placeholder="e.g. 21/05/2026"
-                      className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                      className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">Day</label>
+                    <label className="text-2xs font-medium text-gray-600 block">Day</label>
                     <input
                       type="text"
                       value={printConfig.day}
                       onChange={(e) => setPrintConfig({ ...printConfig, day: e.target.value })}
                       placeholder="e.g. Thursday"
-                      className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                      className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                     />
                   </div>
                 </div>
@@ -2217,23 +2078,23 @@ export default function GeneratePage() {
                 {/* Right Column: Grade & Duration Stack */}
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">Grade</label>
+                    <label className="text-2xs font-medium text-gray-600 block">Grade</label>
                     <input
                       type="text"
                       value={printConfig.grade}
                       onChange={(e) => setPrintConfig({ ...printConfig, grade: e.target.value })}
                       placeholder="e.g. 5th Grade"
-                      className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                      className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block">Duration</label>
+                    <label className="text-2xs font-medium text-gray-600 block">Duration</label>
                     <input
                       type="text"
                       value={printConfig.duration}
                       onChange={(e) => setPrintConfig({ ...printConfig, duration: e.target.value })}
                       placeholder="e.g. 30 Minutes"
-                      className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                      className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                     />
                   </div>
                 </div>
@@ -2241,16 +2102,16 @@ export default function GeneratePage() {
 
               {/* Generated By (Optional) */}
               <div className="space-y-1.5 animate-in fade-in duration-200">
-                <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600 block flex justify-between">
+                <label className="text-2xs font-medium text-gray-600 block flex justify-between">
                   <span>Generated By</span>
-                  <span className="text-[8px] text-gray-400 font-normal">Optional</span>
+                  <span className="text-2xs text-gray-500 font-normal">Optional</span>
                 </label>
                 <input
                   type="text"
                   value={printConfig.generatedBy}
                   onChange={(e) => setPrintConfig({ ...printConfig, generatedBy: e.target.value })}
                   placeholder="e.g. Mr. Rajesh Kumar"
-                  className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                  className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                 />
               </div>
             </div>
@@ -2260,7 +2121,7 @@ export default function GeneratePage() {
               <button
                 type="button"
                 onClick={() => setShowPrintConfigModal(false)}
-                className="flex-1 bg-gray-100 hover:bg-gray-200 py-3 rounded-none font-bold text-xs text-gray-700 hover:text-gray-900 transition-colors cursor-pointer"
+                className="flex-1 bg-gray-100 hover:bg-gray-200 py-3 font-medium text-xs text-gray-700 hover:text-gray-900 transition-colors cursor-pointer rounded-lg"
               >
                 Cancel
               </button>
@@ -2273,12 +2134,12 @@ export default function GeneratePage() {
                   onClick={() => {
                     setTimeout(() => setShowPrintConfigModal(false), 500);
                   }}
-                  className="flex-1 bg-brand-red hover:bg-brand-red/90 py-3 rounded-none font-bold text-xs flex items-center justify-center gap-1.5 transition-all text-white no-underline text-center cursor-pointer shadow-md shadow-red-600/10"
+                  className="flex-1 bg-brand-600 hover:bg-brand-700 py-3 font-medium text-xs flex items-center justify-center gap-1.5 transition-all text-white no-underline text-center cursor-pointer shadow-md rounded-xl"
                 >
                   {({ loading, error }) => (
                     loading ? (
                       <>
-                        <LoaderIcon size={13} className="animate-spin" />
+                        <Spinner size={13} />
                         Generating...
                       </>
                     ) : error ? (
@@ -2295,7 +2156,7 @@ export default function GeneratePage() {
                 <button
                   onClick={handlePrint}
                   type="button"
-                  className="flex-1 py-3 rounded-none font-bold text-xs flex items-center justify-center gap-1.5 transition-all text-white bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-600/10 cursor-pointer"
+                  className="flex-1 py-3 font-medium text-xs flex items-center justify-center gap-1.5 transition-all text-white bg-brand-600 hover:bg-brand-700 shadow-md cursor-pointer rounded-lg"
                 >
                   <Printer size={13} />
                   Print Exam

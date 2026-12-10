@@ -29,6 +29,10 @@ export async function GET(
       return NextResponse.json({ message: "Access Denied: Invalid token." }, { status: 401 });
     }
 
+    if (decoded.role !== "Director") {
+      return NextResponse.json({ message: "Access Denied: Director only." }, { status: 403 });
+    }
+
     const decodedEmail = decodeURIComponent(email).toLowerCase().trim();
 
     // Fetch all participant attempts matching the email address

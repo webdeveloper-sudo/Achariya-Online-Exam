@@ -203,7 +203,7 @@ ${rubric.map((r) => `- ${r.criterion} (max ${r.marks})${r.descriptor ? ": " + r.
 Return JSON: {"breakdown":[{"criterion":"<exact rubric criterion>","marks":<number>}],"feedback":"<2 sentences; mention which points were covered>"}`;
   const result = await generateJSON({
     prompt,
-    parts: [{ inlineData: { mimeType, data: buf.toString("base64") } }],
+    files: [{ mimeType, data: buf }],
     jsonSchema: GRADE_SCHEMA,
     temperature: 0.1,
     label: "grade-speaking",
@@ -271,14 +271,14 @@ export function summarise(paper: Paper, items: Record<string, ScoreItem>): Score
 /** Run AI grading for every "pending" item. Failed items stay pending for manual marking. */
 export async function gradePending(paper: Paper, answers: Record<string, unknown>, detail: ScoreDetail): Promise<ScoreDetail> {
   const items = { ...detail.items };
-  const jobs: Promise<void>[] = [];
+  const jobs: (() => Promise<void>)[] = [];
   for (const section of paper.sections)
     for (const part of section.parts)
       for (const q of part.questions) {
         if (items[q.id]?.status !== "pending") continue;
         const raw = String(answers[q.id] ?? "");
         jobs.push(
-          (async () => {
+          async () => {
             try {
               items[q.id] =
                 q.type === "speaking" ? await gradeSpeaking(q, raw, section, part) : await gradeText(q, raw, section, part);
@@ -286,11 +286,11 @@ export async function gradePending(paper: Paper, answers: Record<string, unknown
               console.error(`[paper-grade] ${q.id} failed:`, err?.message);
               items[q.id] = { ...items[q.id], feedback: "Automatic marking failed — please mark manually." };
             }
-          })(),
+          },
         );
       }
-  // Small batches keep us inside Gemini rate limits.
-  for (let i = 0; i < jobs.length; i += 4) await Promise.all(jobs.slice(i, i + 4));
+  // Small batches keep us inside the AI rate limits.
+  for (let i = 0; i < jobs.length; i += 4) await Promise.all(jobs.slice(i, i + 4).map((run) => run()));
   const out = summarise(paper, items);
   out.grading = false;
   out.gradedAt = new Date().toISOString();

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
+import { canOpenPage } from "@/lib/access";
+import { sharingData, SharingError } from "@/lib/campuses";
 
 const JWT_SECRET = process.env.JWT_SECRET || "achariya_secure_jwt_secret_key_987654321";
 
@@ -31,7 +33,7 @@ export async function GET(
     }
 
     // Allowed if Admin, or Owner, or it is a public template
-    const isAdmin = decoded.role === "Admin";
+    const isAdmin = await canOpenPage(decoded, "recruiter_assessments");
     const isOwner = assessment.createdById === decoded.id;
     const isAllowed = isAdmin || isOwner || assessment.isPublic;
 
@@ -78,7 +80,7 @@ export async function PUT(
       return NextResponse.json({ message: "Assessment not found." }, { status: 404 });
     }
 
-    const isAdmin = decoded.role === "Admin";
+    const isAdmin = decoded.role === "Director"; // page access only allows viewing
     const isOwner = assessment.createdById === decoded.id;
 
     if (!isAdmin && !isOwner) {
@@ -88,14 +90,12 @@ export async function PUT(
     const body = await request.json();
     const {
       title,
-      isPublic,
       teaching,
       department,
       duration,
       date,
       day,
       position,
-      recruitmentFor,
       questions,
     } = body;
 
@@ -103,14 +103,13 @@ export async function PUT(
       where: { id },
       data: {
         title: title !== undefined ? title : assessment.title,
-        isPublic: isPublic !== undefined ? isPublic : assessment.isPublic,
         teaching: teaching !== undefined ? teaching : assessment.teaching,
         department: department !== undefined ? department : assessment.department,
         duration: duration !== undefined ? parseInt(duration, 10) : assessment.duration,
         date: date !== undefined ? date : assessment.date,
         day: day !== undefined ? day : assessment.day,
         position: position !== undefined ? position : assessment.position,
-        recruitmentFor: recruitmentFor !== undefined ? recruitmentFor : assessment.recruitmentFor,
+        ...(await sharingData("recruitment", body)),
         questions: questions !== undefined ? (typeof questions === "string" ? JSON.parse(questions) : questions) : assessment.questions,
       },
     });
@@ -121,6 +120,7 @@ export async function PUT(
       assessment: updated,
     });
   } catch (error: any) {
+    if (error instanceof SharingError) return NextResponse.json({ message: error.message }, { status: 400 });
     console.error("Error updating recruitment assessment:", error);
     return NextResponse.json(
       { message: "Internal server error: " + error.message },
@@ -155,7 +155,7 @@ export async function DELETE(
       return NextResponse.json({ message: "Assessment not found." }, { status: 404 });
     }
 
-    const isAdmin = decoded.role === "Admin";
+    const isAdmin = decoded.role === "Director"; // page access only allows viewing
     const isOwner = assessment.createdById === decoded.id;
 
     if (!isAdmin && !isOwner) {

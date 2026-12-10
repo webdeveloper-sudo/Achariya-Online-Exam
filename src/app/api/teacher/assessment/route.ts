@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
+import { canUse } from "@/lib/campuses";
 
 export async function GET(request: Request) {
   try {
@@ -33,10 +34,28 @@ export async function GET(request: Request) {
       orderBy: { createdAt: "desc" }
     });
 
+    // Private assessments of colleagues on the same campus, and student papers
+    // the director shared with this campus.
+    const me = await prisma.teacher.findUnique({ where: { id: decoded.id }, select: { id: true, campusId: true } });
+    const schoolAssessments = me?.campusId
+      ? await prisma.assessment.findMany({
+          where: { createdById: { not: me.id }, isPublic: false, campusIds: { has: me.campusId } },
+          orderBy: { createdAt: "desc" }
+        })
+      : [];
+    const fromDirector = me
+      ? await prisma.directorAssessment.findMany({
+          where: { audience: "students", OR: [{ isPublic: true }, ...(me.campusId ? [{ campusIds: { has: me.campusId } }] : [])] },
+          orderBy: { createdAt: "desc" }
+        })
+      : [];
+
     return NextResponse.json({
       success: true,
       myAssessments,
-      publicAssessments
+      publicAssessments,
+      schoolAssessments,
+      directorAssessments: fromDirector.filter((a) => me && canUse(me, a))
     });
   } catch (error: any) {
     console.error("Error retrieving assessments:", error);

@@ -47,8 +47,6 @@ export async function POST(request: Request) {
       },
     });
 
-    console.log(`[Email Service] Generated OTP for ${teacher.email}: ${otp}`);
-
     // Deliver email using nodemailer
     const emailSent = await sendEmail(
       teacher.email,
@@ -92,6 +90,9 @@ export async function POST(request: Request) {
       return NextResponse.json({
         message: `OTP sent successfully to ${masked}`,
       });
+    } else if (process.env.NODE_ENV === "production") {
+      // Never hand the code to the browser on a live site: it is the proof of owning the email.
+      return NextResponse.json({ message: "The email could not be sent. Please try again later or contact the director." }, { status: 502 });
     } else {
       // Fallback to dev mode simulation if email dispatch fails or credentials missing
       return NextResponse.json({

@@ -2,15 +2,15 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
-import Loader from "@/components/Loader";
+import Loader, { Spinner } from "@/components/Loader";
 import PaperPlayer from "@/components/paper/PaperPlayer";
 import { mediaNeeds, requestMediaAccess, uploadCandidateRecording } from "@/lib/paper/client";
 import { ConfirmDialog } from "@/components/paper/ui";
 import {
-  Clock, AlertTriangle, RefreshCw, CheckCircle2,
+  Clock, AlertTriangle, CheckCircle2,
   ShieldAlert, FileText, ArrowRight, Maximize, User, Mail, Phone, GraduationCap, Building2, Briefcase
 } from "lucide-react";
-import { allschoolsdata } from "@/app/recruitment/generate/page";
+import { useCampuses } from "@/components/CampusFields";
 
 interface Question {
   id: string;
@@ -21,6 +21,7 @@ interface Question {
 }
 
 interface Assessment {
+  campusIds?: string[];
   id: string;
   title: string;
   duration: number;
@@ -42,6 +43,10 @@ export default function TeacherLivePage() {
   // Sessions launched for students ask for class details instead of staff details.
   const [audience, setAudience] = useState<"teachers" | "students">("teachers");
   const forStudents = audience === "students";
+  // Only the campuses this assessment is for (none listed = every campus).
+  const allCampuses = useCampuses();
+  const allowedCampuses = assessment?.campusIds;
+  const campuses = allCampuses.filter((c) => !allowedCampuses?.length || allowedCampuses.includes(c.id));
   const [startedAt, setStartedAt] = useState<string | null>(null);
   const [duration, setDuration] = useState<number>(30); // in minutes
   const [reconnecting, setReconnecting] = useState(false);
@@ -428,7 +433,7 @@ export default function TeacherLivePage() {
   const handleLookupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!lookupQuery.trim()) {
-      setLookupError("Please enter Employee ID or Email.");
+      setLookupError(forStudents ? "Please enter your roll or admission number." : "Please enter Employee ID or Email.");
       return;
     }
     setSearchingLookup(true);
@@ -443,7 +448,7 @@ export default function TeacherLivePage() {
 
       setFormUserId(data.teacher.userId || "");
       setFormName(data.teacher.userName || "");
-      setFormBranch(data.teacher.branch || "");
+      setFormBranch(campuses.find((c) => c.name === data.teacher.branch)?.name ?? "");
       setFormDesignation(data.teacher.designation || "");
       setFormEmail(data.teacher.email || "");
       setFormPhone(data.teacher.mobileNo || "");
@@ -582,13 +587,13 @@ export default function TeacherLivePage() {
   if (error) {
     return (
       <div className="min-h-screen bg-transparent flex flex-col items-center justify-center text-gray-900 p-6">
-        <div className="max-w-md w-full bg-white border border-gray-200 rounded-none p-8 text-center space-y-4 shadow-sm">
-          <div className="mx-auto h-12 w-12 rounded-none bg-red-50 border border-red-200 text-red-500 flex items-center justify-center">
+        <div className="max-w-md w-full bg-white border border-gray-200 p-8 text-center space-y-4 shadow-sm rounded-xl">
+          <div className="mx-auto h-12 w-12 bg-red-50 border border-red-200 text-red-600 flex items-center justify-center rounded-lg">
             <AlertTriangle size={24} />
           </div>
-          <h2 className="text-xl font-black text-gray-900">Assessment Inaccessible</h2>
+          <h2 className="text-xl font-semibold text-gray-900">Assessment Inaccessible</h2>
           <p className="text-sm text-gray-500 leading-relaxed">{error}</p>
-          <button onClick={fetchSessionStatus} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-none font-bold text-sm transition-all">
+          <button onClick={fetchSessionStatus} className="w-full bg-brand-600 hover:bg-brand-700 text-white py-3 font-medium text-sm transition-all rounded-lg">
             Retry Connection
           </button>
         </div>
@@ -599,22 +604,22 @@ export default function TeacherLivePage() {
   // TERMINATED SCREEN (DISQUALIFIED TEACHER - Tab switches exceed limit)
   if (isTerminated) {
     return (
-      <div className="min-h-screen bg-transparent font-sans flex relative overflow-hidden items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-red-200 rounded-none p-8 text-center space-y-6 shadow-sm">
-          <div className="mx-auto h-16 w-16 rounded-none bg-red-50 border border-red-200 text-red-500 flex items-center justify-center animate-pulse">
+      <div className="min-h-screen bg-transparent flex relative overflow-hidden items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-red-200 p-8 text-center space-y-6 shadow-sm rounded-xl">
+          <div className="mx-auto h-16 w-16 bg-red-50 border border-red-200 text-red-600 flex items-center justify-center rounded-lg">
             <ShieldAlert size={32} />
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-2xl font-black text-gray-900">Assessment Session Terminated</h2>
+            <h2 className="text-2xl font-semibold text-gray-900">Assessment Session Terminated</h2>
             <p className="text-sm text-gray-500 leading-relaxed">
               We noticed multiple tab switches or focus switches. To preserve exam integrity, this teacher evaluation session has been locked.
             </p>
-            <div className="p-4 bg-gray-50 border border-gray-200 rounded-none text-left space-y-2 mt-4">
-              <p className="text-xs text-gray-500">Teacher: <span className="font-bold text-gray-700">{teacherInfo?.name}</span></p>
-              <p className="text-xs text-gray-500">Employee ID: <span className="font-bold text-gray-700">{teacherInfo?.userId}</span></p>
-              <p className="text-xs text-gray-500">Assessment: <span className="font-bold text-blue-600">{assessment?.title}</span></p>
-              <p className="text-xs text-red-600 font-bold uppercase tracking-wider">Integrity Status: Disqualified (Tab Violation)</p>
+            <div className="p-4 bg-gray-50 border border-gray-200 text-left space-y-2 mt-4 rounded-lg">
+              <p className="text-xs text-gray-500">Teacher: <span className="font-medium text-gray-700">{teacherInfo?.name}</span></p>
+              <p className="text-xs text-gray-500">Employee ID: <span className="font-medium text-gray-700">{teacherInfo?.userId}</span></p>
+              <p className="text-xs text-gray-500">Assessment: <span className="font-medium text-brand-600">{assessment?.title}</span></p>
+              <p className="text-xs text-red-600 font-medium">Integrity Status: Disqualified (Tab Violation)</p>
             </div>
             <p className="text-sm text-emerald-600 font-medium mt-4">
               The session details and logs have been recorded for review by the Director.
@@ -626,7 +631,7 @@ export default function TeacherLivePage() {
               localStorage.removeItem(`director_teacher_${token}`);
               router.push("/");
             }}
-            className="w-full bg-white hover:bg-gray-50 border border-gray-300 py-3.5 rounded-none text-gray-700 font-bold text-sm transition-all shadow-sm"
+            className="w-full bg-white hover:bg-gray-50 border border-gray-300 py-3.5 text-gray-700 font-medium text-sm transition-all shadow-sm rounded-lg"
           >
             Close Portal
           </button>
@@ -638,23 +643,23 @@ export default function TeacherLivePage() {
   // THANK YOU SCREEN (SUCCESSFULLY SUBMITTED)
   if (submitted) {
     return (
-      <div className="min-h-screen bg-transparent font-sans flex relative overflow-hidden items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-green-200 rounded-none p-8 text-center space-y-6 shadow-sm">
-          <div className="mx-auto h-16 w-16 rounded-none bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center">
+      <div className="min-h-screen bg-transparent flex relative overflow-hidden items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-emerald-200 p-8 text-center space-y-6 shadow-sm rounded-xl">
+          <div className="mx-auto h-16 w-16 bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center rounded-lg">
             <CheckCircle2 size={32} />
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-2xl font-black text-gray-900">Assessment Submitted</h2>
+            <h2 className="text-2xl font-semibold text-gray-900">Assessment Submitted</h2>
             <p className="text-sm text-gray-500 leading-relaxed">
               Your responses have been successfully uploaded and processed.
             </p>
-            <div className="p-4 bg-gray-50 border border-gray-200 rounded-none text-left space-y-2 mt-4">
-              <p className="text-xs text-gray-500">Teacher: <span className="font-bold text-gray-700">{teacherInfo?.name}</span></p>
-              <p className="text-xs text-gray-500">Employee ID: <span className="font-bold text-gray-700">{teacherInfo?.userId}</span></p>
-              <p className="text-xs text-gray-500">Assessment: <span className="font-bold text-blue-600">{assessment?.title}</span></p>
+            <div className="p-4 bg-gray-50 border border-gray-200 text-left space-y-2 mt-4 rounded-lg">
+              <p className="text-xs text-gray-500">Teacher: <span className="font-medium text-gray-700">{teacherInfo?.name}</span></p>
+              <p className="text-xs text-gray-500">Employee ID: <span className="font-medium text-gray-700">{teacherInfo?.userId}</span></p>
+              <p className="text-xs text-gray-500">Assessment: <span className="font-medium text-brand-600">{assessment?.title}</span></p>
             </div>
-            <p className="text-sm text-emerald-600 font-bold mt-6 leading-relaxed">
+            <p className="text-sm text-emerald-600 font-medium mt-6 leading-relaxed">
               Thank you! The evaluation summary is now available in the Director's session report.
             </p>
           </div>
@@ -664,7 +669,7 @@ export default function TeacherLivePage() {
               localStorage.removeItem(`director_teacher_${token}`);
               router.push("/");
             }}
-            className="w-full bg-white hover:bg-gray-50 border border-gray-300 py-3.5 rounded-none text-gray-700 font-bold text-sm transition-all shadow-sm"
+            className="w-full bg-white hover:bg-gray-50 border border-gray-300 py-3.5 text-gray-700 font-medium text-sm transition-all shadow-sm rounded-lg"
           >
             Exit Terminal
           </button>
@@ -678,15 +683,15 @@ export default function TeacherLivePage() {
     if (sessionStatus === "ACTIVE") {
       return (
         <div className="min-h-screen bg-transparent flex flex-col items-center justify-center text-gray-900 p-6">
-          <div className="max-w-md w-full bg-white border border-blue-200 rounded-none p-8 text-center space-y-4 shadow-sm">
-            <div className="mx-auto h-12 w-12 rounded-none bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+          <div className="max-w-md w-full bg-white border border-brand-200 p-8 text-center space-y-4 shadow-sm rounded-xl">
+            <div className="mx-auto h-12 w-12 bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center rounded-lg">
               <ShieldAlert size={24} />
             </div>
-            <h2 className="text-xl font-black text-gray-900">Assessment in Progress</h2>
+            <h2 className="text-xl font-semibold text-gray-900">Assessment in Progress</h2>
             <p className="text-sm text-gray-500 leading-relaxed">
               Entry is currently locked. The Director has already initiated this assessment session.
             </p>
-            <button onClick={() => router.push("/")} className="w-full bg-white hover:bg-gray-50 border border-gray-300 py-3 rounded-none font-bold text-sm text-gray-700 transition-all shadow-sm">
+            <button onClick={() => router.push("/")} className="w-full bg-white hover:bg-gray-50 border border-gray-300 py-3 font-medium text-sm text-gray-700 transition-all shadow-sm rounded-lg">
               Return Home
             </button>
           </div>
@@ -696,16 +701,16 @@ export default function TeacherLivePage() {
 
     if (sessionStatus === "COMPLETED") {
       return (
-        <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center text-gray-900 p-6">
-          <div className="max-w-md w-full bg-white border border-gray-200 rounded-none p-8 text-center space-y-4 shadow-sm">
-            <div className="mx-auto h-12 w-12 rounded-none bg-red-50 border border-red-200 text-red-500 flex items-center justify-center">
+        <div className="min-h-screen flex flex-col items-center justify-center text-gray-900 p-6">
+          <div className="max-w-md w-full bg-white border border-gray-200 p-8 text-center space-y-4 shadow-sm rounded-xl">
+            <div className="mx-auto h-12 w-12 bg-red-50 border border-red-200 text-red-600 flex items-center justify-center rounded-lg">
               <AlertTriangle size={24} />
             </div>
-            <h2 className="text-xl font-black text-gray-900">Session Completed</h2>
+            <h2 className="text-xl font-semibold text-gray-900">Session Completed</h2>
             <p className="text-sm text-gray-500 leading-relaxed">
               This conducted assessment session is complete and has been finalized by the Director.
             </p>
-            <button onClick={() => router.push("/")} className="w-full bg-white hover:bg-gray-50 border border-gray-300 py-3 rounded-none font-bold text-sm text-gray-700 transition-all shadow-sm">
+            <button onClick={() => router.push("/")} className="w-full bg-white hover:bg-gray-50 border border-gray-300 py-3 font-medium text-sm text-gray-700 transition-all shadow-sm rounded-lg">
               Return Home
             </button>
           </div>
@@ -714,36 +719,36 @@ export default function TeacherLivePage() {
     }
 
     return (
-      <div className="min-h-screen bg-transparent font-sans flex relative overflow-hidden items-center justify-center p-6">
-        <div className="max-w-2xl w-full bg-white border border-gray-200 rounded-none p-8 space-y-6 shadow-sm relative z-10">
+      <div className="min-h-screen bg-transparent flex relative overflow-hidden items-center justify-center p-6">
+        <div className="max-w-2xl w-full bg-white border border-gray-200 p-8 space-y-6 shadow-sm relative z-10 rounded-xl">
           <div className="text-center space-y-2">
-            <div className="inline-flex h-12 w-12 rounded-none bg-blue-50 border border-blue-200 items-center justify-center text-blue-600 mb-2">
+            <div className="inline-flex h-12 w-12 bg-brand-50 border border-brand-200 items-center justify-center text-brand-600 mb-2 rounded-lg">
               <FileText size={24} />
             </div>
-            <h2 className="text-2xl font-black tracking-tight text-gray-900">{forStudents ? "Student Check-in" : "Teacher Onboarding"}</h2>
+            <h2 className="text-2xl font-semibold text-gray-900">{forStudents ? "Student Check-in" : "Teacher Onboarding"}</h2>
             <p className="text-xs text-gray-500">{forStudents ? "Enter your details to join the live assessment" : "Join the live teacher evaluation session"}</p>
           </div>
 
-          <div className="bg-gray-50 border border-gray-200 rounded-none p-4 flex items-center justify-between">
+          <div className="bg-gray-50 border border-gray-200 p-4 flex items-center justify-between rounded-lg">
             <div>
-              <p className="text-[10px] text-gray-400 uppercase tracking-wider font-bold">Assessment</p>
-              <h3 className="text-sm font-bold text-gray-700 truncate mt-0.5 max-w-[200px]">{assessment?.title}</h3>
+              <p className="text-2xs text-gray-500 font-medium">Assessment</p>
+              <h3 className="text-sm font-semibold text-gray-700 truncate mt-0.5 max-w-[200px]">{assessment?.title}</h3>
             </div>
             <div className="text-right">
-              <p className="text-[10px] text-gray-400 uppercase tracking-wider font-bold">Duration</p>
-              <h3 className="text-sm font-bold text-blue-600 mt-0.5">{assessment?.duration} Mins</h3>
+              <p className="text-2xs text-gray-500 font-medium">Duration</p>
+              <h3 className="text-sm font-semibold text-brand-600 mt-0.5">{assessment?.duration} Mins</h3>
             </div>
           </div>
 
           {joinError && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-600 rounded-none text-xs flex items-center gap-2">
+            <div className="p-3 bg-red-50 border border-red-200 text-red-600 text-xs flex items-center gap-2 rounded-lg">
               <AlertTriangle size={14} className="shrink-0" />
               <p>{joinError}</p>
             </div>
           )}
 
           {isPrefilled && (
-            <div className="p-3 bg-blue-50 border border-blue-200 text-blue-600 rounded-none text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
+            <div className="p-3 bg-brand-50 border border-brand-200 text-brand-600 text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-1 rounded-lg">
               <CheckCircle2 size={14} className="shrink-0 text-emerald-500" />
               <p>Profile retrieved from registry! You can review your details before joining.</p>
             </div>
@@ -752,22 +757,22 @@ export default function TeacherLivePage() {
           <form onSubmit={handleJoinSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5 col-span-1">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">{forStudents ? "Roll / Admission No *" : "Employee ID *"}</label>
+                <label className="text-2xs font-medium text-gray-500">{forStudents ? "Roll / Admission No *" : "Employee ID *"}</label>
                 <div className="relative">
-                  <User size={14} className="absolute left-3 top-3.5 text-gray-400" />
+                  <User size={14} className="absolute left-3 top-3.5 text-gray-500" />
                   <input
                     required
                     type="text"
                     placeholder={forStudents ? "e.g. 2024-0142" : "EMP123"}
                     value={formUserId}
                     onChange={(e) => setFormUserId(e.target.value)}
-                    className="w-full bg-white border border-gray-300 rounded-none pl-9 pr-3 py-3 text-xs focus:border-blue-600 outline-none transition-all placeholder:text-gray-400 font-bold text-gray-900"
+                    className="w-full bg-white border border-gray-300 pl-9 pr-3 py-3 text-xs focus:border-brand-600 outline-none transition-all placeholder:text-gray-500 font-medium text-gray-900 rounded-lg"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5 col-span-1">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">{forStudents ? "Student Name *" : "Full Name *"}</label>
+                <label className="text-2xs font-medium text-gray-500">{forStudents ? "Student Name *" : "Full Name *"}</label>
                 <div className="relative">
                   <input
                     required
@@ -775,7 +780,7 @@ export default function TeacherLivePage() {
                     placeholder="Enter full name"
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
-                    className="w-full bg-white border border-gray-300 rounded-none px-3 py-3 text-xs focus:border-blue-600 outline-none transition-all placeholder:text-gray-400 font-bold text-gray-900"
+                    className="w-full bg-white border border-gray-300 px-3 py-3 text-xs focus:border-brand-600 outline-none transition-all placeholder:text-gray-500 font-medium text-gray-900 rounded-lg"
                   />
                 </div>
               </div>
@@ -783,83 +788,83 @@ export default function TeacherLivePage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Institution or school branch *</label>
+                <label className="text-2xs font-medium text-gray-500">Campus *</label>
                 <div className="relative">
-                  <Building2 size={14} className="absolute left-3 top-3.5 text-gray-400 z-10" />
+                  <Building2 size={14} className="absolute left-3 top-3.5 text-gray-500 z-10" />
                   <select
                     required
                     value={formBranch}
                     onChange={(e) => setFormBranch(e.target.value)}
-                    className="w-full bg-white border border-gray-300 rounded-none pl-9 pr-10 py-3 text-xs focus:border-blue-600 outline-none transition-all font-bold text-gray-900 appearance-none"
+                    className="w-full bg-white border border-gray-300 pl-9 pr-10 py-3 text-xs focus:border-brand-600 outline-none transition-all font-medium text-gray-900 appearance-none rounded-lg"
                   >
-                    <option value="" disabled>Select Institution or school branch</option>
-                    {allschoolsdata.map((school) => (
+                    <option value="" disabled>Select your campus</option>
+                    {campuses.map((school) => (
                       <option key={school.id} value={school.name}>
                         {school.name}
                       </option>
                     ))}
                   </select>
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400 text-[8px]">▼</div>
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500 text-2xs">▼</div>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">{forStudents ? "Class & Section *" : "Designation *"}</label>
+                <label className="text-2xs font-medium text-gray-500">{forStudents ? "Class & Section *" : "Designation *"}</label>
                 <div className="relative">
-                  <Briefcase size={14} className="absolute left-3 top-3.5 text-gray-400" />
+                  <Briefcase size={14} className="absolute left-3 top-3.5 text-gray-500" />
                   <input
                     required
                     type="text"
                     placeholder={forStudents ? "e.g. Grade 8 - A" : "e.g. PRT Teacher"}
                     value={formDesignation}
                     onChange={(e) => setFormDesignation(e.target.value)}
-                    className="w-full bg-white border border-gray-300 rounded-none pl-9 pr-3 py-3 text-xs focus:border-blue-600 outline-none transition-all placeholder:text-gray-400 font-bold text-gray-900"
+                    className="w-full bg-white border border-gray-300 pl-9 pr-3 py-3 text-xs focus:border-brand-600 outline-none transition-all placeholder:text-gray-500 font-medium text-gray-900 rounded-lg"
                   />
                 </div>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">{forStudents ? "Email Address (optional)" : "Email Address *"}</label>
+              <label className="text-2xs font-medium text-gray-500">{forStudents ? "Email Address (optional)" : "Email Address *"}</label>
               <div className="relative">
-                <Mail size={14} className="absolute left-3 top-3.5 text-gray-400" />
+                <Mail size={14} className="absolute left-3 top-3.5 text-gray-500" />
                 <input
                   required={!forStudents}
                   type="email"
                   placeholder={forStudents ? "student or parent email" : "teacher@achariya.org"}
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
-                  className="w-full bg-white border border-gray-300 rounded-none pl-9 pr-3 py-3 text-xs focus:border-blue-600 outline-none transition-all placeholder:text-gray-400 font-bold text-gray-900"
+                  className="w-full bg-white border border-gray-300 pl-9 pr-3 py-3 text-xs focus:border-brand-600 outline-none transition-all placeholder:text-gray-500 font-medium text-gray-900 rounded-lg"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">{forStudents ? "Parent's Mobile Number *" : "Mobile Number *"}</label>
+              <label className="text-2xs font-medium text-gray-500">{forStudents ? "Parent's Mobile Number *" : "Mobile Number *"}</label>
               <div className="relative">
-                <Phone size={14} className="absolute left-3 top-3.5 text-gray-400" />
+                <Phone size={14} className="absolute left-3 top-3.5 text-gray-500" />
                 <input
                   required
                   type="tel"
                   placeholder="Enter 10-digit mobile number"
                   value={formPhone}
                   onChange={(e) => setFormPhone(e.target.value)}
-                  className="w-full bg-white border border-gray-300 rounded-none pl-9 pr-3 py-3 text-xs focus:border-blue-600 outline-none transition-all placeholder:text-gray-400 font-bold text-gray-900"
+                  className="w-full bg-white border border-gray-300 pl-9 pr-3 py-3 text-xs focus:border-brand-600 outline-none transition-all placeholder:text-gray-500 font-medium text-gray-900 rounded-lg"
                 />
               </div>
             </div>
 
             {!forStudents && (
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Qualifications (Optional)</label>
+              <label className="text-2xs font-medium text-gray-500">Qualifications (Optional)</label>
               <div className="relative">
-                <GraduationCap size={14} className="absolute left-3 top-3.5 text-gray-400" />
+                <GraduationCap size={14} className="absolute left-3 top-3.5 text-gray-500" />
                 <input
                   type="text"
                   placeholder="e.g. B.Ed, M.Sc in Physics"
                   value={formQualification}
                   onChange={(e) => setFormQualification(e.target.value)}
-                  className="w-full bg-white border border-gray-300 rounded-none pl-9 pr-3 py-3 text-xs focus:border-blue-600 outline-none transition-all placeholder:text-gray-400 font-bold text-gray-900"
+                  className="w-full bg-white border border-gray-300 pl-9 pr-3 py-3 text-xs focus:border-brand-600 outline-none transition-all placeholder:text-gray-500 font-medium text-gray-900 rounded-lg"
                 />
               </div>
             </div>
@@ -868,13 +873,12 @@ export default function TeacherLivePage() {
             <button
               disabled={submittingJoin}
               type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-none text-sm flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-50 cursor-pointer border border-blue-600"
+              className="w-full bg-brand-600 hover:bg-brand-700 text-white font-medium py-3.5 text-sm flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-50 cursor-pointer border border-brand-600 rounded-lg"
             >
               {submittingJoin ? "Joining waiting queue..." : forStudents ? "Join Assessment" : "Start Onboarding"}
               <ArrowRight size={16} />
             </button>
 
-            {!forStudents && (
             <div className="pt-2 text-center">
               <button
                 type="button"
@@ -884,26 +888,25 @@ export default function TeacherLivePage() {
                   setIsDuplicateFlow(false);
                   setShowLookupModal(true);
                 }}
-                className="text-xs text-blue-600 hover:text-blue-700 font-bold transition-colors hover:underline cursor-pointer"
+                className="text-xs text-brand-600 hover:text-brand-700 font-medium transition-colors hover:underline cursor-pointer"
               >
-                Already registered? Search your profile
+                {forStudents ? "Fill in my details from my roll number" : "Already registered? Search your profile"}
               </button>
             </div>
-            )}
           </form>
         </div>
 
         {/* Lookup Modal Overlay */}
         {showLookupModal && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[250] flex items-center justify-center p-4">
-            <div className="max-w-md w-full bg-white border border-gray-200 rounded-none p-6 space-y-6 shadow-sm relative animate-in fade-in zoom-in-95 duration-200">
+          <div className="fixed inset-0 bg-gray-950/50 z-[250] flex items-center justify-center p-4">
+            <div className="max-w-md w-full bg-white border border-gray-200 p-6 space-y-6 shadow-sm relative animate-in fade-in zoom-in-95 duration-200 rounded-xl">
               <div className="text-center space-y-2">
-                <h3 className="text-lg font-black text-gray-900">Find Registered Profile</h3>
-                <p className="text-xs text-gray-500">Enter your Employee ID or registered email address to retrieve your details.</p>
+                <h3 className="text-lg font-semibold text-gray-900">Find Registered Profile</h3>
+                <p className="text-xs text-gray-500">{forStudents ? "Enter your roll or admission number to fill in your details." : "Enter your Employee ID or registered email address to retrieve your details."}</p>
               </div>
 
               {lookupError && (
-                <div className="p-3 bg-red-50 border border-red-200 text-red-600 rounded-none text-xs flex items-center gap-2">
+                <div className="p-3 bg-red-50 border border-red-200 text-red-600 text-xs flex items-center gap-2 rounded-lg">
                   <AlertTriangle size={14} className="shrink-0" />
                   <p>{lookupError}</p>
                 </div>
@@ -911,14 +914,14 @@ export default function TeacherLivePage() {
 
               <form onSubmit={handleLookupSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Employee ID or Email</label>
+                  <label className="text-2xs font-medium text-gray-500">{forStudents ? "Roll / Admission No" : "Employee ID or Email"}</label>
                   <input
                     required
                     type="text"
-                    placeholder="Enter Employee ID or email"
+                    placeholder={forStudents ? "e.g. 2024-0142" : "Enter Employee ID or email"}
                     value={lookupQuery}
                     onChange={(e) => setLookupQuery(e.target.value)}
-                    className="w-full bg-white border border-gray-300 rounded-none px-4 py-3 text-sm focus:border-blue-600 outline-none transition-all placeholder:text-gray-400 text-gray-900 font-bold"
+                    className="w-full bg-white border border-gray-300 px-4 py-3 text-sm focus:border-brand-600 outline-none transition-all placeholder:text-gray-500 text-gray-900 font-medium rounded-lg"
                   />
                 </div>
 
@@ -926,18 +929,18 @@ export default function TeacherLivePage() {
                   <button
                     type="button"
                     onClick={() => setShowLookupModal(false)}
-                    className="flex-1 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 py-3 rounded-none text-xs font-bold transition-all cursor-pointer shadow-sm"
+                    className="flex-1 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 py-3 text-xs font-medium transition-all cursor-pointer shadow-sm rounded-lg"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={searchingLookup}
-                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-none text-xs font-bold transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                    className="flex-1 bg-brand-600 hover:bg-brand-700 text-white py-3 text-xs font-medium transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer rounded-lg"
                   >
                     {searchingLookup ? (
                       <>
-                        <RefreshCw className="animate-spin" size={12} />
+                        <Spinner size={12} />
                         Searching...
                       </>
                     ) : (
@@ -956,23 +959,23 @@ export default function TeacherLivePage() {
   // CANDIDATE WAITING ROOM
   if (sessionStatus === "WAITING") {
     return (
-      <div className="min-h-screen bg-transparent font-sans flex relative overflow-hidden items-center justify-center p-6">
+      <div className="min-h-screen bg-transparent flex relative overflow-hidden items-center justify-center p-6">
         {/* Fullscreen warning overlay in waitroom */}
         {showFullscreenWarning && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[200] flex items-center justify-center p-6">
-            <div className="max-w-sm w-full bg-white border border-amber-300 rounded-none p-8 text-center space-y-6 shadow-sm">
-              <div className="mx-auto h-16 w-16 rounded-none bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+          <div className="fixed inset-0 bg-gray-950/60 z-[200] flex items-center justify-center p-6">
+            <div className="max-w-sm w-full bg-white border border-amber-300 p-8 text-center space-y-6 shadow-sm rounded-xl">
+              <div className="mx-auto h-16 w-16 bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center rounded-lg">
                 <Maximize size={32} />
               </div>
               <div className="space-y-2">
-                <h3 className="text-xl font-black text-amber-600">Fullscreen Required</h3>
+                <h3 className="text-xl font-semibold text-amber-600">Fullscreen Required</h3>
                 <p className="text-sm text-gray-500 leading-relaxed">
                   This evaluation session must be completed under fullscreen security. Return to continue waiting.
                 </p>
               </div>
               <button
                 onClick={enterFullscreen}
-                className="w-full bg-amber-500 hover:bg-amber-400 text-white py-3.5 rounded-none font-black text-sm transition-all flex items-center justify-center gap-2"
+                className="w-full bg-amber-600 hover:bg-amber-700 text-white py-3.5 font-semibold text-sm transition-all flex items-center justify-center gap-2 rounded-lg"
               >
                 <Maximize size={16} /> Return to Fullscreen
               </button>
@@ -980,57 +983,56 @@ export default function TeacherLivePage() {
           </div>
         )}
 
-        <div className="max-w-md w-full bg-white/80 border border-gray-200 rounded-none p-8 text-center space-y-6 shadow-sm relative z-10">
+        <div className="max-w-md w-full bg-white border border-gray-200 p-8 text-center space-y-6 shadow-sm relative z-10 rounded-xl">
           {reconnecting && (
-            <div className="bg-red-50 border border-red-200 text-red-600 text-xs py-2 px-4 rounded-none inline-flex items-center gap-2 mx-auto animate-pulse">
-              <RefreshCw className="animate-spin" size={12} />
+            <div className="bg-red-50 border border-red-200 text-red-600 text-xs py-2 px-4 inline-flex items-center gap-2 mx-auto rounded-lg">
+              <Spinner size={12} />
               Reconnecting to terminal stream...
             </div>
           )}
 
           <div className="mx-auto h-20 w-20 relative flex items-center justify-center">
-            <span className="animate-ping absolute inline-flex h-16 w-16 rounded-none bg-blue-100 opacity-75"></span>
-            <div className="h-16 w-16 bg-blue-50 border border-blue-200 rounded-none flex items-center justify-center text-blue-600">
-              <RefreshCw className="animate-spin" size={28} />
+            <div className="h-16 w-16 bg-brand-50 border border-brand-200 flex items-center justify-center text-brand-600 rounded-lg">
+              <Spinner size={28} />
             </div>
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-black text-gray-900">Live Lobby Waiting Room</h2>
+            <h2 className="text-2xl font-semibold text-gray-900">Live Lobby Waiting Room</h2>
             <p className="text-sm text-gray-500 leading-relaxed">
-              Hello <span className="font-extrabold text-gray-900">{teacherInfo?.name}</span>. You have joined the session successfully. The Director will start the assessment shortly.
+              Hello <span className="font-semibold text-gray-900">{teacherInfo?.name}</span>. You have joined the session successfully. The Director will start the assessment shortly.
             </p>
           </div>
 
-          <div className="bg-gray-50 border border-gray-200 rounded-none p-4 divide-y divide-gray-100 text-left text-xs space-y-2">
+          <div className="bg-gray-50 border border-gray-200 p-4 divide-y divide-gray-200 text-left text-xs space-y-2 rounded-lg">
             <div className="py-1.5 flex justify-between">
-              <span className="text-gray-400">Employee ID</span>
-              <span className="font-bold text-gray-700">{teacherInfo?.userId}</span>
+              <span className="text-gray-500">Employee ID</span>
+              <span className="font-medium text-gray-700">{teacherInfo?.userId}</span>
             </div>
             <div className="py-1.5 flex justify-between">
-              <span className="text-gray-400">Teacher Name</span>
-              <span className="font-bold text-gray-700">{teacherInfo?.name}</span>
+              <span className="text-gray-500">Teacher Name</span>
+              <span className="font-medium text-gray-700">{teacherInfo?.name}</span>
             </div>
             <div className="py-1.5 flex justify-between">
-              <span className="text-gray-400">Branch Hub</span>
-              <span className="font-bold text-gray-700">{teacherInfo?.branch}</span>
+              <span className="text-gray-500">Campus</span>
+              <span className="font-medium text-gray-700">{teacherInfo?.branch}</span>
             </div>
             <div className="py-1.5 flex justify-between">
-              <span className="text-gray-400">Designation</span>
-              <span className="font-bold text-gray-700">{teacherInfo?.designation}</span>
+              <span className="text-gray-500">Designation</span>
+              <span className="font-medium text-gray-700">{teacherInfo?.designation}</span>
             </div>
             <div className="py-1.5 flex justify-between">
-              <span className="text-gray-400">Qualifications</span>
-              <span className="font-bold text-gray-700">{teacherInfo?.qualification}</span>
+              <span className="text-gray-500">Qualifications</span>
+              <span className="font-medium text-gray-700">{teacherInfo?.qualification}</span>
             </div>
           </div>
 
-          <div className="bg-red-50 border border-red-300 p-4 rounded-none text-left space-y-2 mt-4 animate-pulse">
+          <div className="bg-red-50 border border-red-300 p-4 text-left space-y-2 mt-4 rounded-lg">
             <div className="flex items-center gap-2 text-red-700">
               <ShieldAlert className="text-red-600 shrink-0" size={18} />
-              <span className="font-black text-xs uppercase tracking-widest">Mandatory Exam Rules</span>
+              <span className="font-medium text-xs">Mandatory Exam Rules</span>
             </div>
-            <p className="text-xs font-bold text-red-600 leading-relaxed font-sans font-bold">
+            <p className="text-xs font-medium text-red-600 leading-relaxed">
               Exiting fullscreen, switching browser tabs, minimizing windows, or opening other applications is strictly prohibited. Violating these rules will log security events and will lead to automatic disqualification.
             </p>
           </div>
@@ -1046,24 +1048,24 @@ export default function TeacherLivePage() {
       : JSON.parse(assessment?.questions || "[]");
 
     return (
-      <div className="min-h-screen bg-gray-50 font-sans flex flex-col relative overflow-x-hidden">
+      <div className="min-h-screen flex flex-col relative overflow-x-hidden">
         {/* Fullscreen exited overlay */}
         {showFullscreenWarning && !showWarning && (
-          <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[200] flex items-center justify-center p-6">
-            <div className="max-w-sm w-full bg-white border border-amber-300 rounded-none p-8 text-center space-y-6 shadow-sm">
-              <div className="mx-auto h-16 w-16 rounded-none bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+          <div className="fixed inset-0 bg-gray-950/60 z-[200] flex items-center justify-center p-6">
+            <div className="max-w-sm w-full bg-white border border-amber-300 p-8 text-center space-y-6 shadow-sm rounded-xl">
+              <div className="mx-auto h-16 w-16 bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center rounded-lg">
                 <Maximize size={32} />
               </div>
               <div className="space-y-2">
-                <h3 className="text-xl font-black text-amber-600">Fullscreen Exited</h3>
+                <h3 className="text-xl font-semibold text-amber-600">Fullscreen Exited</h3>
                 <p className="text-sm text-gray-500 leading-relaxed">
                   Exiting fullscreen is counted as an integrity violation. Return to continue.
                 </p>
-                <p className="text-xs text-red-600 font-bold">Violations count: {tabSwitches} / 2</p>
+                <p className="text-xs text-red-600 font-medium">Violations count: {tabSwitches} / 2</p>
               </div>
               <button
                 onClick={enterFullscreen}
-                className="w-full bg-amber-500 hover:bg-amber-400 text-white py-3.5 rounded-none font-black text-sm transition-all flex items-center justify-center gap-2"
+                className="w-full bg-amber-600 hover:bg-amber-700 text-white py-3.5 font-semibold text-sm transition-all flex items-center justify-center gap-2 rounded-lg"
               >
                 <Maximize size={16} /> Return to Fullscreen
               </button>
@@ -1073,21 +1075,21 @@ export default function TeacherLivePage() {
 
         {/* Tab switch warning overlay */}
         {showWarning && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[100] flex items-center justify-center p-6">
-            <div className="max-w-md w-full bg-white border border-red-300 rounded-none p-8 text-center space-y-6 shadow-sm">
-              <div className="mx-auto h-16 w-16 rounded-none bg-red-50 border border-red-200 text-red-500 flex items-center justify-center">
+          <div className="fixed inset-0 bg-gray-950/60 z-[100] flex items-center justify-center p-6">
+            <div className="max-w-md w-full bg-white border border-red-300 p-8 text-center space-y-6 shadow-sm rounded-xl">
+              <div className="mx-auto h-16 w-16 bg-red-50 border border-red-200 text-red-600 flex items-center justify-center rounded-lg">
                 <AlertTriangle size={32} />
               </div>
               <div className="space-y-2">
-                <h3 className="text-xl font-black text-red-600">Security Warning Interceptor</h3>
+                <h3 className="text-xl font-semibold text-red-600">Security Warning Interceptor</h3>
                 <p className="text-sm text-gray-500 leading-relaxed">
                   You are being monitored. Leaving this tab, switching applications, or opening other terminals will result in automatic disqualification.
                 </p>
-                <p className="text-xs text-red-600 font-bold uppercase tracking-wider">Violation warning count: {tabSwitches} / 2</p>
+                <p className="text-xs text-red-600 font-medium">Violation warning count: {tabSwitches} / 2</p>
               </div>
               <button
                 onClick={() => setShowWarning(false)}
-                className="w-full bg-red-600 hover:bg-red-700 text-white py-3.5 rounded-none font-bold text-sm transition-all"
+                className="w-full bg-red-600 hover:bg-red-700 text-white py-3.5 font-medium text-sm transition-all rounded-lg"
               >
                 Return to Assessment
               </button>
@@ -1096,28 +1098,28 @@ export default function TeacherLivePage() {
         )}
 
         {/* Top Header Navbar */}
-        <header className="sticky top-0 bg-white/90 backdrop-blur-md border-b border-gray-200 p-4 z-40 shadow-sm">
+        <header className="sticky top-0 bg-white border-b border-gray-200 p-4 z-40 shadow-sm">
           <div className="max-w-5xl mx-auto flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-sm font-black truncate max-w-[200px] sm:max-w-xs text-gray-900">{assessment?.title}</h2>
-              <p className="text-[10px] text-gray-400 mt-0.5">{teacherInfo?.name} (Teacher Evaluation)</p>
+              <h2 className="text-sm font-semibold truncate max-w-[200px] sm:max-w-xs text-gray-900">{assessment?.title}</h2>
+              <p className="text-2xs text-gray-500 mt-0.5">{teacherInfo?.name} (Teacher Evaluation)</p>
             </div>
 
             <div className="flex items-center gap-4">
               {reconnecting && (
-                <div className="hidden md:flex items-center gap-1.5 text-xs text-red-600 bg-red-50 border border-red-200 px-3 py-1.5 rounded-none animate-pulse">
-                  <RefreshCw className="animate-spin" size={12} />
+                <div className="hidden md:flex items-center gap-1.5 text-xs text-red-600 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg">
+                  <Spinner size={12} />
                   Reconnecting...
                 </div>
               )}
 
-              <div className={`flex items-center gap-2 px-4 py-2 rounded-none border ${
+              <div className={`flex items-center gap-2 px-4 py-2 border rounded-lg ${
                 timeLeft !== null && timeLeft < 60
-                  ? "bg-red-50 border-red-200 text-red-600 animate-pulse font-black"
-                  : "bg-gray-50 border-gray-200 text-blue-600"
+                  ? "bg-red-50 border-red-200 text-red-600 font-semibold"
+                  : "bg-gray-50 border-gray-200 text-brand-600"
               }`}>
                 <Clock size={16} />
-                <span className="text-sm font-mono tracking-wider font-bold">
+                <span className="text-sm tabular-nums font-medium">
                   {timeLeft !== null ? formatTime(timeLeft) : "00:00"}
                 </span>
               </div>
@@ -1135,14 +1137,14 @@ export default function TeacherLivePage() {
                 }}
               />
               {submitError && (
-                <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[300] bg-red-50 border border-red-200 text-red-700 text-xs font-bold px-4 py-3 flex items-center gap-3 shadow-sm">
+                <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[300] bg-red-50 border border-red-200 text-red-700 text-xs font-medium px-4 py-3 flex items-center gap-3 shadow-sm rounded-xl">
                   {submitError}
                   <button onClick={() => { setSubmitError(null); submitAssessment(); }} className="underline cursor-pointer">Try again</button>
                 </div>
               )}
               <button
                 onClick={handleManualSubmit}
-                className="bg-blue-600 hover:bg-blue-700 border border-blue-600 text-white px-4 py-2 rounded-none text-xs font-bold transition-all shadow-sm"
+                className="bg-brand-600 hover:bg-brand-700 border border-brand-600 text-white px-4 py-2 text-xs font-medium transition-all shadow-sm rounded-lg"
               >
                 Submit Answers
               </button>
@@ -1152,11 +1154,11 @@ export default function TeacherLivePage() {
 
         {/* Live take content */}
         <main className="flex-1 max-w-3xl w-full mx-auto p-6 space-y-6">
-          <div className="bg-red-50 border border-red-300 p-4 rounded-none flex items-start gap-3 text-red-800 shadow-sm animate-pulse">
+          <div className="bg-red-50 border border-red-300 p-4 flex items-start gap-3 text-red-800 shadow-sm rounded-xl">
             <ShieldAlert className="text-red-600 shrink-0 mt-0.5" size={20} />
             <div className="space-y-1">
-              <p className="font-extrabold text-xs uppercase tracking-widest text-red-800">Anti-Cheat System Active</p>
-              <p className="text-xs font-bold text-red-600 leading-relaxed font-sans">
+              <p className="font-medium text-xs text-red-800">Anti-Cheat System Active</p>
+              <p className="text-xs font-medium text-red-600 leading-relaxed">
                 Tab switching, window blurring, or exiting Fullscreen mode will result in immediate proctor logs and automatic disqualification. Exiting fullscreen twice triggers automatic termination.
               </p>
             </div>
@@ -1179,19 +1181,19 @@ export default function TeacherLivePage() {
           ) : (
           <div className="space-y-6 pb-20">
             {questions.map((q: Question, idx: number) => (
-              <div key={q.id || idx} className="bg-white border border-gray-200 rounded-none p-6 md:p-8 space-y-6 shadow-sm">
+              <div key={q.id || idx} className="bg-white border border-gray-200 p-6 md:p-8 space-y-6 shadow-sm rounded-xl">
                 <div className="flex items-center gap-3">
-                  <span className="h-7 w-7 rounded-none bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0">
+                  <span className="h-7 w-7 bg-brand-50 border border-brand-200 text-brand-600 flex items-center justify-center font-medium text-xs shrink-0 rounded-md">
                     {idx + 1}
                   </span>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                  <span className="text-2xs font-medium capitalize text-gray-500">
                     {q.type.replace(/_/g, " ")}
                   </span>
                 </div>
 
                 {/* Diagram image — show above question for diagram types */}
                 {(q.type === "diagram_mcq" || q.type === "diagram_short_answer") && q.imageUrl && (
-                  <div className="rounded-none border border-violet-100 bg-violet-50/20 p-2">
+                  <div className="border border-brand-100 bg-brand-50/20 p-2 rounded-lg">
                     <img
                       src={q.imageUrl}
                       alt={`Diagram for Q${idx + 1}`}
@@ -1200,7 +1202,7 @@ export default function TeacherLivePage() {
                   </div>
                 )}
 
-                <h3 className="text-base font-bold text-gray-900 leading-relaxed">{q.question}</h3>
+                <h3 className="text-base font-semibold text-gray-900 leading-relaxed">{q.question}</h3>
 
                 {(q.type === "multiple_choice" || q.type === "true_false" || q.type === "diagram_mcq") && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1216,14 +1218,14 @@ export default function TeacherLivePage() {
                             setAnswers(newAnswers);
                             saveToLocalState(newAnswers, tabSwitches, isTerminated, submitted);
                           }}
-                          className={`flex items-center gap-3 text-left p-4 rounded-none border text-sm font-medium transition-all ${
+                          className={`flex items-center gap-3 text-left p-4 border text-sm font-medium transition-all rounded-lg ${
                             isSelected
-                              ? "bg-blue-50 border-blue-400 text-gray-900 font-bold ring-2 ring-blue-200"
+                              ? "bg-brand-50 border-brand-400 text-gray-900 font-medium ring-2 ring-brand-200"
                               : "bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:text-gray-900"
                           }`}
                         >
-                          <span className={`h-6 w-6 rounded-none flex items-center justify-center text-xs font-black border ${
-                            isSelected ? "bg-blue-600 text-white border-blue-600" : "bg-gray-100 text-gray-500 border-gray-200"
+                          <span className={`h-6 w-6 flex items-center justify-center text-xs font-medium border rounded-md ${
+                            isSelected ? "bg-brand-600 text-white border-brand-600" : "bg-gray-100 text-gray-500 border-gray-200"
                           }`}>
                             {optLabel}
                           </span>
@@ -1245,7 +1247,7 @@ export default function TeacherLivePage() {
                         saveToLocalState(newAnswers, tabSwitches, isTerminated, submitted);
                       }}
                       placeholder="Type your answer here..."
-                      className="w-full bg-white border border-gray-300 rounded-none px-4 py-3 text-sm focus:border-blue-600 outline-none transition-all placeholder:text-gray-400 font-bold text-gray-900"
+                      className="w-full bg-white border border-gray-300 px-4 py-3 text-sm focus:border-brand-600 outline-none transition-all placeholder:text-gray-500 font-medium text-gray-900 rounded-lg"
                     />
                   </div>
                 )}

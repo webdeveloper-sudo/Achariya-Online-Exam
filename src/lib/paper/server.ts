@@ -5,6 +5,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { verifyToken } from "@/lib/auth";
+import { AiError } from "@/lib/ai/error";
+import { sharingData, SharingError } from "@/lib/campuses";
 import { PANEL_CONFIG, type Panel } from "./panels";
 import { flattenToLegacy, normalizeIds, paperMarks } from "./utils";
 import { parsePaper, type Paper } from "./schema";
@@ -24,6 +26,8 @@ export class HttpError extends Error {
 
 export function errorResponse(err: unknown) {
   if (err instanceof HttpError) return NextResponse.json({ success: false, message: err.message }, { status: err.status });
+  if (err instanceof AiError) return NextResponse.json({ success: false, message: err.message }, { status: 502 });
+  if (err instanceof SharingError) return NextResponse.json({ success: false, message: err.message }, { status: 400 });
   if (err && typeof err === "object" && "issues" in err) {
     return NextResponse.json({ success: false, message: "The paper is not valid.", issues: (err as any).issues }, { status: 400 });
   }
@@ -67,12 +71,13 @@ export interface PaperMeta {
   // teacher
   subject?: string;
   lesson?: string;
-  isPublic?: boolean;
   // recruitment / director
   teaching?: string;
   department?: string;
   position?: string;
-  recruitmentFor?: string;
+  /** private / public answer and the ticked campuses (see src/lib/sharing.ts) */
+  isPublic?: boolean;
+  campuses?: { all: boolean; ids: string[] };
   /** director only: who sits the assessment */
   audience?: "teachers" | "students";
   date?: string;
@@ -94,6 +99,7 @@ export async function createPaperAssessment(user: PanelUser, meta: PaperMeta, pa
   const today = new Date();
   const date = meta.date || today.toLocaleDateString("en-IN");
   const day = meta.day || today.toLocaleDateString("en-IN", { weekday: "long" });
+  const sharing = await sharingData(user.panel, meta, user.id);
 
   if (user.panel === "teacher") {
     return prisma.assessment.create({
@@ -101,13 +107,14 @@ export async function createPaperAssessment(user: PanelUser, meta: PaperMeta, pa
         ...common,
         subject: (meta.subject || paper.header.programme || "General").trim(),
         lesson: (meta.lesson || paper.header.subtitle || title).trim(),
-        isPublic: !!meta.isPublic,
+        ...sharing,
         createdById: user.id,
         createdByEmail: user.email,
         createdByTeacherName: user.name,
       },
     });
   }
+  if (!("campusIds" in sharing)) throw new HttpError(400, "Choose the campuses and whether the assessment is private or public.");
   const shared = {
     ...common,
     teaching: meta.teaching || "teaching",
@@ -116,8 +123,8 @@ export async function createPaperAssessment(user: PanelUser, meta: PaperMeta, pa
     day,
     generatedBy: user.name,
     position: (meta.position || "Teacher").trim(),
-    recruitmentFor: (meta.recruitmentFor || "common").trim(),
-    isPublic: false,
+    recruitmentFor: "",
+    ...sharing,
     createdById: user.id,
   };
   if (user.panel === "recruitment") return prisma.recruitmentAssessment.create({ data: shared });
@@ -151,6 +158,7 @@ export async function updatePaperAssessment(user: PanelUser, id: string, meta: P
     questions: legacy as any,
     paper: paper as any,
     format: 2,
+    ...(await sharingData(user.panel, meta, user.id)),
   };
   if (user.panel === "teacher") return prisma.assessment.update({ where: { id }, data });
   if (user.panel === "recruitment") return prisma.recruitmentAssessment.update({ where: { id }, data });

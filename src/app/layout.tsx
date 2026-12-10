@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
+import { Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/Toast";
+import { LOGO_SHARE_SRC } from "@/lib/logo";
+
+// Downloaded at build time and served from this site.
+const hanken = Hanken_Grotesk({ subsets: ["latin", "latin-ext"], variable: "--font-hanken" });
 
 export const metadata: Metadata = {
   title: "ACHARIYA Online Examination Portal",
@@ -13,7 +18,7 @@ export const metadata: Metadata = {
     siteName: 'ACHARIYA Assessment Portal',
     images: [
       {
-        url: '/images/ACHARIYA-lOGO-OUTLINE-01.png',
+        url: LOGO_SHARE_SRC,
         width: 1200,
         height: 630,
         alt: 'ACHARIYA Assessment Portal',
@@ -26,7 +31,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: "ACHARIYA Assessment Portal",
     description: "ACHARIYA Online Examination and Assessment System",
-    images: ['/images/ACHARIYA-lOGO-OUTLINE-01.png'],
+    images: [LOGO_SHARE_SRC],
   },
 };
 
@@ -38,14 +43,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className="h-full antialiased"
+      className={`h-full ${hanken.variable}`}
       suppressHydrationWarning
     >
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet" />
-      </head>
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <ToastProvider>
           {children}

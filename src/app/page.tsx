@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Logo from "@/components/Logo";
 import Link from "next/link";
 import {
   Play,
@@ -31,8 +32,6 @@ import insta from "@/assets/images/sm/3dicons-instagram-front-color.png";
 import fb from "@/assets/images/sm/3dicons-facebook-front-color.png";
 import linkedin from "@/assets/images/sm/3dicons-linkedin-front-color.png";
 import youtube from "@/assets/images/sm/3dicons-youtube-front-color.png"
-import hero from "@/assets/images/achariyanew1-scaled.avif"
-import mobileHero from "@/assets/images/Artboard-1.avif"
 import thumbnail from "@/assets/images/thumbanil.png"
 // Background images for the Hero carousel slider
 const carouselSlides = [
@@ -177,22 +176,18 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen text-gray-900 font-sans flex flex-col justify-between relative overflow-hidden bg-transparent pt-20">
+    <div className="min-h-screen text-gray-900 flex flex-col justify-between relative overflow-hidden bg-transparent pt-20">
 
       {/* Brand Navbar identical to Careers Portal */}
-      <header className="w-full bg-[#C72323] shadow-lg fixed top-0 left-0 z-50">
+      <header className="w-full bg-white border-b border-gray-200 fixed top-0 left-0 z-50">
         <div className="container mx-auto px-6 py-1 flex justify-between items-center">
           <Link href="/" className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-white tracking-wider">ACHARIYA</h1>
-            <span className="text-[10px] text-white/80 font-bold tracking-widest uppercase border-l border-white/20 pl-3 hidden sm:inline">
+            <Logo size={72} />
+            <h1 className="text-2xl font-semibold text-brand-900">Achariya</h1>
+            <span className="text-sm text-gray-600 border-l border-gray-300 pl-3 hidden sm:inline">
               Online Exam Portal
             </span>
           </Link>
-          <img
-            src="/images/Achariya-Logo-01-scaled.avif"
-            alt="Achariya Logo"
-            className="w-20 h-auto object-contain py-1"
-          />
         </div>
       </header>
 
@@ -395,14 +390,14 @@ export default function Home() {
 
 
         <section>
-          <img src={hero.src} alt="" className="w-full md:block hidden border-b border-gray-200 object-fit" />
-          <img src={mobileHero.src} alt="" className="w-full md:hidden block border-b border-gray-200 object-fit" />
+          <img src="/images/hero.avif" alt="" className="w-full md:block hidden border-b border-gray-200 object-fit" />
+          <img src="/images/hero-mobile.avif" alt="" className="w-full md:hidden block border-b border-gray-200 object-fit" />
         </section>
 
 
 
         {/* WHO WE ARE SECTION */}
-        <section id="who-we-are" className="bg-transparent py-12  border-gray-300">
+        <section id="who-we-are" className="bg-transparent py-12 border-gray-200">
           <div className="container mx-auto px-6">
             <div className="grid md:grid-cols-12 gap-12 items-center">
 
@@ -415,10 +410,10 @@ export default function Home() {
                 className="md:col-span-6 space-y-6"
               >
                 <div className="space-y-2 text-center md:text-left">
-                  <span className="text-xs font-bold uppercase tracking-widest text-[#C72323] block">
-                    WHO WE ARE
+                  <span className="text-sm font-medium text-brand-600 block">
+                    Who we are
                   </span>
-                  <h3 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-gray-900 leading-tight">
+                  <h3 className="text-3xl md:text-4xl lg:text-5xl font-semibold text-gray-900 leading-tight">
                     Pioneering Digital Evaluation for Academic Excellence
                   </h3>
                 </div>
@@ -430,17 +425,17 @@ export default function Home() {
                 </p>
 
                 <div className="grid grid-cols-3 gap-6 pt-4">
-                  <div className="md:border-l-2 border-[#C72323] md:pl-4 space-y-1 text-center md:text-left">
-                    <h4 className="text-2xl font-bold text-gray-900">100%</h4>
-                    <p className="md:text-xs text-[10px] font-bold text-gray-500 uppercase tracking-wider">Secure Infrastructure</p>
+                  <div className="md:border-l md:border-gray-300 md:pl-4 space-y-1 text-center md:text-left">
+                    <h4 className="text-2xl font-semibold text-gray-900">100%</h4>
+                    <p className="md:text-xs text-2xs font-medium text-gray-500">Secure Infrastructure</p>
                   </div>
-                  <div className="md:border-l-2 border-[#DE2589] md:pl-4 space-y-1 text-center md:text-left">
-                    <h4 className="text-2xl font-bold text-gray-900">10K+</h4>
-                    <p className="md:text-xs text-[10px] font-bold text-gray-500 uppercase tracking-wider">Students Registered</p>
+                  <div className="md:border-l md:border-gray-300 md:pl-4 space-y-1 text-center md:text-left">
+                    <h4 className="text-2xl font-semibold text-gray-900">10K+</h4>
+                    <p className="md:text-xs text-2xs font-medium text-gray-500">Students Registered</p>
                   </div>
-                  <div className="md:border-l-2 border-[#20407D] md:pl-4 space-y-1 text-center md:text-left">
-                    <h4 className="text-2xl font-bold text-gray-900">Instant</h4>
-                    <p className="md:text-xs text-[10px] font-bold text-gray-500 uppercase tracking-wider">Grading & Analytics</p>
+                  <div className="md:border-l md:border-gray-300 md:pl-4 space-y-1 text-center md:text-left">
+                    <h4 className="text-2xl font-semibold text-gray-900">Instant</h4>
+                    <p className="md:text-xs text-2xs font-medium text-gray-500">Grading & Analytics</p>
                   </div>
                 </div>
               </motion.div>
@@ -483,14 +478,14 @@ export default function Home() {
                   <motion.div
                     key={idx}
                     variants={fadeInUp}
-                    className={`bg-white border border-gray-200 md:border-l-4 border-t-4 p-5 md:border-l-${item.color} md:border-t-gray-200 border-t-${item.color} shadow-sm hover:shadow-md transition-shadow rounded-none`}
+                    className="bg-white border border-gray-200 p-5 rounded-xl"
                   >
                     <div className="flex flex-col md:flex-row md:justify-start justify-center gap-4 md:items-start items-center">
-                      <div className="p-2.5 bg-gray-50 text-gray-700 rounded-none shrink-0 border border-gray-150">
-                        <item.icon size={20} className="text-[#20407D]" />
+                      <div className="p-2.5 bg-gray-50 text-gray-700 shrink-0 border border-gray-200 rounded-lg">
+                        <item.icon size={20} className="text-brand-600" />
                       </div>
                       <div className="space-y-1">
-                        <h4 className="font-bold text-sm text-gray-900 text-center md:text-left">{item.title}</h4>
+                        <h4 className="font-semibold text-sm text-gray-900 text-center md:text-left">{item.title}</h4>
                         <p className="text-xs text-gray-500 leading-relaxed text-center md:text-left">{item.desc}</p>
                       </div>
                     </div>
@@ -503,7 +498,7 @@ export default function Home() {
 
 
         {/* OUR SCHOOLS & COLLEGES */}
-        <section className="bg-transparent backdrop-filter backdrop-blur-sm border-gray-300 py-16">
+        <section className="py-16">
           <div className="container mx-auto px-6 space-y-12">
 
             {/* Section Header */}
@@ -533,12 +528,12 @@ export default function Home() {
         </section>
 
         {/* OUR INFRASTRUCTURE (MAX SCREEN VIDEO BANNER)*/}
-        <section className="py-12  bg-transparent">
+        <section className="py-12 bg-transparent">
 
           {/* Full Screen Video Container / Thumbnail */}
           <div className="w-full flex justify-center px-6">
             <div
-              className="w-full container h-[75vh] min-h-[500px] relative bg-black overflow-hidden shadow-lg"
+              className="w-full container h-[75vh] min-h-[500px] relative bg-black overflow-hidden shadow-lg rounded-xl"
               style={{ borderRadius: "8px" }}
             >
               {isPlayerOpen ? (
@@ -559,20 +554,15 @@ export default function Home() {
                     }}
                   />
                   {/* Overlay */}
-                  <div className="absolute inset-0 bg-black/25 z-10" />
+                  <div className="absolute inset-0 bg-gray-950/25 z-10" />
 
                   {/* Pulsing Play Button (center of thumbnail) */}
                   <button
                     onClick={() => setIsPlayerOpen(true)}
-                    className="z-20 w-20 h-20 bg-[#C72323] hover:bg-[#b01f1f] text-white flex items-center justify-center border-none shadow-2xl relative group cursor-pointer transition-all duration-300 hover:scale-110"
+                    className="z-20 w-20 h-20 bg-white hover:bg-brand-50 text-brand-700 flex items-center justify-center border-none shadow-lg relative group cursor-pointer transition-all duration-300 hover:scale-110"
                     style={{ borderRadius: "9999px" }}
                     aria-label="Play video walkthrough inline"
                   >
-                    {/* Custom CSS pulse effect */}
-                    <span
-                      className="absolute inset-0 border border-[#C72323]/50 animate-ping"
-                      style={{ borderRadius: "9999px" }}
-                    />
                     <Play size={30} className="fill-current ml-1.5" />
                   </button>
                 </div>
@@ -582,15 +572,15 @@ export default function Home() {
         </section>
         {/* FAQ ACCORDION SECTION */}
         <section className="bg-transparent container mx-auto py-12">
-          <div className="grid  md:grid-cols-2 grid-cols-1 gap-12 items-center">
+          <div className="grid md:grid-cols-2 grid-cols-1 gap-12 items-center">
             <div className="cols-span-6">
               <div className=" mx-auto px-6 space-y-12">
 
                 <div className="md:text-left text-center space-y-3">
-                  <span className="text-xs font-bold uppercase tracking-widest text-[#C72323] block">
-                    COMMON QUESTIONS
+                  <span className="text-sm font-medium text-brand-600 block">
+                    Common questions
                   </span>
-                  <h3 className="lg:text-5xl md:text-4xl text-3xl font-bold tracking-tight text-gray-900">
+                  <h3 className="lg:text-5xl md:text-4xl text-3xl font-semibold text-gray-900">
                     Frequently Asked Questions
                   </h3>
                   <p className="text-sm text-gray-500 max-w-lg mx-auto md:mx-0">
@@ -611,14 +601,14 @@ export default function Home() {
                     return (
                       <div
                         key={index}
-                        className="border border-gray-300 bg-white shadow-sm transition-colors duration-200"
+                        className="border border-gray-200 bg-white shadow-sm transition-colors duration-200 rounded-xl"
                       >
                         <button
                           onClick={() => setOpenFaq(isOpen ? null : index)}
-                          className="w-full px-6 py-4.5 flex justify-between items-center text-left font-bold text-sm sm:text-base text-gray-900 hover:bg-gray-50 transition-colors cursor-pointer rounded-none border-none"
+                          className="w-full px-6 py-4.5 flex justify-between items-center text-left font-medium text-sm sm:text-base text-gray-900 hover:bg-gray-50 transition-colors cursor-pointer border-none rounded-lg"
                         >
                           <span className="pr-4">{faq.question}</span>
-                          <span className="text-[#C72323] shrink-0 p-1 bg-gray-50 border border-gray-250">
+                          <span className="text-brand-600 shrink-0 p-1 bg-gray-50 border border-gray-200 rounded-lg">
                             {isOpen ? <Minus size={14} /> : <Plus size={14} />}
                           </span>
                         </button>
@@ -632,7 +622,7 @@ export default function Home() {
                               transition={{ duration: 0.3, ease: "easeInOut" }}
                               className="overflow-hidden"
                             >
-                              <div className="px-6 pb-6 pt-2 text-xs sm:text-sm text-gray-600 leading-relaxed border-t border-gray-150">
+                              <div className="px-6 pb-6 pt-2 text-xs sm:text-sm text-gray-600 leading-relaxed border-t border-gray-200">
                                 {faq.answer}
                               </div>
                             </motion.div>
@@ -657,7 +647,7 @@ export default function Home() {
         </section>
 
         {/* CONTACT SECTION */}
-        <section className="bg-transparent py-12 border-b border-gray-300 overflow-hidden">
+        <section className="bg-transparent py-12 border-b border-gray-200 overflow-hidden">
           <div className="container mx-auto px-6">
             <div className="grid lg:grid-cols-12 gap-12 items-start">
 
@@ -670,10 +660,10 @@ export default function Home() {
                 className="lg:col-span-6 space-y-8"
               >
                 <div className="space-y-3 md:text-left text-center">
-                  <span className="text-xs font-bold uppercase tracking-widest text-[#C72323] block">
-                    GET IN TOUCH
+                  <span className="text-sm font-medium text-brand-600 block">
+                    Get in touch
                   </span>
-                  <h3 className="lg:text-5xl md:text-4xl text-3xl font-bold tracking-tight text-gray-900 leading-tight">
+                  <h3 className="lg:text-5xl md:text-4xl text-3xl font-semibold text-gray-900 leading-tight">
                     Contact Us
                   </h3>
                   <p className="text-sm max-w-xl text-gray-500 leading-relaxed">
@@ -685,11 +675,11 @@ export default function Home() {
 
                   {/* Address */}
                   <div className="flex flex-col md:flex-row gap-4 items-center md:items-start text-center md:text-left">
-                    <div className="p-3 rounded-full bg-[#C72323]/5 border border-[#C72323]/10 text-[#C72323] shrink-0" style={{ borderRadius: "100%" }}>
+                    <div className="p-3 rounded-full bg-brand-50 border border-brand-100 text-brand-600 shrink-0" style={{ borderRadius: "100%" }}>
                       <MapPin size={18} />
                     </div>
                     <div className="space-y-1">
-                      <h4 className="font-bold text-xs uppercase tracking-wider text-gray-500">Main Campus Location</h4>
+                      <h4 className="font-semibold text-xs text-gray-500">Main Campus Location</h4>
                       <p className="text-sm text-gray-900 font-semibold leading-relaxed">
                         ACHARIYA Educational Public Trust,
                         Villianur Bypass Road, <br />
@@ -700,14 +690,14 @@ export default function Home() {
 
                   {/* Phone */}
                   <div className="flex flex-col md:flex-row gap-4 items-center md:items-start text-center md:text-left">
-                    <div className="p-3 bg-[#20407D]/5 border border-[#20407D]/10 text-[#20407D] shrink-0" style={{ borderRadius: "100%" }}>
+                    <div className="p-3 rounded-full bg-brand-50 border border-brand-100 text-brand-600 shrink-0" style={{ borderRadius: "100%" }}>
                       <Phone size={18} />
                     </div>
                     <div className="space-y-1">
-                      <h4 className="font-bold text-xs uppercase tracking-wider text-gray-500">Admissions & Helpdesk</h4>
+                      <h4 className="font-semibold text-xs text-gray-500">Admissions & Helpdesk</h4>
                       <p className="text-sm text-gray-900 font-semibold break-words">
                         +91 413 220 5301
-                        <span className="hidden sm:inline text-gray-400 font-normal mx-2">/</span>
+                        <span className="hidden sm:inline text-gray-500 font-normal mx-2">/</span>
                         <br className="sm:hidden" />
                         220 5302
                       </p>
@@ -716,14 +706,14 @@ export default function Home() {
 
                   {/* Email */}
                   <div className="flex flex-col md:flex-row gap-4 items-center md:items-start text-center md:text-left">
-                    <div className="p-3 rounded-full bg-[#DE2589]/5 border border-[#DE2589]/10 text-[#DE2589] shrink-0 " style={{ borderRadius: "100%" }}>
+                    <div className="p-3 rounded-full bg-brand-50 border border-brand-100 text-brand-600 shrink-0" style={{ borderRadius: "100%" }}>
                       <Mail size={18} />
                     </div>
                     <div className="space-y-1">
-                      <h4 className="font-bold text-xs uppercase tracking-wider text-gray-500">Corporate Correspondence</h4>
+                      <h4 className="font-semibold text-xs text-gray-500">Corporate Correspondence</h4>
                       <p className="text-sm text-gray-900 font-semibold break-all">
                         info@achariya.org
-                        <span className="hidden sm:inline text-gray-400 font-normal mx-2">/</span>
+                        <span className="hidden sm:inline text-gray-500 font-normal mx-2">/</span>
                         <br className="sm:hidden" />
                         support@achariya.org
                       </p>
@@ -768,7 +758,7 @@ export default function Home() {
                 whileInView="visible"
                 viewport={{ once: true }}
                 variants={fadeInUp}
-                className="lg:col-span-6 bg-white border border-gray-300 p-5 sm:p-8 shadow-md rounded-none"
+                className="lg:col-span-6 bg-white border border-gray-200 p-5 sm:p-8 shadow-md rounded-xl"
               >
 
 
@@ -776,15 +766,15 @@ export default function Home() {
                   <motion.div
                     initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="p-6 bg-green-50 border border-green-200 text-green-800 space-y-3 rounded-none"
+                    className="p-6 bg-emerald-50 border border-emerald-200 text-emerald-800 space-y-3 rounded-xl"
                   >
-                    <h5 className="font-bold text-sm">Thank you! Your message has been sent successfully.</h5>
+                    <h5 className="font-semibold text-sm">Thank you! Your message has been sent successfully.</h5>
                     <p className="text-xs leading-relaxed">
                       Our portal administrators have received your inquiry. We will contact you back at the email address provided within 24-48 business hours.
                     </p>
                     <button
                       onClick={() => setFormSubmitted(false)}
-                      className="text-xs font-bold text-[#20407D] hover:underline cursor-pointer border-none bg-transparent p-0"
+                      className="text-xs font-medium text-brand-600 hover:underline cursor-pointer border-none bg-transparent p-0"
                     >
                       Send another query
                     </button>
@@ -795,7 +785,7 @@ export default function Home() {
 
                       {/* Name */}
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                        <label className="text-xs font-medium text-gray-700">
                           Your Full Name
                         </label>
                         <input
@@ -804,14 +794,14 @@ export default function Home() {
                           required
                           value={formData.name}
                           onChange={handleInputChange}
-                          className="input-field rounded-none h-11"
+                          className="input-field h-11 rounded-lg"
                           placeholder="e.g. John Doe"
                         />
                       </div>
 
                       {/* Email */}
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                        <label className="text-xs font-medium text-gray-700">
                           Email Address
                         </label>
                         <input
@@ -820,7 +810,7 @@ export default function Home() {
                           required
                           value={formData.email}
                           onChange={handleInputChange}
-                          className="input-field rounded-none h-11"
+                          className="input-field h-11 rounded-lg"
                           placeholder="e.g. john@example.com"
                         />
                       </div>
@@ -829,7 +819,7 @@ export default function Home() {
 
                     {/* MoBILE */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                      <label className="text-xs font-medium text-gray-700">
                         Contact Number
                       </label>
                       <input
@@ -838,13 +828,13 @@ export default function Home() {
                         required
                         value={formData.mobile}
                         onChange={handleInputChange}
-                        className="input-field rounded-none h-11"
+                        className="input-field h-11 rounded-lg"
                         placeholder="e.g. +91 1234567890"
                       />
                     </div>
                     {/* Subject */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                      <label className="text-xs font-medium text-gray-700">
                         Subject / Query Type
                       </label>
                       <input
@@ -853,14 +843,14 @@ export default function Home() {
                         required
                         value={formData.subject}
                         onChange={handleInputChange}
-                        className="input-field rounded-none h-11"
+                        className="input-field h-11 rounded-lg"
                         placeholder="e.g. Assessment Login Issue / Portal Registration Request"
                       />
                     </div>
 
                     {/* Message */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                      <label className="text-xs font-medium text-gray-700">
                         Detail Message
                       </label>
                       <textarea
@@ -869,7 +859,7 @@ export default function Home() {
                         rows={4}
                         value={formData.message}
                         onChange={handleInputChange}
-                        className="input-field rounded-none min-h-[120px]"
+                        className="input-field min-h-[120px] rounded-lg"
                         placeholder="Describe your issue or query details as clearly as possible..."
                       />
                     </div>
@@ -878,7 +868,7 @@ export default function Home() {
                     <button
                       type="submit"
                       disabled={formLoading}
-                      className="w-full bg-[#20407D] hover:bg-[#1a3566] text-white font-bold py-3.5 rounded-none transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center justify-center gap-2 text-sm cursor-pointer border-none"
+                      className="w-full bg-brand-600 hover:bg-brand-700 text-white font-medium py-3.5 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center justify-center gap-2 text-sm cursor-pointer border-none rounded-lg"
                     >
                       {formLoading ? (
                         "Sending message..."
@@ -900,7 +890,7 @@ export default function Home() {
 
 
       {/* Footer identical to Careers portal */}
-      <footer className="bg-gray-900 text-gray-400 py-8 text-center mt-auto border-t border-gray-800 relative z-10">
+      <footer className="bg-brand-900 text-brand-200 py-8 text-center mt-auto relative z-10">
         <p className="text-white font-semibold mb-2">ACHARIYA Online Exam Portal</p>
         <p className="text-xs">
           © {new Date().getFullYear()} Achariya Group. All rights reserved.

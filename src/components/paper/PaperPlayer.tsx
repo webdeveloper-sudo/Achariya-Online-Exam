@@ -147,18 +147,18 @@ export default function PaperPlayer({ paper, answers, setAnswer, storagePrefix, 
   // ── Start screen ──
   if (!p.started) {
     return (
-      <div className="bg-white border border-gray-200 shadow-sm p-6 sm:p-8 space-y-6">
+      <div className="bg-white border border-gray-200 shadow-sm p-6 sm:p-8 space-y-6 rounded-xl">
         <div>
-          <h2 className="font-serif text-2xl font-bold text-[#1f2a5a]">{paper.title}</h2>
+          <h2 className="text-2xl font-semibold text-brand-800">{paper.title}</h2>
           <p className="text-sm text-gray-500 mt-1">
             {paper.durationMin} minutes · {paper.sections.reduce((t, s) => t + s.parts.reduce((u, x) => u + partMarks(x), 0), 0)} marks
           </p>
         </div>
-        <table className="w-full text-sm border border-[#e8dcc0]">
+        <table className="w-full text-sm border border-gray-200">
           <tbody>
             {paper.sections.map((s) => (
-              <tr key={s.id} className="border-t border-[#e8dcc0] odd:bg-[#faf7f0]">
-                <td className="px-3 py-2 font-bold text-[#1f2a5a] w-10">{s.code}</td>
+              <tr key={s.id} className="border-t border-gray-200 odd:bg-gray-50">
+                <td className="px-3 py-2 font-medium text-brand-800 w-10">{s.code}</td>
                 <td className="px-3 py-2">{s.title}</td>
                 <td className="px-3 py-2 text-gray-500">{s.parts.map((x) => x.title).join(" · ")}</td>
                 <td className="px-3 py-2 text-right whitespace-nowrap">{s.durationMin ? `${s.durationMin} min` : ""}</td>
@@ -168,7 +168,7 @@ export default function PaperPlayer({ paper, answers, setAnswer, storagePrefix, 
         </table>
         {paper.instructions.length > 0 && <Instructions items={paper.instructions} />}
         {(hasSpeaking || hasAudio) && (
-          <div className="border border-gray-200 bg-gray-50 p-4 space-y-2 text-sm">
+          <div className="border border-gray-200 bg-gray-50 p-4 space-y-2 text-sm rounded-lg">
             {hasAudio && <p>🎧 This test has a listening section — use earphones.</p>}
             {hasSpeaking && (
               <div className="flex items-center gap-3 flex-wrap">
@@ -176,7 +176,7 @@ export default function PaperPlayer({ paper, answers, setAnswer, storagePrefix, 
                 <Btn onClick={checkMic} variant={mic === "ok" ? "success" : "secondary"}>
                   <Mic size={14} /> {mic === "ok" ? "Microphone ready" : "Allow microphone"}
                 </Btn>
-                {mic === "blocked" && <span className="text-xs text-[#C72323]">Microphone blocked — allow it in the browser address bar, then try again.</span>}
+                {mic === "blocked" && <span className="text-xs text-red-600">Microphone blocked — allow it in the browser address bar, then try again.</span>}
               </div>
             )}
           </div>
@@ -191,9 +191,9 @@ export default function PaperPlayer({ paper, answers, setAnswer, storagePrefix, 
   // ── Finished ──
   if (!section) {
     return (
-      <div className="bg-white border border-gray-200 p-8 text-center space-y-3">
+      <div className="bg-white border border-gray-200 p-8 text-center space-y-3 rounded-xl">
         <CheckCircle2 className="mx-auto text-emerald-600" size={36} />
-        <p className="font-bold">All sections are finished.</p>
+        <p className="font-medium">All sections are finished.</p>
         <p className="text-xs text-gray-500">Your answers are being submitted.</p>
       </div>
     );
@@ -240,9 +240,9 @@ export default function PaperPlayer({ paper, answers, setAnswer, storagePrefix, 
             disabled={!freeSectionNav || disabled}
             onClick={() => freeSectionNav && enterSection(i, p)}
             className={cx(
-              "px-3 py-1.5 text-[11px] font-bold border",
-              i === p.section ? "bg-[#1f2a5a] text-white border-[#1f2a5a]" : p.closed.includes(s.id) ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-white text-gray-500 border-gray-200",
-              freeSectionNav && "cursor-pointer hover:border-[#1f2a5a]",
+              "px-3 py-1.5 text-2xs font-medium border",
+              i === p.section ? "bg-brand-800 text-white border-brand-800" : p.closed.includes(s.id) ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-white text-gray-500 border-gray-200",
+              freeSectionNav && "cursor-pointer hover:border-brand-800",
             )}
           >
             {s.code} · {s.title}
@@ -250,15 +250,15 @@ export default function PaperPlayer({ paper, answers, setAnswer, storagePrefix, 
         ))}
         <div className="flex-1" />
         {sectionLeft !== null && (
-          <span className={cx("flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-bold border", sectionLeft < 60 ? "bg-red-50 text-[#C72323] border-red-200 animate-pulse" : "bg-white text-[#20407D] border-gray-200")}>
+          <span className={cx("flex items-center gap-1.5 px-3 py-1.5 text-xs tabular-nums font-medium border rounded-lg", sectionLeft < 60 ? "bg-red-50 text-red-600 border-red-200" : "bg-white text-brand-600 border-gray-200")}>
             <Clock size={13} /> Section {Math.floor(sectionLeft / 60)}:{String(sectionLeft % 60).padStart(2, "0")}
           </span>
         )}
       </div>
 
-      <div className="bg-white border border-gray-200 shadow-sm p-5 sm:p-8 space-y-6">
+      <div className="bg-white border border-gray-200 shadow-sm p-5 sm:p-8 space-y-6 rounded-xl">
         {p.screen === 0 && <SectionTitle section={section} />}
-        {p.screen === 0 && section.instructions && <p className="italic text-gray-600 font-serif">{section.instructions}</p>}
+        {p.screen === 0 && section.instructions && <p className="italic text-gray-600">{section.instructions}</p>}
 
         {(oneWay ? [screen] : screens).map((sc) =>
           sc ? (
@@ -297,7 +297,7 @@ export default function PaperPlayer({ paper, answers, setAnswer, storagePrefix, 
           </Btn>
         )}
         {oneWay && (
-          <span className="text-[11px] text-gray-500">
+          <span className="text-2xs text-gray-500">
             {p.screen + 1} of {screens.length} in section {section.code}
           </span>
         )}
@@ -367,17 +367,17 @@ function ChooseBlock({
 
   return (
     <div className="space-y-3">
-      <p className="text-xs font-bold text-[#20407D]">
+      <p className="text-xs font-medium text-brand-600">
         Choose {pick} topic{pick === 1 ? "" : "s"} ({chosen.length}/{pick} chosen)
       </p>
       {part.questions.map((q, i) => {
         const on = chosen.includes(q.id);
         return (
-          <div key={q.id} className={cx("border", on ? "border-[#20407D]" : "border-gray-200")}>
+          <div key={q.id} className={cx("border rounded-lg overflow-hidden", on ? "border-brand-600" : "border-gray-200")}>
             <button type="button" onClick={() => toggle(q.id)} disabled={disabled || (!on && chosen.length >= pick)} className="w-full flex text-left cursor-pointer disabled:cursor-not-allowed disabled:opacity-60">
-              <span className={cx("w-12 shrink-0 flex items-center justify-center font-serif text-xl font-bold", on ? "bg-[#C72323] text-white" : "bg-[#1f2a5a] text-white")}>{q.displayNo || i + 1}</span>
-              <span className="flex-1 bg-[#f6efe0] px-4 py-3">
-                <span className="block font-serif font-bold text-[#1f2a5a]">{q.prompt}</span>
+              <span className={cx("w-12 shrink-0 flex items-center justify-center text-xl font-semibold", on ? "bg-brand-600 text-white" : "bg-gray-200 text-gray-700")}>{q.displayNo || i + 1}</span>
+              <span className="flex-1 bg-gray-50 px-4 py-3">
+                <span className="block font-medium text-brand-800">{q.prompt}</span>
                 {q.bulletPoints?.filter(Boolean).length ? <span className="block text-sm text-gray-700 mt-0.5">{q.bulletPoints.filter(Boolean).join(" · ")}</span> : null}
               </span>
             </button>

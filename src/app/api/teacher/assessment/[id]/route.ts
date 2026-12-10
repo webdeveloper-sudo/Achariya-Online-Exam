@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
+import { canOpenPage } from "@/lib/access";
+import { sharingData, teacherCanUse } from "@/lib/campuses";
 
 // GET single assessment details
 export async function GET(
@@ -31,8 +33,8 @@ export async function GET(
       return NextResponse.json({ message: "Assessment not found." }, { status: 404 });
     }
 
-    // Access control: if not public and not created by this teacher, block
-    if (!assessment.isPublic && assessment.createdById !== decoded.id) {
+    // Access control: your own, public, or private to your campus
+    if (!(await teacherCanUse(decoded.id, assessment)) && !(await canOpenPage(decoded, "assessments"))) {
       return NextResponse.json({ message: "Access Denied: This is a private assessment." }, { status: 403 });
     }
 
@@ -84,7 +86,7 @@ export async function PUT(
     }
 
     const body = await request.json();
-    const { title, duration, subject, lesson, isPublic, questions } = body;
+    const { title, duration, subject, lesson, questions } = body;
 
     const updated = await prisma.assessment.update({
       where: { id },
@@ -93,7 +95,7 @@ export async function PUT(
         duration: duration !== undefined ? parseInt(duration.toString(), 10) : assessment.duration,
         subject: subject ? subject.trim() : assessment.subject,
         lesson: lesson ? lesson.trim() : assessment.lesson,
-        isPublic: isPublic !== undefined ? !!isPublic : assessment.isPublic,
+        ...(await sharingData("teacher", body, decoded.id)),
         questions: questions || assessment.questions
       }
     });

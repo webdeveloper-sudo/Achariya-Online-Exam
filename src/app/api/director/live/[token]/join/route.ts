@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { broadcast } from "@/lib/sse-store";
+import { campusFields, UNKNOWN_CAMPUS } from "@/lib/campuses";
 
 export async function POST(
   request: Request,
@@ -14,6 +15,7 @@ export async function POST(
     // Verify session
     const session = await prisma.directorLiveSession.findUnique({
       where: { token },
+      include: { assessment: { select: { campusIds: true } } },
     });
 
     if (!session) {
@@ -39,6 +41,13 @@ export async function POST(
       );
     }
 
+    const campus = await campusFields(branch);
+    if (!campus) return NextResponse.json({ message: UNKNOWN_CAMPUS }, { status: 400 });
+    const allowed = session.assessment.campusIds;
+    if (allowed.length && !allowed.includes(campus.campusId)) {
+      return NextResponse.json({ message: "This assessment is not for your campus." }, { status: 403 });
+    }
+
     // Ensure teacher exists in Teacher table, otherwise register dynamically with activated: false
     // (students are not staff: they are never added to the teacher registry)
     let teacher = forStudents ? null : await prisma.teacher.findFirst({
@@ -56,7 +65,7 @@ export async function POST(
         data: {
           userId: userId.trim(),
           userName: name.trim(),
-          branch: branch.trim(),
+          ...campus,
           designation: designation.trim(),
           email: email.toLowerCase().trim(),
           mobileNo: phone.trim(),
@@ -94,7 +103,7 @@ export async function POST(
         email: String(email || "").toLowerCase().trim(),
         phone: phone.trim(),
         qualification: qualification ? qualification.trim() : "None",
-        branch: branch.trim(),
+        branch: campus.branch,
         designation: designation.trim(),
         tabSwitches: 0,
         terminated: false,

@@ -1,8 +1,11 @@
 "use client";
 
 import { useState, useEffect, Fragment } from "react";
+import Logo from "@/components/Logo";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
+import type { StaffUser } from "@/lib/admin-pages";
+import { STAFF_LOGIN, clearSession, fetchMe, saveSession } from "@/lib/staff-client";
 import {
   Menu,
   Users,
@@ -45,7 +48,9 @@ import {
   ArrowRight,
   History
 } from "lucide-react";
-import Loader from "@/components/Loader";
+import ExportPdfButton from "@/components/ExportPdfButton";
+import { CampusSelect } from "@/components/CampusFields";
+import Loader, { Spinner } from "@/components/Loader";
 
 interface Teacher {
   id: string;
@@ -67,11 +72,12 @@ interface Teacher {
 export default function AdminDashboard() {
   const router = useRouter();
   const [token, setToken] = useState<string | null>(null);
-  const [adminUser, setAdminUser] = useState<any>(null);
+  const [adminUser, setAdminUser] = useState<StaffUser | null>(null);
+  const isDirector = adminUser?.role === "Director"; // only the director adds, deletes or resets accounts
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Layout Tab selection
-  const [activeSidebarTab, setActiveSidebarTab] = useState<string>("teachers");
+  const [activeSidebarTab, setActiveSidebarTab] = useState<string>("");
 
   // Original Teacher Onboarding States
   const [activeTab, setActiveTab] = useState<"list" | "create" | "upload">("list");
@@ -148,13 +154,28 @@ export default function AdminDashboard() {
     const savedUser = localStorage.getItem("adminUser");
 
     if (!savedToken || !savedUser) {
-      router.push("/admin/login");
+      router.push("/admin");
       return;
     }
 
-    setToken(savedToken);
-    setAdminUser(JSON.parse(savedUser));
-    fetchTeachers(savedToken);
+    // Open the requested page if the director allows it, otherwise the first allowed one.
+    fetchMe(savedToken)
+      .then(({ status, user }) => {
+        if (status === 401) {
+          clearSession();
+          router.push(STAFF_LOGIN);
+          return;
+        }
+        if (!user) return showMsg("error", "Could not check your access. Please reload the page.");
+        saveSession(savedToken, user);
+        const wanted = new URLSearchParams(window.location.search).get("tab");
+        setActiveSidebarTab(user.pages.find((p) => p === wanted) ?? user.pages[0] ?? "no_access");
+        setAdminUser(user);
+        setToken(savedToken);
+        if (user.pages.includes("teachers")) fetchTeachers(savedToken);
+      })
+      .catch(() => showMsg("error", "Could not reach the server. Please reload the page."));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchTeachers = async (authToken = token) => {
@@ -376,9 +397,8 @@ export default function AdminDashboard() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("adminToken");
-    localStorage.removeItem("adminUser");
-    router.push("/");
+    clearSession();
+    router.push(STAFF_LOGIN);
   };
 
   // Single Teacher Form Sample Loader
@@ -388,7 +408,7 @@ export default function AdminDashboard() {
         userId: "TCH-007",
         userName: "Aishwarya Sen",
         joiningDate: new Date().toISOString().split('T')[0],
-        branch: "Pondicherry Main Campus",
+        branch: "ACHARIYA BALA SIKSHA MANDIR (ABSM) KP - KALAPET, PUDUCHERRY",
         designation: "Senior English Lecturer",
         subjects: "English, Literature, Communication",
         qualifications: "M.A. English Literature, B.Ed.",
@@ -575,7 +595,7 @@ export default function AdminDashboard() {
           userId: "TCH-001",
           userName: "Sarah Jenkins",
           joiningDate: new Date().toISOString().split('T')[0],
-          branch: "Pondicherry Main Campus",
+          branch: "ACHARIYA BALA SIKSHA MANDIR (ABSM) KP - KALAPET, PUDUCHERRY",
           designation: "Senior Mathematics Lecturer",
           subjects: ["Mathematics", "Statistics"],
           qualifications: "M.Sc. Mathematics, B.Ed.",
@@ -590,7 +610,7 @@ export default function AdminDashboard() {
           userId: "TCH-002",
           userName: "Michael Vance",
           joiningDate: new Date().toISOString().split('T')[0],
-          branch: "Karaikal Campus",
+          branch: "ACHARIYA SIKSHA MANDIR (ASM) - KKL - KARAIKAL",
           designation: "Physics Educator",
           subjects: ["Physics", "Mechanics"],
           qualifications: "M.Sc. Physics",
@@ -605,7 +625,7 @@ export default function AdminDashboard() {
           userId: "TCH-003",
           userName: "Divya Rajan",
           joiningDate: new Date().toISOString().split('T')[0],
-          branch: "Pondicherry Main Campus",
+          branch: "ACHARIYA BALA SIKSHA MANDIR (ABSM) KP - KALAPET, PUDUCHERRY",
           designation: "Chemistry Department Head",
           subjects: ["Chemistry", "Organic Chemistry"],
           qualifications: "Ph.D. Chemistry",
@@ -736,22 +756,17 @@ export default function AdminDashboard() {
   const pendingCount = totalCount - activatedCount;
 
   return (
-    <div className="min-h-screen text-gray-900 font-sans flex flex-col md:flex-row relative overflow-hidden bg-transparent" data-portal-layout="true">
-      {/* Soft Ambient Glows (from home page aesthetic) */}
-      <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-[#C72323]/5 blur-[120px] rounded-full z-0 pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-[#20407D]/5 blur-[120px] rounded-full z-0 pointer-events-none" />
+    <div className="min-h-screen text-gray-900 flex flex-col md:flex-row relative overflow-x-clip bg-transparent" data-portal-layout="true">
 
       {/* Mobile Top Header */}
-      <div className="flex md:hidden items-center justify-between px-6 py-4 bg-white border-b border-gray-300 relative z-20 w-full shrink-0 shadow-sm">
+      <div className="flex md:hidden items-center justify-between px-5 py-3 bg-brand-900 relative z-20 w-full shrink-0">
         <div className="flex items-center gap-3">
-          <div className="h-8 w-8 bg-[#C72323] flex items-center justify-center font-bold text-base text-white shadow-sm">
-            A
-          </div>
-          <span className="text-sm font-black text-gray-900 tracking-wider">ACHARIYA</span>
+          <Logo size={44} />
+          <span className="text-base font-semibold text-white">Achariya</span>
         </div>
         <button 
           onClick={() => setIsSidebarOpen(true)}
-          className="p-2 text-gray-700 hover:bg-gray-100 border border-gray-200 cursor-pointer"
+          className="p-2 text-white hover:bg-white/10"
         >
           <Menu size={20} />
         </button>
@@ -768,19 +783,19 @@ export default function AdminDashboard() {
             setActiveTab("list");
           }
         }}
-        userName="Super Admin"
+        userName={adminUser?.name || "Admin"}
         userEmail={adminUser?.email || "admin@achariya.org"}
         onLogout={handleLogout}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
       />
 
-      <div className="flex-1 container mx-auto my-8 flex flex-col justify-between h-screen overflow-y-auto relative z-10 p-4 sm:p-8">
+      <div className="flex-1 min-w-0 container mx-auto my-8 flex flex-col justify-between relative z-10 p-4 sm:p-8">
         <main className="flex-1 space-y-8 pb-12">
           {/* Toast Alerts */}
           {message && (
             <div
-              className={`fixed bottom-6 right-6 z-50 p-4 border backdrop-blur-xl shadow-2xl flex items-center gap-3 text-sm font-medium animate-in slide-in-from-bottom-5 duration-300 max-w-md ${
+              className={`fixed bottom-6 right-6 z-50 p-4 border shadow-lg flex items-center gap-3 text-sm font-medium animate-in slide-in-from-bottom-5 duration-300 max-w-md rounded-xl ${
                 message.type === "success"
                   ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                   : "bg-red-50 border-red-200 text-red-800"
@@ -791,76 +806,86 @@ export default function AdminDashboard() {
             </div>
           )}
 
+          {!activeSidebarTab && !message && <Loader variant="card" message="Checking your access..." className="min-h-[250px]" />}
+          {activeSidebarTab === "no_access" && (
+            <div className="min-h-[300px] border border-dashed border-gray-200 bg-white flex flex-col items-center justify-center gap-2 text-center p-8 rounded-xl">
+              <Lock size={32} className="text-gray-500" />
+              <p className="font-medium text-gray-900">No pages are turned on for you yet</p>
+              <p className="text-sm text-gray-600">Ask the director to give you access to the pages you need.</p>
+            </div>
+          )}
+
           {/* VIEW A: ORIGINAL EDUCATOR MANAGEMENT VIEW */}
           {activeSidebarTab === "teachers" && (
             <div className="space-y-8 animate-in fade-in slide-in-from-bottom duration-300">
               <div>
-                <h2 className="text-3xl font-black text-gray-900">Super Admin Console</h2>
+                <h2 className="text-3xl font-semibold text-gray-900">Educators Registry</h2>
                 <p className="text-sm text-gray-600 mt-1">
-                  Onboard academic educators, view active listings, and audit system-wide permissions.
+                  {isDirector ? "Onboard educators and manage their accounts." : "View educators and update their details. Only the director can add or delete accounts."}
                 </p>
               </div>
 
               {/* Overview Stats Grid */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                <div className="bg-white/80 border border-gray-300 p-6 relative overflow-hidden shadow-md">
+                <div className="bg-white border border-gray-200 p-6 relative overflow-hidden shadow-md rounded-xl">
                   <div className="flex items-center justify-between mb-4">
-                    <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                    <span className="text-xs font-medium text-gray-500">
                       Total Teachers
                     </span>
-                    <Users size={20} className="text-[#20407D]" />
+                    <Users size={20} className="text-brand-600" />
                   </div>
-                  <p className="text-3xl font-black text-gray-900">{totalCount}</p>
+                  <p className="text-3xl font-semibold text-gray-900">{totalCount}</p>
                 </div>
 
-                <div className="bg-white/80 border border-gray-300 p-6 relative overflow-hidden shadow-md">
+                <div className="bg-white border border-gray-200 p-6 relative overflow-hidden shadow-md rounded-xl">
                   <div className="flex items-center justify-between mb-4">
-                    <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                    <span className="text-xs font-medium text-gray-500">
                       Active Staff
                     </span>
                     <CheckCircle size={20} className="text-emerald-600" />
                   </div>
-                  <p className="text-3xl font-black text-emerald-600">{activeCount}</p>
+                  <p className="text-3xl font-semibold text-emerald-600">{activeCount}</p>
                 </div>
 
-                <div className="bg-white/80 border border-gray-300 p-6 relative overflow-hidden shadow-md">
+                <div className="bg-white border border-gray-200 p-6 relative overflow-hidden shadow-md rounded-xl">
                   <div className="flex items-center justify-between mb-4">
-                    <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                    <span className="text-xs font-medium text-gray-500">
                       Activated
                     </span>
-                    <Users size={20} className="text-blue-600" />
+                    <Users size={20} className="text-brand-600" />
                   </div>
-                  <p className="text-3xl font-black text-blue-600">{activatedCount}</p>
+                  <p className="text-3xl font-semibold text-brand-600">{activatedCount}</p>
                 </div>
 
-                <div className="bg-white/80 border border-gray-300 p-6 relative overflow-hidden shadow-md">
+                <div className="bg-white border border-gray-200 p-6 relative overflow-hidden shadow-md rounded-xl">
                   <div className="flex items-center justify-between mb-4">
-                    <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                    <span className="text-xs font-medium text-gray-500">
                       Pending Activation
                     </span>
                     <AlertTriangle size={20} className="text-amber-600" />
                   </div>
-                  <p className="text-3xl font-black text-amber-600">{pendingCount}</p>
+                  <p className="text-3xl font-semibold text-amber-600">{pendingCount}</p>
                 </div>
               </div>
 
         {/* Tabs Control */}
-        <div className="flex border-b border-gray-300 gap-6">
+        <div className="flex border-b border-gray-200 gap-6">
           <button
             onClick={() => setActiveTab("list")}
-            className={`pb-4 text-sm font-bold tracking-wide transition-all border-b-2 ${
+            className={`pb-4 text-sm font-medium transition-all border-b-2 ${
               activeTab === "list"
-                ? "border-[#20407D] text-[#20407D]"
+                ? "border-brand-600 text-brand-600"
                 : "border-transparent text-gray-500 hover:text-gray-900"
             }`}
           >
             Teacher Registry
           </button>
+          {isDirector && (<>
           <button
             onClick={() => setActiveTab("create")}
-            className={`pb-4 text-sm font-bold tracking-wide transition-all border-b-2 ${
+            className={`pb-4 text-sm font-medium transition-all border-b-2 ${
               activeTab === "create"
-                ? "border-[#20407D] text-[#20407D]"
+                ? "border-brand-600 text-brand-600"
                 : "border-transparent text-gray-500 hover:text-gray-900"
             }`}
           >
@@ -868,14 +893,15 @@ export default function AdminDashboard() {
           </button>
           <button
             onClick={() => setActiveTab("upload")}
-            className={`pb-4 text-sm font-bold tracking-wide transition-all border-b-2 ${
+            className={`pb-4 text-sm font-medium transition-all border-b-2 ${
               activeTab === "upload"
-                ? "border-[#20407D] text-[#20407D]"
+                ? "border-brand-600 text-brand-600"
                 : "border-transparent text-gray-500 hover:text-gray-900"
             }`}
           >
             Bulk Onboard (Excel)
           </button>
+          </>)}
         </div>
 
         {/* Tab Panels */}
@@ -886,12 +912,12 @@ export default function AdminDashboard() {
             {/* Filter and search bar */}
             <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
               <div className="relative w-full sm:max-w-md">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-white border border-gray-300 pl-12 pr-4 py-2.5 text-sm focus:border-[#20407D] outline-none transition-all placeholder-gray-400 text-gray-900"
+                  className="w-full bg-white border border-gray-300 pl-12 pr-4 py-2.5 text-sm focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900"
                   placeholder="Search by ID, Name, Branch, or Designation..."
                 />
               </div>
@@ -900,7 +926,7 @@ export default function AdminDashboard() {
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="bg-white border border-gray-300 text-gray-900 px-4 py-2.5 text-sm focus:border-[#20407D] outline-none w-full sm:w-auto"
+                  className="bg-white border border-gray-300 text-gray-900 px-4 py-2.5 text-sm focus:border-brand-600 outline-none w-full sm:w-auto"
                 >
                   <option value="all">All States</option>
                   <option value="active">Active Status</option>
@@ -915,7 +941,7 @@ export default function AdminDashboard() {
                   className="p-2.5 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 transition-colors shrink-0 cursor-pointer"
                   title="Reload Registry"
                 >
-                  <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+                  {loading ? <Spinner size={16} /> : <RefreshCw size={16} />}
                 </button>
               </div>
             </div>
@@ -924,73 +950,73 @@ export default function AdminDashboard() {
             {loading ? (
               <Loader variant="card" message="Loading educator registry..." className="min-h-[250px]" />
             ) : filteredTeachers.length === 0 ? (
-              <div className="h-64 border border-dashed border-gray-300 flex flex-col items-center justify-center gap-2 text-gray-500 bg-white/50">
-                <Users size={40} className="text-gray-400" />
-                <p className="font-bold">No teachers found</p>
+              <div className="h-64 border border-dashed border-gray-200 flex flex-col items-center justify-center gap-2 text-gray-500 bg-white rounded-lg">
+                <Users size={40} className="text-gray-500" />
+                <p className="font-medium">No teachers found</p>
                 <p className="text-xs">Onboard some teachers using the onboard tabs.</p>
               </div>
             ) : (
-              <div className="bg-white/80 border border-gray-300 overflow-hidden shadow-md">
+              <div className="bg-white border border-gray-200 overflow-hidden shadow-md rounded-xl">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="bg-gray-100 border-b border-gray-300 text-xs text-gray-700 font-bold uppercase tracking-wider">
-                        <th className="px-6 py-4">Employee ID</th>
-                        <th className="px-6 py-4">Name / Designation</th>
-                        <th className="px-6 py-4">Branch Hub</th>
-                        <th className="px-6 py-4">Subjects</th>
-                        <th className="px-6 py-4">Activation Status</th>
-                        <th className="px-6 py-4">Actions</th>
+                      <tr className="bg-gray-50 border-b border-gray-200 text-xs text-gray-700 font-medium">
+                        <th className="px-4 py-4">Employee ID</th>
+                        <th className="px-4 py-4">Name / Designation</th>
+                        <th className="px-4 py-4">Campus</th>
+                        <th className="px-4 py-4">Subjects</th>
+                        <th className="px-4 py-4">Activation Status</th>
+                        <th className="px-4 py-4">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
                       {filteredTeachers.map((t) => (
-                        <tr key={t.id} className="hover:bg-gray-50/50 transition-colors border-b border-gray-200 text-gray-900">
-                          <td className="px-6 py-4 font-mono font-bold text-[#20407D]">
+                        <tr key={t.id} className="hover:bg-gray-50 transition-colors border-b border-gray-200 text-gray-900">
+                          <td className="px-4 py-4 tabular-nums font-medium text-brand-600">
                             {t.userId}
                           </td>
-                          <td className="px-6 py-4">
+                          <td className="px-4 py-4">
                             <div>
-                              <p className="font-bold text-gray-900">{t.userName}</p>
+                              <p className="font-medium text-gray-900">{t.userName}</p>
                               <p className="text-xs text-gray-600">{t.designation}</p>
                             </div>
                           </td>
-                          <td className="px-6 py-4 text-slate-300 font-medium">
+                          <td className="px-4 py-4 text-gray-700">
                             {t.branch}
                           </td>
-                          <td className="px-6 py-4">
+                          <td className="px-4 py-4">
                             <div className="flex flex-wrap gap-1">
                               {t.subjects.slice(0, 3).map((sub, i) => (
                                 <span
                                   key={i}
-                                  className="text-[10px] font-bold bg-white/5 border border-white/5 rounded-full px-2 py-0.5"
+                                  className="text-2xs font-medium bg-gray-100 text-gray-600 rounded-sm px-2 py-0.5"
                                 >
                                   {sub}
                                 </span>
                               ))}
                               {t.subjects.length > 3 && (
-                                <span className="text-[10px] text-indigo-400 font-bold">
+                                <span className="text-2xs text-brand-600 font-medium">
                                   +{t.subjects.length - 3} more
                                 </span>
                               )}
                             </div>
                           </td>
-                          <td className="px-6 py-4">
+                          <td className="px-4 py-4">
                             <div className="flex items-center gap-2">
                               {t.activated ? (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full">
+                                <span className="inline-flex items-center gap-1 text-2xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-sm">
                                   Active Portal
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full">
+                                <span className="inline-flex items-center gap-1 text-2xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-sm">
                                   Pending Activation
                                 </span>
                               )}
-                              <span className="text-slate-500">•</span>
-                              <span className="text-xs text-slate-400">{t.status}</span>
+                              <span className="text-gray-500">•</span>
+                              <span className="text-xs text-gray-500">{t.status}</span>
                             </div>
                           </td>
-                          <td className="px-6 py-4">
+                          <td className="px-4 py-4">
                             <div className="flex items-center gap-3">
                               {/* Edit Action */}
                               <button
@@ -1004,16 +1030,17 @@ export default function AdminDashboard() {
                                     joiningDate: t.joiningDate.slice(0, 10)
                                   });
                                 }}
-                                className="p-1.5 hover:bg-indigo-500/10 text-slate-400 hover:text-indigo-400 rounded-lg transition-all"
+                                className="p-1.5 hover:bg-brand-50 text-gray-500 hover:text-brand-600 rounded-lg transition-all"
                                 title="Edit Teacher"
                               >
                                 <Edit2 size={15} />
                               </button>
 
+                              {isDirector && (<>
                               {/* Password Reset Action */}
                               <button
                                 onClick={() => setShowPasswordReset(t.id)}
-                                className="p-1.5 hover:bg-amber-500/10 text-slate-400 hover:text-amber-400 rounded-lg transition-all"
+                                className="p-1.5 hover:bg-amber-50 text-gray-500 hover:text-amber-700 rounded-lg transition-all"
                                 title="Reset Password"
                               >
                                 <Lock size={15} />
@@ -1023,15 +1050,16 @@ export default function AdminDashboard() {
                               <button
                                 onClick={() => handleDeleteTeacher(t.id)}
                                 disabled={deletingTeacherId !== null}
-                                className="p-1.5 hover:bg-rose-500/10 text-slate-400 hover:text-rose-400 rounded-lg transition-all disabled:opacity-50"
+                                className="p-1.5 hover:bg-red-50 text-gray-500 hover:text-red-600 rounded-lg transition-all disabled:opacity-50"
                                 title="Delete"
                               >
                                 {deletingTeacherId === t.id ? (
-                                  <RefreshCw size={15} className="animate-spin text-rose-500" />
+                                  <Spinner size={15} className="text-red-600" />
                                 ) : (
                                   <Trash2 size={15} />
                                 )}
                               </button>
+                              </>)}
                             </div>
                           </td>
                         </tr>
@@ -1046,12 +1074,11 @@ export default function AdminDashboard() {
 
         {/* Panel 2: Manually Onboard Teacher */}
         {activeTab === "create" && (
-          <div className="bg-white/80 border border-gray-300 rounded-3xl w-max-content p-8 shadow-md relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-[#20407D]/5 rounded-full blur-2xl" />
+          <div className="bg-white border border-gray-200 rounded-xl w-max-content p-8 shadow-md relative overflow-hidden">
             
             <div className="space-y-6">
               <div>
-                <h3 className="text-xl font-black text-gray-900">Register Individual Educator</h3>
+                <h3 className="text-xl font-semibold text-gray-900">Register Individual Educator</h3>
                 <p className="text-sm text-gray-600 mt-1">
                   Onboard a new teacher directly into the assessment database.
                 </p>
@@ -1059,15 +1086,15 @@ export default function AdminDashboard() {
  
               <form onSubmit={handleCreateTeacher} className="space-y-6">
                 {/* Single Teacher Form Sample Loader Checkbox */}
-                <div className="flex items-center gap-3 p-4 bg-white/50 border border-gray-300 rounded-2xl hover:border-[#20407D]/20 transition-colors shadow-sm">
+                <div className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:border-brand-600/20 transition-colors shadow-sm">
                   <input
                     type="checkbox"
                     id="loadSingleSampleCheckbox"
                     onChange={(e) => handleLoadSingleSampleData(e.target.checked)}
-                    className="h-4 w-4 rounded border-gray-300 text-[#20407D] focus:ring-[#20407D] cursor-pointer"
+                    className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-600 cursor-pointer"
                   />
                   <div className="text-xs">
-                    <label htmlFor="loadSingleSampleCheckbox" className="font-bold text-gray-800 cursor-pointer select-none">
+                    <label htmlFor="loadSingleSampleCheckbox" className="font-medium text-gray-800 cursor-pointer select-none">
                       Load Sample Teacher Profile Data
                     </label>
                     <p className="text-gray-500 mt-0.5">
@@ -1078,8 +1105,8 @@ export default function AdminDashboard() {
  
                 <div className="grid sm:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
-                      Employee ID / User ID <span className="text-rose-500">*</span>
+                    <label className="text-xs font-medium text-gray-600">
+                      Employee ID / User ID <span className="text-red-600">*</span>
                     </label>
                     <input
                       type="text"
@@ -1087,13 +1114,13 @@ export default function AdminDashboard() {
                       value={formData.userId}
                       onChange={(e) => setFormData({ ...formData, userId: e.target.value })}
                       placeholder="e.g. TCH001"
-                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-[#20407D] outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
+                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
                     />
                   </div>
  
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
-                      Full Name <span className="text-rose-500">*</span>
+                    <label className="text-xs font-medium text-gray-600">
+                      Full Name <span className="text-red-600">*</span>
                     </label>
                     <input
                       type="text"
@@ -1101,40 +1128,33 @@ export default function AdminDashboard() {
                       value={formData.userName}
                       onChange={(e) => setFormData({ ...formData, userName: e.target.value })}
                       placeholder="e.g. Sarah Jenkins"
-                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-[#20407D] outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
+                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
                     />
                   </div>
  
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
-                      Joining Date <span className="text-rose-500">*</span>
+                    <label className="text-xs font-medium text-gray-600">
+                      Joining Date <span className="text-red-600">*</span>
                     </label>
                     <input
                       type="date"
                       required
                       value={formData.joiningDate}
                       onChange={(e) => setFormData({ ...formData, joiningDate: e.target.value })}
-                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-[#20407D] outline-none transition-all text-gray-900 shadow-sm"
+                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-600 outline-none transition-all text-gray-900 shadow-sm"
                     />
                   </div>
  
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
-                      Branch Hub <span className="text-rose-500">*</span>
+                    <label className="text-xs font-medium text-gray-600">
+                      Campus <span className="text-red-600">*</span>
                     </label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.branch}
-                      onChange={(e) => setFormData({ ...formData, branch: e.target.value })}
-                      placeholder="e.g. Pondicherry Main Campus"
-                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-[#20407D] outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
-                    />
+                    <CampusSelect required value={formData.branch} onChange={(branch) => setFormData({ ...formData, branch })} className="!py-2.5" />
                   </div>
  
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
-                      Designation <span className="text-rose-500">*</span>
+                    <label className="text-xs font-medium text-gray-600">
+                      Designation <span className="text-red-600">*</span>
                     </label>
                     <input
                       type="text"
@@ -1142,51 +1162,51 @@ export default function AdminDashboard() {
                       value={formData.designation}
                       onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
                       placeholder="e.g. Senior Math Lecturer"
-                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-[#20407D] outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
+                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
                     />
                   </div>
  
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
-                      Email Address <span className="text-gray-400">(Optional)</span>
+                    <label className="text-xs font-medium text-gray-600">
+                      Email Address <span className="text-gray-500">(Optional)</span>
                     </label>
                     <input
                       type="email"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       placeholder="e.g. sarah@achariya.org"
-                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-[#20407D] outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
+                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
                     />
                   </div>
  
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
-                      Contact Mobile <span className="text-gray-400">(Optional)</span>
+                    <label className="text-xs font-medium text-gray-600">
+                      Contact Mobile <span className="text-gray-500">(Optional)</span>
                     </label>
                     <input
                       type="text"
                       value={formData.mobileNo}
                       onChange={(e) => setFormData({ ...formData, mobileNo: e.target.value })}
                       placeholder="e.g. 9876543210"
-                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-[#20407D] outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
+                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
                     />
                   </div>
  
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
-                      Subjects Assigned <span className="text-gray-400">(Comma separated)</span>
+                    <label className="text-xs font-medium text-gray-600">
+                      Subjects Assigned <span className="text-gray-500">(Comma separated)</span>
                     </label>
                     <input
                       type="text"
                       value={formData.subjects}
                       onChange={(e) => setFormData({ ...formData, subjects: e.target.value })}
                       placeholder="e.g. Mathematics, Physics"
-                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-[#20407D] outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
+                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
                     />
                   </div>
  
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
+                    <label className="text-xs font-medium text-gray-600">
                       Qualifications
                     </label>
                     <input
@@ -1194,25 +1214,25 @@ export default function AdminDashboard() {
                       value={formData.qualifications}
                       onChange={(e) => setFormData({ ...formData, qualifications: e.target.value })}
                       placeholder="e.g. M.Sc. Mathematics, B.Ed."
-                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-[#20407D] outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
+                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
                     />
                   </div>
  
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
-                      Grades In-charge <span className="text-gray-400">(Comma separated)</span>
+                    <label className="text-xs font-medium text-gray-600">
+                      Grades In-charge <span className="text-gray-500">(Comma separated)</span>
                     </label>
                     <input
                       type="text"
                       value={formData.gradesInCharge}
                       onChange={(e) => setFormData({ ...formData, gradesInCharge: e.target.value })}
                       placeholder="e.g. Grade 11, Grade 12"
-                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-[#20407D] outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
+                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
                     />
                   </div>
  
                   <div className="space-y-2 sm:col-span-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
+                    <label className="text-xs font-medium text-gray-600">
                       Professional Experience
                     </label>
                     <input
@@ -1220,7 +1240,7 @@ export default function AdminDashboard() {
                       value={formData.experience}
                       onChange={(e) => setFormData({ ...formData, experience: e.target.value })}
                       placeholder="e.g. 8 years teaching high school mathematics"
-                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-[#20407D] outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
+                      className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
                     />
                   </div>
                 </div>
@@ -1229,7 +1249,7 @@ export default function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="bg-[#20407D] hover:bg-[#1a3364] text-white px-6 py-3.5 rounded-xl font-bold shadow-md hover:shadow-lg disabled:opacity-50 text-sm transition-all flex items-center gap-2 cursor-pointer border border-[#20407D]"
+                    className="bg-brand-600 hover:bg-brand-700 text-white px-6 py-3.5 rounded-xl font-medium shadow-md hover:shadow-lg disabled:opacity-50 text-sm transition-all flex items-center gap-2 cursor-pointer border border-brand-600"
                   >
                     {actionLoading ? "Registering..." : (
                       <>
@@ -1247,34 +1267,33 @@ export default function AdminDashboard() {
         {activeTab === "upload" && (
           <div className="space-y-8">
             {/* Upload Area */}
-            <div className="bg-white/80 border border-gray-300 rounded-3xl p-8 shadow-md relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-[#20407D]/5 rounded-full blur-2xl" />
+            <div className="bg-white border border-gray-200 rounded-xl p-8 shadow-md relative overflow-hidden">
  
               <div className=" space-y-6">
                 <div>
-                  <h3 className="text-xl font-black text-gray-900">Bulk Educator Onboarding</h3>
+                  <h3 className="text-xl font-semibold text-gray-900">Bulk Educator Onboarding</h3>
                   <p className="text-sm text-gray-600 mt-1">
                     Upload an Excel (.xlsx, .xls) or CSV template file to onboard multiple teachers.
                   </p>
                 </div>
  
                 {/* Upload drag drop */}
-                <div className="border-2 border-dashed border-gray-300 hover:border-[#20407D]/50 rounded-2xl p-8 flex flex-col items-center justify-center gap-4 bg-white/40 transition-colors group cursor-pointer relative shadow-sm">
+                <div className="border-2 border-dashed border-gray-200 hover:border-brand-600/50 rounded-xl p-8 flex flex-col items-center justify-center gap-4 bg-white transition-colors group cursor-pointer relative shadow-sm">
                   <input
                     type="file"
                     accept=".xlsx,.xls,.csv"
                     onChange={handleFileChange}
                     className="absolute inset-0 opacity-0 cursor-pointer"
                   />
-                  <div className="h-14 w-14 rounded-2xl bg-[#20407D]/10 border border-[#20407D]/20 flex items-center justify-center text-[#20407D] group-hover:scale-110 transition-transform">
+                  <div className="h-14 w-14 rounded-xl bg-brand-600/10 border border-brand-600/20 flex items-center justify-center text-brand-600 group-hover:scale-110 transition-transform">
                     <UploadCloud size={28} />
                   </div>
                   <div className="text-center">
                     {uploadFile ? (
-                      <p className="font-bold text-[#20407D]">{uploadFile.name}</p>
+                      <p className="font-medium text-brand-600">{uploadFile.name}</p>
                     ) : (
                       <>
-                        <p className="font-bold text-gray-700">Click or drag spreadsheet here</p>
+                        <p className="font-medium text-gray-700">Click or drag spreadsheet here</p>
                         <p className="text-xs text-gray-500 mt-1">Accepts Excel sheets or CSV files</p>
                       </>
                     )}
@@ -1282,15 +1301,15 @@ export default function AdminDashboard() {
                 </div>
  
                 {/* Sample Data Loader */}
-                <div className="flex items-center gap-3 p-4 bg-white/50 border border-gray-300 rounded-2xl hover:border-[#20407D]/20 transition-colors shadow-sm">
+                <div className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:border-brand-600/20 transition-colors shadow-sm">
                   <input
                     type="checkbox"
                     id="loadSampleCheckbox"
                     onChange={(e) => handleLoadSampleData(e.target.checked)}
-                    className="h-4 w-4 rounded border-gray-300 text-[#20407D] focus:ring-[#20407D] cursor-pointer"
+                    className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-600 cursor-pointer"
                   />
                   <div className="text-xs">
-                    <label htmlFor="loadSampleCheckbox" className="font-bold text-gray-800 cursor-pointer select-none">
+                    <label htmlFor="loadSampleCheckbox" className="font-medium text-gray-800 cursor-pointer select-none">
                       Load Sample Teacher Dataset
                     </label>
                     <p className="text-gray-500 mt-0.5">
@@ -1300,12 +1319,12 @@ export default function AdminDashboard() {
                 </div>
  
                 {/* Info Note */}
-                <div className="p-4 bg-white border border-gray-300 rounded-2xl text-xs text-gray-600 leading-relaxed flex gap-3 shadow-sm">
-                  <FileSpreadsheet size={16} className="text-[#20407D] shrink-0 mt-0.5" />
+                <div className="p-4 bg-white border border-gray-200 rounded-xl text-xs text-gray-600 leading-relaxed flex gap-3 shadow-sm">
+                  <FileSpreadsheet size={16} className="text-brand-600 shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-bold text-gray-900 mb-1">Expected Template Structure:</p>
+                    <p className="font-medium text-gray-900 mb-1">Expected Template Structure:</p>
                     <p>
-                      Ensure columns exist for: <span className="font-mono text-[#20407D] font-bold">User ID</span> (Employee ID), <span className="font-mono text-[#20407D] font-bold">Full Name</span>, <span className="font-mono text-[#20407D] font-bold">Joining Date</span>, <span className="font-mono text-[#20407D] font-bold">Branch</span>, and <span className="font-mono text-[#20407D] font-bold">Designation</span>. You can also include fields like Subjects, Qualifications, Grades, and Experience.
+                      Ensure columns exist for: <span className="tabular-nums text-brand-600 font-medium">User ID</span> (Employee ID), <span className="tabular-nums text-brand-600 font-medium">Full Name</span>, <span className="tabular-nums text-brand-600 font-medium">Joining Date</span>, <span className="tabular-nums text-brand-600 font-medium">Branch</span>, and <span className="tabular-nums text-brand-600 font-medium">Designation</span>. You can also include fields like Subjects, Qualifications, Grades, and Experience.
                     </p>
                   </div>
                 </div>
@@ -1315,7 +1334,7 @@ export default function AdminDashboard() {
                     <button
                       onClick={handleParseExcel}
                       disabled={actionLoading}
-                      className="bg-[#20407D] hover:bg-[#1a3364] text-white px-6 py-3.5 rounded-xl font-bold transition-all disabled:opacity-50 text-sm flex items-center gap-2 cursor-pointer shadow-md border border-[#20407D]"
+                      className="bg-brand-600 hover:bg-brand-700 text-white px-6 py-3.5 rounded-xl font-medium transition-all disabled:opacity-50 text-sm flex items-center gap-2 cursor-pointer shadow-md border border-brand-600"
                     >
                       {actionLoading ? "Parsing spreadsheet..." : "Parse & Preview Dataset"}
                     </button>
@@ -1329,7 +1348,7 @@ export default function AdminDashboard() {
               <div className="space-y-6 animate-in fade-in duration-300">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-lg font-black text-gray-900">Interactive Dataset Preview</h4>
+                    <h4 className="text-lg font-semibold text-gray-900">Interactive Dataset Preview</h4>
                     <p className="text-xs text-gray-600">
                       Double-check or modify parsed fields directly below before bulk importing.
                     </p>
@@ -1338,20 +1357,20 @@ export default function AdminDashboard() {
                   <button
                     onClick={handleImportParsed}
                     disabled={actionLoading}
-                    className="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3.5 rounded-xl font-bold shadow-md hover:shadow-lg transition-all text-sm flex items-center gap-2 border border-emerald-600 cursor-pointer"
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3.5 rounded-xl font-medium shadow-md hover:shadow-lg transition-all text-sm flex items-center gap-2 border border-emerald-600 cursor-pointer"
                   >
                     <CheckCircle size={16} /> Import {parsedTeachers.length} Teachers
                   </button>
                 </div>
  
-                <div className="bg-white border border-gray-300 rounded-3xl overflow-hidden shadow-md">
+                <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-md">
                   <div className="overflow-x-auto max-h-[400px]">
                     <table className="w-full text-left text-sm">
-                      <thead className="bg-gray-100 text-xs text-gray-700 font-bold uppercase tracking-wider sticky top-0 border-b border-gray-300">
+                      <thead className="bg-gray-50 text-xs text-gray-700 font-medium sticky top-0 border-b border-gray-200">
                         <tr>
                           <th className="px-4 py-3">Employee ID</th>
                           <th className="px-4 py-3">Full Name</th>
-                          <th className="px-4 py-3">Branch Hub</th>
+                          <th className="px-4 py-3">Campus</th>
                           <th className="px-4 py-3">Designation</th>
                           <th className="px-4 py-3">Email</th>
                           <th className="px-4 py-3">Subjects</th>
@@ -1359,13 +1378,13 @@ export default function AdminDashboard() {
                       </thead>
                       <tbody className="divide-y divide-gray-200">
                         {parsedTeachers.map((t, idx) => (
-                          <tr key={idx} className="hover:bg-gray-50/50 transition-colors border-b border-gray-100">
-                            <td className="px-4 py-2 font-mono">
+                          <tr key={idx} className="hover:bg-gray-50 transition-colors border-b border-gray-100">
+                            <td className="px-4 py-2 tabular-nums">
                               <input
                                 type="text"
                                 value={t.userId}
                                 onChange={(e) => handlePreviewCellChange(idx, "userId", e.target.value)}
-                                className="bg-transparent border border-transparent focus:border-[#20407D] rounded px-2 py-1 text-sm font-mono w-28 focus:bg-white text-gray-900 outline-none"
+                                className="bg-transparent border border-transparent focus:border-brand-600 rounded px-2 py-1 text-sm tabular-nums w-28 focus:bg-white text-gray-900 outline-none"
                               />
                             </td>
                             <td className="px-4 py-2">
@@ -1373,23 +1392,18 @@ export default function AdminDashboard() {
                                 type="text"
                                 value={t.userName}
                                 onChange={(e) => handlePreviewCellChange(idx, "userName", e.target.value)}
-                                className="bg-transparent border border-transparent focus:border-[#20407D] rounded px-2 py-1 text-sm w-44 font-bold focus:bg-white text-gray-900 outline-none"
+                                className="bg-transparent border border-transparent focus:border-brand-600 rounded px-2 py-1 text-sm w-44 font-medium focus:bg-white text-gray-900 outline-none"
                               />
                             </td>
                             <td className="px-4 py-2">
-                              <input
-                                type="text"
-                                value={t.branch}
-                                onChange={(e) => handlePreviewCellChange(idx, "branch", e.target.value)}
-                                className="bg-transparent border border-transparent focus:border-[#20407D] rounded px-2 py-1 text-sm w-44 focus:bg-white text-gray-900 outline-none"
-                              />
+                              <CampusSelect value={t.branch} onChange={(branch) => handlePreviewCellChange(idx, "branch", branch)} className="!w-64" />
                             </td>
                             <td className="px-4 py-2">
                               <input
                                 type="text"
                                 value={t.designation}
                                 onChange={(e) => handlePreviewCellChange(idx, "designation", e.target.value)}
-                                className="bg-transparent border border-transparent focus:border-[#20407D] rounded px-2 py-1 text-sm w-40 focus:bg-white text-gray-900 outline-none"
+                                className="bg-transparent border border-transparent focus:border-brand-600 rounded px-2 py-1 text-sm w-40 focus:bg-white text-gray-900 outline-none"
                               />
                             </td>
                             <td className="px-4 py-2">
@@ -1397,7 +1411,7 @@ export default function AdminDashboard() {
                                 type="email"
                                 value={t.email}
                                 onChange={(e) => handlePreviewCellChange(idx, "email", e.target.value)}
-                                className="bg-transparent border border-transparent focus:border-[#20407D] rounded px-2 py-1 text-sm w-44 focus:bg-white text-gray-900 outline-none"
+                                className="bg-transparent border border-transparent focus:border-brand-600 rounded px-2 py-1 text-sm w-44 focus:bg-white text-gray-900 outline-none"
                               />
                             </td>
                             <td className="px-4 py-2">
@@ -1405,7 +1419,7 @@ export default function AdminDashboard() {
                                 type="text"
                                 value={Array.isArray(t.subjects) ? t.subjects.join(", ") : t.subjects}
                                 onChange={(e) => handlePreviewCellChange(idx, "subjects", e.target.value)}
-                                className="bg-transparent border border-transparent focus:border-[#20407D] rounded px-2 py-1 text-xs w-44 focus:bg-white text-gray-800 outline-none"
+                                className="bg-transparent border border-transparent focus:border-brand-600 rounded px-2 py-1 text-xs w-44 focus:bg-white text-gray-800 outline-none"
                               />
                             </td>
                           </tr>
@@ -1425,68 +1439,68 @@ export default function AdminDashboard() {
     {activeSidebarTab === "assessments" && (
       <div className="space-y-6 animate-in fade-in slide-in-from-bottom duration-300">
         <div>
-          <h2 className="text-3xl font-black text-gray-900">All Platform Assessments</h2>
+          <h2 className="text-3xl font-semibold text-gray-900">All Platform Assessments</h2>
           <p className="text-sm text-gray-600 mt-1">
             Monitor and audit every single assessment question bank generated across all school branches.
           </p>
         </div>
 
-        <div className="bg-white/80 border border-gray-300 rounded-3xl overflow-hidden shadow-md">
+        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-md">
           {assessmentsLoading ? (
             <Loader variant="card" message="Loading platform assessments..." className="min-h-[250px]" />
           ) : assessments.length === 0 ? (
-            <div className="h-64 border border-dashed border-gray-300 rounded-3xl flex flex-col items-center justify-center gap-2 text-gray-500 bg-white/50">
-              <Compass size={40} className="text-gray-400" />
-              <p className="font-bold text-gray-900">No assessments generated yet</p>
+            <div className="h-64 border border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center gap-2 text-gray-500 bg-white">
+              <Compass size={40} className="text-gray-500" />
+              <p className="font-medium text-gray-900">No assessments generated yet</p>
               <p className="text-xs text-gray-500">Assessments generated by activated teachers will appear here.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="bg-gray-100 border-b border-gray-300 text-gray-700 font-bold uppercase tracking-wider">
-                    <th className="px-6 py-4">Assessment Title</th>
-                    <th className="px-6 py-4">Subject</th>
-                    <th className="px-6 py-4">Lesson/Module</th>
-                    <th className="px-6 py-4">Duration</th>
-                    <th className="px-6 py-4">Created By Educator</th>
-                    <th className="px-6 py-4">Scope</th>
-                    <th className="px-6 py-4">Date Generated</th>
-                    <th className="px-6 py-4">Action</th>
+                  <tr className="bg-gray-50 border-b border-gray-200 text-gray-700 font-medium">
+                    <th className="px-4 py-4">Assessment Title</th>
+                    <th className="px-4 py-4">Subject</th>
+                    <th className="px-4 py-4">Lesson/Module</th>
+                    <th className="px-4 py-4">Duration</th>
+                    <th className="px-4 py-4">Created By Educator</th>
+                    <th className="px-4 py-4">Scope</th>
+                    <th className="px-4 py-4">Date Generated</th>
+                    <th className="px-4 py-4">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
                   {assessments.map((a) => {
                     const qs = Array.isArray(a.questions) ? a.questions : JSON.parse(a.questions || "[]");
                     return (
-                      <tr key={a.id} className="hover:bg-gray-50/50 transition-colors border-b border-gray-200 text-gray-900">
-                        <td className="px-6 py-4">
-                          <span className="font-bold text-gray-900 block text-sm max-w-[200px] truncate">{a.title}</span>
-                          <span className="text-[10px] text-gray-500 mt-0.5 block">{qs.length} questions compiled</span>
+                      <tr key={a.id} className="hover:bg-gray-50 transition-colors border-b border-gray-200 text-gray-900">
+                        <td className="px-4 py-4">
+                          <span className="font-medium text-gray-900 block text-sm max-w-[200px] truncate">{a.title}</span>
+                          <span className="text-2xs text-gray-500 mt-0.5 block">{qs.length} questions compiled</span>
                         </td>
-                        <td className="px-6 py-4 text-gray-800 font-medium">{a.subject}</td>
-                        <td className="px-6 py-4 text-gray-700">{a.lesson}</td>
-                        <td className="px-6 py-4 text-gray-700 font-mono">{a.duration} mins</td>
-                        <td className="px-6 py-4">
-                          <span className="font-bold text-[#20407D] block">{a.createdByTeacherName || "System"}</span>
-                          <span className="text-[9px] text-gray-500 block">{a.createdByEmail}</span>
+                        <td className="px-4 py-4 text-gray-800 font-medium">{a.subject}</td>
+                        <td className="px-4 py-4 text-gray-700">{a.lesson}</td>
+                        <td className="px-4 py-4 text-gray-700 tabular-nums">{a.duration} mins</td>
+                        <td className="px-4 py-4">
+                          <span className="font-medium text-brand-600 block">{a.createdByTeacherName || "System"}</span>
+                          <span className="text-2xs text-gray-500 block">{a.createdByEmail}</span>
                         </td>
-                        <td className="px-6 py-4">
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                            a.isPublic ? "bg-indigo-50 text-indigo-800 border border-indigo-150" : "bg-gray-100 text-gray-700 border-gray-200"
+                        <td className="px-4 py-4">
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-sm text-2xs font-medium ${
+                            a.isPublic ? "bg-brand-50 text-brand-800 border border-brand-200" : "bg-gray-100 text-gray-700 border-gray-200"
                           }`}>
                             {a.isPublic ? <Globe size={10} /> : <Lock size={10} />}
                             {a.isPublic ? "Public" : "Private"}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-gray-700">{new Date(a.createdAt).toLocaleDateString()}</td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-4 text-gray-700">{new Date(a.createdAt).toLocaleDateString()}</td>
+                        <td className="px-4 py-4">
                           <button
                             onClick={() => {
                               setSelectedAssessment(a);
                               setActiveSidebarTab("view_assessment");
                             }}
-                            className="bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 px-3.5 py-1.5 rounded-lg border border-gray-300 transition-all text-[11px] font-bold shadow-sm cursor-pointer"
+                            className="bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 px-3.5 py-1.5 rounded-lg border border-gray-300 transition-all text-2xs font-medium shadow-sm cursor-pointer"
                           >
                             View Questions
                           </button>
@@ -1505,19 +1519,19 @@ export default function AdminDashboard() {
     {/* VIEW C: INDIVIDUAL ASSESSMENT DETAILS INSPECTOR */}
     {activeSidebarTab === "view_assessment" && selectedAssessment && (
       <div className="space-y-6 animate-in fade-in slide-in-from-bottom duration-300">
-        <div className="flex justify-between items-center pb-6 border-b border-gray-300">
+        <div className="flex justify-between items-center pb-6 border-b border-gray-200">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setActiveSidebarTab("assessments")}
-              className="p-2.5 bg-white border border-gray-300 rounded-none hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm cursor-pointer"
+              className="p-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm cursor-pointer rounded-lg"
             >
               <ArrowLeft size={16} />
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-2xl font-black text-gray-900">{selectedAssessment.title}</h2>
-                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-none text-[10px] font-bold border ${
-                  selectedAssessment.isPublic ? "bg-indigo-50 text-indigo-800 border-indigo-200" : "bg-gray-100 text-gray-700 border-gray-200"
+                <h2 className="text-2xl font-semibold text-gray-900">{selectedAssessment.title}</h2>
+                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-2xs font-medium border rounded-sm ${
+                  selectedAssessment.isPublic ? "bg-brand-50 text-brand-800 border-brand-200" : "bg-gray-100 text-gray-700 border-gray-200"
                 }`}>
                   {selectedAssessment.isPublic ? <Globe size={10} /> : <Lock size={10} />}
                   {selectedAssessment.isPublic ? "Public" : "Private"}
@@ -1528,39 +1542,40 @@ export default function AdminDashboard() {
               </p>
             </div>
           </div>
+          <ExportPdfButton assessment={selectedAssessment} />
         </div>
 
         {/* Meta details card list */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <div className="bg-white/80 border border-gray-300 rounded-none p-5 flex items-center gap-4 shadow-sm backdrop-blur-sm">
-            <BookOpen className="text-[#20407D]" size={24} />
+          <div className="bg-white border border-gray-200 p-5 flex items-center gap-4 shadow-sm rounded-xl">
+            <BookOpen className="text-brand-600" size={24} />
             <div>
-              <label className="text-[9px] uppercase tracking-wider font-bold text-gray-400">Subject Category</label>
-              <p className="text-sm font-black text-gray-800 mt-0.5">{selectedAssessment.subject}</p>
+              <label className="text-2xs font-medium text-gray-500">Subject Category</label>
+              <p className="text-sm font-semibold text-gray-800 mt-0.5">{selectedAssessment.subject}</p>
             </div>
           </div>
 
-          <div className="bg-white/80 border border-gray-300 rounded-none p-5 flex items-center gap-4 shadow-sm backdrop-blur-sm">
-            <Clock className="text-[#20407D]" size={24} />
+          <div className="bg-white border border-gray-200 p-5 flex items-center gap-4 shadow-sm rounded-xl">
+            <Clock className="text-brand-600" size={24} />
             <div>
-              <label className="text-[9px] uppercase tracking-wider font-bold text-gray-400">Duration Limit</label>
-              <p className="text-sm font-black text-gray-800 mt-0.5">{selectedAssessment.duration} Minutes</p>
+              <label className="text-2xs font-medium text-gray-500">Duration Limit</label>
+              <p className="text-sm font-semibold text-gray-800 mt-0.5">{selectedAssessment.duration} Minutes</p>
             </div>
           </div>
 
-          <div className="bg-white/80 border border-gray-300 rounded-none p-5 flex items-center gap-4 shadow-sm backdrop-blur-sm">
-            <Compass className="text-[#20407D]" size={24} />
+          <div className="bg-white border border-gray-200 p-5 flex items-center gap-4 shadow-sm rounded-xl">
+            <Compass className="text-brand-600" size={24} />
             <div>
-              <label className="text-[9px] uppercase tracking-wider font-bold text-gray-400">Lesson Chapter</label>
-              <p className="text-sm font-black text-gray-800 mt-0.5">{selectedAssessment.lesson}</p>
+              <label className="text-2xs font-medium text-gray-500">Lesson Chapter</label>
+              <p className="text-sm font-semibold text-gray-800 mt-0.5">{selectedAssessment.lesson}</p>
             </div>
           </div>
 
-          <div className="bg-white/80 border border-gray-300 rounded-none p-5 flex items-center gap-4 shadow-sm backdrop-blur-sm">
-            <Users className="text-[#20407D]" size={24} />
+          <div className="bg-white border border-gray-200 p-5 flex items-center gap-4 shadow-sm rounded-xl">
+            <Users className="text-brand-600" size={24} />
             <div>
-              <label className="text-[9px] uppercase tracking-wider font-bold text-gray-400">School Branch</label>
-              <p className="text-sm font-black text-gray-800 mt-0.5">{selectedAssessment.createdBy?.branch || "Main Campus"}</p>
+              <label className="text-2xs font-medium text-gray-500">School Branch</label>
+              <p className="text-sm font-semibold text-gray-800 mt-0.5">{selectedAssessment.createdBy?.branch || "Main Campus"}</p>
             </div>
           </div>
         </div>
@@ -1568,25 +1583,25 @@ export default function AdminDashboard() {
         {/* Questions list */}
         <div className="space-y-6">
           {(Array.isArray(selectedAssessment.questions) ? selectedAssessment.questions : JSON.parse(selectedAssessment.questions || "[]")).map((q: any, idx: number) => (
-            <div key={idx} className="bg-white/80 border border-gray-300 rounded-none p-6 relative shadow-sm backdrop-blur-sm">
+            <div key={idx} className="bg-white border border-gray-200 p-6 relative shadow-sm rounded-xl">
               <div className="flex items-center gap-2 mb-4">
-                <span className="h-6 w-6 rounded-none bg-indigo-50 border border-indigo-200 text-indigo-800 flex items-center justify-center font-bold text-[10px]">
+                <span className="h-6 w-6 bg-brand-50 border border-brand-200 text-brand-800 flex items-center justify-center font-medium text-2xs rounded-md">
                   {idx + 1}
                 </span>
-                <span className="text-[9px] uppercase tracking-widest font-black text-gray-400">{q.type.replace("_", " ")}</span>
+                <span className="text-2xs capitalize font-medium text-gray-500">{q.type.replace("_", " ")}</span>
               </div>
 
               <div className="space-y-4">
-                <p className="text-sm font-black text-gray-900">{q.question}</p>
+                <p className="text-sm font-semibold text-gray-900">{q.question}</p>
 
                 {q.type === "multiple_choice" && q.options && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {q.options.map((opt: string, optIdx: number) => (
                       <div key={optIdx} className="relative flex items-center">
-                        <span className="absolute left-3.5 text-[10px] font-black text-[#20407D]">
+                        <span className="absolute left-3.5 text-2xs font-medium text-brand-600">
                           {String.fromCharCode(65 + optIdx)}.
                         </span>
-                        <span className="w-full bg-gray-50 border border-gray-200 rounded-none pl-9 pr-4 py-2.5 text-xs text-gray-700">
+                        <span className="w-full bg-gray-50 border border-gray-200 pl-9 pr-4 py-2.5 text-xs text-gray-700 rounded-lg">
                           {opt}
                         </span>
                       </div>
@@ -1594,12 +1609,12 @@ export default function AdminDashboard() {
                   </div>
                 )}
 
-                <div className="mt-4 p-4 bg-emerald-50 border border-emerald-250 rounded-none space-y-1.5 font-mono">
-                  <p className="text-[10px] font-bold text-emerald-800">
-                    ✔ CORRECT SOLUTION: <span className="font-extrabold text-emerald-900">{q.correctAnswer}</span>
+                <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 space-y-1.5 tabular-nums rounded-lg">
+                  <p className="text-2xs font-medium text-emerald-800">
+                    ✔ CORRECT SOLUTION: <span className="font-semibold text-emerald-900">{q.correctAnswer}</span>
                   </p>
                   {q.explanation && (
-                    <p className="text-[10px] text-gray-600 leading-relaxed italic">
+                    <p className="text-2xs text-gray-600 leading-relaxed italic">
                       REASONING: {q.explanation}
                     </p>
                   )}
@@ -1616,7 +1631,7 @@ export default function AdminDashboard() {
       <div className="space-y-6 animate-in fade-in slide-in-from-bottom duration-300">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h2 className="text-3xl font-black text-gray-900">Platform Live Sessions</h2>
+            <h2 className="text-3xl font-semibold text-gray-900">Platform Live Sessions</h2>
             <p className="text-sm text-gray-600 mt-1">
               Monitor real-time and completed assessments conducted by all educators across the institution.
             </p>
@@ -1624,74 +1639,74 @@ export default function AdminDashboard() {
 
           <div className="flex items-center gap-3 w-full md:w-auto">
             <div className="relative flex-1 md:w-72">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
               <input
                 value={adminSessionSearchQuery}
                 onChange={(e) => setAdminSessionSearchQuery(e.target.value)}
                 placeholder="Search by title, subject, host, token..."
-                className="w-full bg-white border border-gray-300 rounded-none pl-9 pr-4 py-2.5 text-xs focus:border-[#20407D] outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm"
+                className="w-full bg-white border border-gray-300 pl-9 pr-4 py-2.5 text-xs focus:border-brand-600 outline-none transition-all placeholder-gray-400 text-gray-900 shadow-sm rounded-lg"
               />
             </div>
             <button
               onClick={() => fetchAdminSessions(token)}
-              className="p-2.5 bg-white border border-gray-300 rounded-none text-gray-700 hover:text-gray-900 hover:bg-gray-50 transition-colors shadow-sm cursor-pointer"
+              className="p-2.5 bg-white border border-gray-300 text-gray-700 hover:text-gray-900 hover:bg-gray-50 transition-colors shadow-sm cursor-pointer rounded-lg"
             >
-              <RefreshCw size={14} className={adminSessionsLoading ? "animate-spin" : ""} />
+              {adminSessionsLoading ? <Spinner size={14} /> : <RefreshCw size={14} />}
             </button>
           </div>
         </div>
 
         {/* Live Session stats bar */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-white/80 border border-gray-300 rounded-none p-4 flex items-center gap-4 shadow-sm backdrop-blur-sm">
-            <Activity className="text-[#20407D]" size={24} />
+          <div className="bg-white border border-gray-200 p-4 flex items-center gap-4 shadow-sm rounded-xl">
+            <Activity className="text-brand-600" size={24} />
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Conducted Rooms</p>
-              <p className="text-2xl font-black mt-1 text-gray-900">{adminSessionsLoading ? "—" : adminSessions.length}</p>
+              <p className="text-2xs font-medium text-gray-500">Conducted Rooms</p>
+              <p className="text-2xl font-semibold mt-1 text-gray-900">{adminSessionsLoading ? "—" : adminSessions.length}</p>
             </div>
           </div>
-          <div className="bg-white/80 border border-gray-300 rounded-none p-4 flex items-center gap-4 shadow-sm backdrop-blur-sm">
+          <div className="bg-white border border-gray-200 p-4 flex items-center gap-4 shadow-sm rounded-xl">
             <Users className="text-emerald-600" size={24} />
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Active Rooms</p>
-              <p className="text-2xl font-black mt-1 text-emerald-600">
+              <p className="text-2xs font-medium text-gray-500">Active Rooms</p>
+              <p className="text-2xl font-semibold mt-1 text-emerald-600">
                 {adminSessionsLoading ? "—" : adminSessions.filter(s => s.status === "ACTIVE").length}
               </p>
             </div>
           </div>
-          <div className="bg-white/80 border border-gray-300 rounded-none p-4 flex items-center gap-4 shadow-sm backdrop-blur-sm">
-            <Trophy className="text-violet-600" size={24} />
+          <div className="bg-white border border-gray-200 p-4 flex items-center gap-4 shadow-sm rounded-xl">
+            <Trophy className="text-brand-600" size={24} />
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Completed Audits</p>
-              <p className="text-2xl font-black mt-1 text-violet-600">
+              <p className="text-2xs font-medium text-gray-500">Completed Audits</p>
+              <p className="text-2xl font-semibold mt-1 text-brand-600">
                 {adminSessionsLoading ? "—" : adminSessions.filter(s => s.status === "COMPLETED").length}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white/80 border border-gray-300 rounded-none overflow-hidden shadow-sm backdrop-blur-sm">
+        <div className="bg-white border border-gray-200 overflow-hidden shadow-sm rounded-xl">
           {adminSessionsLoading ? (
             <Loader variant="card" message="Loading completed live sessions..." className="min-h-[250px]" />
           ) : adminSessions.length === 0 ? (
-            <div className="h-64 border border-dashed border-gray-300 rounded-none flex flex-col items-center justify-center gap-2 text-gray-500 bg-white/50">
-              <Calendar size={40} className="text-gray-400" />
-              <p className="font-bold text-gray-900">No live assessment rooms conducted yet</p>
+            <div className="h-64 border border-dashed border-gray-200 flex flex-col items-center justify-center gap-2 text-gray-500 bg-white rounded-lg">
+              <Calendar size={40} className="text-gray-500" />
+              <p className="font-medium text-gray-900">No live assessment rooms conducted yet</p>
               <p className="text-xs text-gray-500">Live rooms run by teachers will appear in this log.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-gray-100 border-b border-gray-300 text-gray-700 font-bold uppercase tracking-wider text-[10px]">
-                    <th className="px-6 py-4">Assessment / Token</th>
-                    <th className="px-6 py-4">Subject Category</th>
-                    <th className="px-6 py-4">Host Teacher</th>
-                    <th className="px-6 py-4">Turnout</th>
-                    <th className="px-6 py-4">Benchmark Average</th>
-                    <th className="px-6 py-4">Status</th>
-                    <th className="px-6 py-4">Conducted Date</th>
-                    <th className="px-6 py-4">Action</th>
+                  <tr className="bg-gray-50 border-b border-gray-200 text-gray-700 font-medium text-2xs">
+                    <th className="px-4 py-4">Assessment / Token</th>
+                    <th className="px-4 py-4">Subject Category</th>
+                    <th className="px-4 py-4">Host Teacher</th>
+                    <th className="px-4 py-4">Turnout</th>
+                    <th className="px-4 py-4">Benchmark Average</th>
+                    <th className="px-4 py-4">Status</th>
+                    <th className="px-4 py-4">Conducted Date</th>
+                    <th className="px-4 py-4">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
@@ -1708,44 +1723,44 @@ export default function AdminDashboard() {
                     .map((s) => {
                       const totalQ = s.assessment.totalQuestions;
                       return (
-                        <tr key={s.id} className="hover:bg-gray-50/30 transition-all border-b border-gray-250 text-gray-900">
-                          <td className="px-6 py-4">
-                            <span className="font-bold text-gray-900 block text-sm max-w-[200px] truncate">{s.assessment.title}</span>
-                            <span className="text-[10px] text-[#20407D] font-mono mt-0.5 block font-bold">{s.token}</span>
+                        <tr key={s.id} className="hover:bg-gray-50 transition-all border-b border-gray-200 text-gray-900">
+                          <td className="px-4 py-4">
+                            <span className="font-medium text-gray-900 block text-sm max-w-[200px] truncate">{s.assessment.title}</span>
+                            <span className="text-2xs text-brand-600 tabular-nums mt-0.5 block font-medium">{s.token}</span>
                           </td>
-                          <td className="px-6 py-4 text-gray-800">
+                          <td className="px-4 py-4 text-gray-800">
                             <span>{s.assessment.subject}</span>
-                            <span className="text-[10px] text-gray-500 block">{s.assessment.lesson}</span>
+                            <span className="text-2xs text-gray-500 block">{s.assessment.lesson}</span>
                           </td>
-                          <td className="px-6 py-4">
-                            <span className="font-bold text-gray-800 block">{s.host.userName}</span>
-                            <span className="text-[10px] text-gray-500 block">{s.host.branch}</span>
+                          <td className="px-4 py-4">
+                            <span className="font-medium text-gray-800 block">{s.host.userName}</span>
+                            <span className="text-2xs text-gray-500 block">{s.host.branch}</span>
                           </td>
-                          <td className="px-6 py-4 text-gray-700 font-bold font-mono">{s.stats.participantCount} Students</td>
-                          <td className="px-6 py-4">
+                          <td className="px-4 py-4 text-gray-700 font-medium tabular-nums">{s.stats.participantCount} Students</td>
+                          <td className="px-4 py-4">
                             {s.status === "COMPLETED" ? (
-                              <span className="font-extrabold text-violet-700 font-mono text-sm">{s.stats.avgScore} <span className="text-[10px] text-gray-500 font-bold">/ {totalQ}</span></span>
+                              <span className="font-semibold text-brand-700 tabular-nums text-sm">{s.stats.avgScore} <span className="text-2xs text-gray-500 font-medium">/ {totalQ}</span></span>
                             ) : (
-                              <span className="text-gray-400 font-mono">—</span>
+                              <span className="text-gray-500 tabular-nums">—</span>
                             )}
                           </td>
-                          <td className="px-6 py-4">
-                            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-none border text-[10px] font-bold ${
-                              s.status === "COMPLETED" ? "bg-emerald-50 text-emerald-800 border-emerald-250" :
-                              s.status === "ACTIVE" ? "bg-blue-50 text-blue-800 border-blue-250 animate-pulse" :
+                          <td className="px-4 py-4">
+                            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 border text-2xs font-medium rounded-sm ${
+                              s.status === "COMPLETED" ? "bg-emerald-50 text-emerald-800 border-emerald-200" :
+                              s.status === "ACTIVE" ? "bg-brand-50 text-brand-800 border-brand-200" :
                               "bg-gray-100 text-gray-700 border-gray-200"
                             }`}>
-                              {s.status}
+                              <span className="status-text">{s.status}</span>
                             </span>
                           </td>
-                          <td className="px-6 py-4 text-gray-600">{new Date(s.createdAt).toLocaleDateString()}</td>
-                          <td className="px-6 py-4">
+                          <td className="px-4 py-4 text-gray-600">{new Date(s.createdAt).toLocaleDateString()}</td>
+                          <td className="px-4 py-4">
                             <button
                               onClick={() => {
                                 fetchAdminSessionDetails(s.id);
                                 setActiveSidebarTab("view_live_session");
                               }}
-                              className="bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 px-3.5 py-1.5 border border-gray-300 transition-all text-[11px] font-bold shadow-sm cursor-pointer rounded-none"
+                              className="bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 px-3.5 py-1.5 border border-gray-300 transition-all text-2xs font-medium shadow-sm cursor-pointer rounded-lg"
                             >
                               Audit Report
                             </button>
@@ -1767,12 +1782,12 @@ export default function AdminDashboard() {
         {selectedSessionLoading ? (
           <Loader variant="card" message="Compiling master session analytics..." className="min-h-[250px]" />
         ) : !selectedSession ? (
-          <div className="h-64 border border-dashed border-gray-300 rounded-none flex flex-col items-center justify-center gap-2 text-gray-500 bg-white/50">
-            <AlertCircle size={40} className="text-gray-400" />
-            <p className="font-bold text-gray-900">Failed to load detailed report</p>
+          <div className="h-64 border border-dashed border-gray-200 flex flex-col items-center justify-center gap-2 text-gray-500 bg-white rounded-lg">
+            <AlertCircle size={40} className="text-gray-500" />
+            <p className="font-medium text-gray-900">Failed to load detailed report</p>
             <button
               onClick={() => setActiveSidebarTab("live_sessions")}
-              className="bg-white border border-gray-300 rounded-none px-4 py-2 text-gray-700 hover:text-gray-900 hover:bg-gray-50 shadow-sm"
+              className="bg-white border border-gray-300 px-4 py-2 text-gray-700 hover:text-gray-900 hover:bg-gray-50 shadow-sm rounded-lg"
             >
               Back to List
             </button>
@@ -1780,98 +1795,97 @@ export default function AdminDashboard() {
         ) : (
           <div className="space-y-6">
             {/* Header / Meta */}
-            <div className="flex justify-between items-center pb-6 border-b border-gray-300">
+            <div className="flex justify-between items-center pb-6 border-b border-gray-200">
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setActiveSidebarTab("live_sessions")}
-                  className="p-2.5 bg-white border border-gray-300 rounded-none hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm cursor-pointer"
+                  className="p-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm cursor-pointer rounded-lg"
                 >
                   <ArrowLeft size={16} />
                 </button>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-2xl font-black text-gray-900">{selectedSession.assessment.title}</h2>
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-none text-[10px] font-bold border ${
-                      selectedSession.status === "COMPLETED" ? "bg-emerald-50 text-emerald-800 border-emerald-250" : "bg-blue-50 text-blue-800 border-blue-250 animate-pulse"
+                    <h2 className="text-2xl font-semibold text-gray-900">{selectedSession.assessment.title}</h2>
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-2xs font-medium border rounded-sm ${
+                      selectedSession.status === "COMPLETED" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-brand-50 text-brand-800 border-brand-200"
                     }`}>
-                      {selectedSession.status}
+                      <span className="status-text">{selectedSession.status}</span>
                     </span>
                   </div>
                   <p className="text-xs text-gray-500 mt-1">
-                    Subject: {selectedSession.assessment.subject} · Unit: {selectedSession.assessment.lesson} · Key code: <span className="font-mono text-[#20407D] font-bold">{selectedSession.token}</span>
+                    Subject: {selectedSession.assessment.subject} · Unit: {selectedSession.assessment.lesson} · Key code: <span className="tabular-nums text-brand-600 font-medium">{selectedSession.token}</span>
                   </p>
                 </div>
               </div>
             </div>
 
             {/* Educator Profile Card */}
-            <div className="bg-white/80 border border-gray-300 rounded-none p-6 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden shadow-sm backdrop-blur-sm">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-[#20407D]/5 rounded-full blur-xl" />
+            <div className="bg-white border border-gray-200 p-6 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden shadow-sm rounded-xl">
               <div className="flex items-center gap-4">
-                <div className="h-12 w-12 bg-indigo-50 border border-indigo-200 text-indigo-800 flex items-center justify-center font-bold text-lg rounded-none">T</div>
+                <div className="h-12 w-12 bg-brand-50 border border-brand-200 text-brand-800 flex items-center justify-center font-semibold text-lg rounded-lg">T</div>
                 <div>
-                  <h4 className="font-black text-gray-800 text-sm">Host Educator: {selectedSession.host.userName}</h4>
+                  <h4 className="font-semibold text-gray-800 text-sm">Host Educator: {selectedSession.host.userName}</h4>
                   <p className="text-xs text-gray-500 mt-0.5">{selectedSession.host.designation} · {selectedSession.host.email}</p>
                 </div>
               </div>
-              <div className="text-right md:border-l md:border-gray-250 md:pl-6">
-                <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">Assigned School Hub</p>
-                <p className="text-sm font-black text-gray-800 mt-0.5">{selectedSession.host.branch}</p>
+              <div className="text-right md:border-l md:border-gray-200 md:pl-6">
+                <p className="text-xs text-gray-500 font-medium">Assigned School Hub</p>
+                <p className="text-sm font-semibold text-gray-800 mt-0.5">{selectedSession.host.branch}</p>
               </div>
             </div>
 
             {/* Performance Stats Cards */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              <div className="bg-white/80 border border-gray-300 rounded-none p-5 shadow-sm">
-                <div className="flex items-center gap-3 text-[#20407D] mb-3">
+              <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
+                <div className="flex items-center gap-3 text-brand-600 mb-3">
                   <Users size={16} />
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Student Turnout</span>
+                  <span className="text-2xs font-medium text-gray-500">Student Turnout</span>
                 </div>
-                <p className="text-3xl font-black text-gray-900">{selectedSession.stats.participantCount}</p>
-                <p className="text-[10px] text-gray-400 mt-1">Total joined</p>
+                <p className="text-3xl font-semibold text-gray-900">{selectedSession.stats.participantCount}</p>
+                <p className="text-2xs text-gray-500 mt-1">Total joined</p>
               </div>
 
-              <div className="bg-white/80 border border-gray-300 rounded-none p-5 shadow-sm">
-                <div className="flex items-center gap-3 text-violet-600 mb-3">
+              <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
+                <div className="flex items-center gap-3 text-brand-600 mb-3">
                   <BarChart2 size={16} />
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Class Average</span>
+                  <span className="text-2xs font-medium text-gray-500">Class Average</span>
                 </div>
-                <p className="text-3xl font-black text-violet-600">{selectedSession.stats.avgScore} <span className="text-xs text-gray-400 font-bold">/ {selectedSession.assessment.totalQuestions}</span></p>
-                <p className="text-[10px] text-gray-400 mt-1">Overall correctness accuracy</p>
+                <p className="text-3xl font-semibold text-brand-600">{selectedSession.stats.avgScore} <span className="text-xs text-gray-500 font-medium">/ {selectedSession.assessment.totalQuestions}</span></p>
+                <p className="text-2xs text-gray-500 mt-1">Overall correctness accuracy</p>
               </div>
 
-              <div className="bg-white/80 border border-gray-300 rounded-none p-5 shadow-sm">
+              <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
                 <div className="flex items-center gap-3 text-emerald-600 mb-3">
                   <Trophy size={16} />
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Peak Top Score</span>
+                  <span className="text-2xs font-medium text-gray-500">Peak Top Score</span>
                 </div>
-                <p className="text-3xl font-black text-emerald-600">{selectedSession.stats.highScore} <span className="text-xs text-gray-400 font-bold">/ {selectedSession.assessment.totalQuestions}</span></p>
-                <p className="text-[10px] text-gray-400 mt-1">Leaderboard winner peak</p>
+                <p className="text-3xl font-semibold text-emerald-600">{selectedSession.stats.highScore} <span className="text-xs text-gray-500 font-medium">/ {selectedSession.assessment.totalQuestions}</span></p>
+                <p className="text-2xs text-gray-500 mt-1">Leaderboard winner peak</p>
               </div>
 
-              <div className="bg-white/80 border border-gray-300 rounded-none p-5 shadow-sm">
-                <div className="flex items-center gap-3 text-rose-600 mb-3">
+              <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
+                <div className="flex items-center gap-3 text-red-600 mb-3">
                   <ShieldAlert size={16} />
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Lowest Score</span>
+                  <span className="text-2xs font-medium text-gray-500">Lowest Score</span>
                 </div>
-                <p className="text-3xl font-black text-rose-600">{selectedSession.stats.lowScore} <span className="text-xs text-gray-400 font-bold">/ {selectedSession.assessment.totalQuestions}</span></p>
-                <p className="text-[10px] text-gray-400 mt-1">Benchmark minimum marks</p>
+                <p className="text-3xl font-semibold text-red-600">{selectedSession.stats.lowScore} <span className="text-xs text-gray-500 font-medium">/ {selectedSession.assessment.totalQuestions}</span></p>
+                <p className="text-2xs text-gray-500 mt-1">Benchmark minimum marks</p>
               </div>
             </div>
 
             {/* Leaderboard Table */}
-            <div className="bg-white/80 border border-gray-300 rounded-none overflow-hidden shadow-sm">
+            <div className="bg-white border border-gray-200 overflow-hidden shadow-sm rounded-xl">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-gray-100 border-b border-gray-300 text-gray-700 font-bold uppercase tracking-wider text-[10px]">
-                      <th className="px-6 py-4 text-center w-16">Rank</th>
-                      <th className="px-6 py-4">Student Details</th>
-                      <th className="px-6 py-4">Grade & Section</th>
-                      <th className="px-6 py-4">Duration Taken</th>
-                      <th className="px-6 py-4">Integrity (Tab Switches)</th>
-                      <th className="px-6 py-4">Marks Earned</th>
-                      <th className="px-6 py-4 text-center w-24">Actions</th>
+                    <tr className="bg-gray-50 border-b border-gray-200 text-gray-700 font-medium text-2xs">
+                      <th className="px-4 py-4 text-center w-16">Rank</th>
+                      <th className="px-4 py-4">Student Details</th>
+                      <th className="px-4 py-4">Grade & Section</th>
+                      <th className="px-4 py-4">Duration Taken</th>
+                      <th className="px-4 py-4">Integrity (Tab Switches)</th>
+                      <th className="px-4 py-4">Marks Earned</th>
+                      <th className="px-4 py-4 text-center w-24">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
@@ -1907,7 +1921,7 @@ export default function AdminDashboard() {
                         : [];
 
                       const barColor = scorePercentage >= 80 ? "bg-emerald-500" :
-                                       scorePercentage >= 50 ? "bg-amber-500" : "bg-rose-500";
+                                       scorePercentage >= 50 ? "bg-amber-500" : "bg-red-500";
 
                       const formatSecs = (sec: number | null) => {
                         if (sec === null || sec === undefined) return "N/A";
@@ -1918,66 +1932,66 @@ export default function AdminDashboard() {
 
                       return (
                         <Fragment key={p.id}>
-                          <tr className="hover:bg-gray-50/30 transition-all text-gray-900 border-b border-gray-100">
-                            <td className="px-6 py-4 text-center">
+                          <tr className="hover:bg-gray-50 transition-all text-gray-900 border-b border-gray-100">
+                            <td className="px-4 py-4 text-center">
                               {idx === 0 ? (
-                                <span className="inline-flex h-6 w-6 rounded-none bg-amber-50 border border-amber-200 text-amber-700 font-black items-center justify-center text-[10px]">1st</span>
+                                <span className="inline-flex h-6 w-6 bg-amber-50 border border-amber-200 text-amber-700 font-medium items-center justify-center text-2xs rounded-md">1st</span>
                               ) : idx === 1 ? (
-                                <span className="inline-flex h-6 w-6 rounded-none bg-gray-100 border border-gray-300 text-gray-600 font-black items-center justify-center text-[10px]">2nd</span>
+                                <span className="inline-flex h-6 w-6 bg-gray-100 border border-gray-200 text-gray-600 font-medium items-center justify-center text-2xs rounded-md">2nd</span>
                               ) : idx === 2 ? (
-                                <span className="inline-flex h-6 w-6 rounded-none bg-amber-50 border border-amber-300 text-amber-800 font-black items-center justify-center text-[10px]">3rd</span>
+                                <span className="inline-flex h-6 w-6 bg-amber-50 border border-amber-300 text-amber-800 font-medium items-center justify-center text-2xs rounded-md">3rd</span>
                               ) : (
-                                <span className="text-gray-500 font-bold">{idx + 1}</span>
+                                <span className="text-gray-500 font-medium">{idx + 1}</span>
                               )}
                             </td>
 
-                            <td className="px-6 py-4">
+                            <td className="px-4 py-4">
                               <div>
-                                <p className="font-bold text-gray-900 text-sm">{p.name}</p>
-                                <p className="text-[10px] text-gray-550 font-mono mt-0.5">ID: {p.studentId}</p>
+                                <p className="font-medium text-gray-900 text-sm">{p.name}</p>
+                                <p className="text-2xs text-gray-600 tabular-nums mt-0.5">ID: {p.studentId}</p>
                               </div>
                             </td>
 
-                            <td className="px-6 py-4">
-                              <span className="font-bold text-gray-700 bg-gray-100 px-2.5 py-1 border border-gray-200 rounded-none text-[10px]">
+                            <td className="px-4 py-4">
+                              <span className="font-medium text-gray-700 bg-gray-100 px-2.5 py-1 border border-gray-200 text-2xs rounded-sm">
                                 {p.grade} - {p.section}
                               </span>
                             </td>
 
-                            <td className="px-6 py-4 text-gray-700 font-mono">
+                            <td className="px-4 py-4 text-gray-700 tabular-nums">
                               {formatSecs(p.timeTakenSeconds)}
                             </td>
 
-                            <td className="px-6 py-4">
+                            <td className="px-4 py-4">
                               {p.tabSwitches > 0 ? (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-800 bg-rose-50 border border-rose-250 px-2 py-0.5 rounded-none animate-pulse">
+                                <span className="inline-flex items-center gap-1 text-2xs font-medium text-red-800 bg-red-50 border border-red-200 px-2 py-0.5 rounded-sm">
                                   <ShieldAlert size={10} />
                                   {p.tabSwitches} Warning{p.tabSwitches > 1 ? "s" : ""}
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-250 px-2 py-0.5 rounded-none">
+                                <span className="inline-flex items-center gap-1 text-2xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-sm">
                                   <Shield size={10} />
                                   Verified Secured
                                 </span>
                               )}
                             </td>
 
-                            <td className="px-6 py-4">
+                            <td className="px-4 py-4">
                               <div className="w-32 space-y-1">
-                                <div className="flex justify-between items-center text-[10px] font-bold">
+                                <div className="flex justify-between items-center text-2xs font-medium">
                                   <span className="text-gray-700">{p.score !== null ? `${p.score} / ${totalQ}` : "Incomplete"}</span>
-                                  <span className="text-gray-550">{scorePercentage.toFixed(0)}%</span>
+                                  <span className="text-gray-600">{scorePercentage.toFixed(0)}%</span>
                                 </div>
-                                <div className="w-full bg-gray-250 h-1.5 rounded-none overflow-hidden border border-gray-300">
-                                  <div className={`h-full ${barColor} rounded-none`} style={{ width: `${scorePercentage}%` }} />
+                                <div className="w-full bg-gray-200 h-1.5 overflow-hidden border border-gray-200 rounded-full">
+                                  <div className={`h-full rounded-lg ${barColor} `} style={{ width: `${scorePercentage}%` }} />
                                 </div>
                               </div>
                             </td>
 
-                            <td className="px-6 py-4 text-center">
+                            <td className="px-4 py-4 text-center">
                               <button
                                 onClick={() => setExpandedStudentId(isExpanded ? null : p.id)}
-                                className="p-1.5 bg-white border border-gray-300 hover:border-emerald-500/20 rounded-none hover:bg-emerald-50 text-gray-500 hover:text-emerald-700 transition-all flex items-center gap-1 font-bold text-[10px] mx-auto cursor-pointer shadow-sm"
+                                className="p-1.5 bg-white border border-gray-300 hover:border-emerald-500/20 hover:bg-emerald-50 text-gray-500 hover:text-emerald-700 transition-all flex items-center gap-1 font-medium text-2xs mx-auto cursor-pointer shadow-sm rounded-lg"
                               >
                                 <span>Inspect</span>
                                 {isExpanded ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
@@ -1986,12 +2000,12 @@ export default function AdminDashboard() {
                           </tr>
 
                           {isExpanded && (
-                            <tr className="bg-gray-50/50">
+                            <tr className="bg-gray-50">
                               <td colSpan={7} className="px-8 py-6 border-t border-b border-gray-200">
                                 <div className="space-y-4 animate-in slide-in-from-top-2 duration-200">
                                   <div className="flex items-center justify-between">
-                                    <h5 className="font-black text-xs uppercase tracking-wider text-gray-500 mb-2">Response Sheet Audit: {p.name}</h5>
-                                    <span className="text-[10px] text-gray-400 font-mono">Time of Submission: {p.completedAt ? new Date(p.completedAt).toLocaleString() : "Never Completed"}</span>
+                                    <h5 className="font-semibold text-xs text-gray-500 mb-2">Response Sheet Audit: {p.name}</h5>
+                                    <span className="text-2xs text-gray-500 tabular-nums">Time of Submission: {p.completedAt ? new Date(p.completedAt).toLocaleString() : "Never Completed"}</span>
                                   </div>
 
                                   {answersArray.length === 0 ? (
@@ -1999,26 +2013,26 @@ export default function AdminDashboard() {
                                   ) : (
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                       {answersArray.map((ans: any, aIdx: number) => (
-                                        <div key={aIdx} className={`p-4 border rounded-none flex items-start gap-3 ${
+                                        <div key={aIdx} className={`p-4 border flex items-start gap-3 rounded-lg ${
                                           ans.isCorrect
-                                            ? "bg-emerald-50 border-emerald-250 text-emerald-800"
-                                            : "bg-rose-50 border-rose-250 text-rose-800"
+                                            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                                            : "bg-red-50 border-red-200 text-red-800"
                                         }`}>
-                                          <span className={`h-5 w-5 rounded-none flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 ${
+                                          <span className={`h-5 w-5 flex items-center justify-center text-2xs font-medium shrink-0 mt-0.5 rounded-md ${
                                             ans.isCorrect
                                               ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                                              : "bg-rose-100 text-rose-800 border border-rose-300"
+                                              : "bg-red-100 text-red-800 border border-red-300"
                                           }`}>
                                             {ans.isCorrect ? <Check size={10} /> : <X size={10} />}
                                           </span>
                                           <div className="text-xs space-y-1">
-                                            <p className="font-bold text-gray-900">Q{ans.questionIndex + 1}: {ans.questionText || `Question ${ans.questionIndex + 1}`}</p>
-                                            <p className="text-[11px] text-gray-600 mt-1">
-                                              Student Selection: <span className="font-extrabold text-gray-800">{ans.studentAnswer || "N/A"}</span>
+                                            <p className="font-medium text-gray-900">Q{ans.questionIndex + 1}: {ans.questionText || `Question ${ans.questionIndex + 1}`}</p>
+                                            <p className="text-2xs text-gray-600 mt-1">
+                                              Student Selection: <span className="font-semibold text-gray-800">{ans.studentAnswer || "N/A"}</span>
                                             </p>
                                             {!ans.isCorrect && (
-                                              <p className="text-[11px] text-emerald-700">
-                                                ✔ Expected Solution: <span className="font-extrabold">{ans.correctAnswer}</span>
+                                              <p className="text-2xs text-emerald-700">
+                                                ✔ Expected Solution: <span className="font-semibold">{ans.correctAnswer}</span>
                                               </p>
                                             )}
                                           </div>
@@ -2047,63 +2061,63 @@ export default function AdminDashboard() {
       <div className="space-y-6 animate-in fade-in slide-in-from-bottom duration-300">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h2 className="text-3xl font-black text-gray-900 font-sans">Recruiter Candidates Registry</h2>
+            <h2 className="text-3xl font-semibold text-gray-900">Recruiter Candidates Registry</h2>
             <p className="text-sm text-gray-600 mt-1">
               Centralised registry of all unique applicants who participated in recruiter assessments across all recruiters.
             </p>
           </div>
           <div className="flex items-center gap-3 w-full md:max-w-sm">
             <div className="flex-1 relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
               <input
                 value={recruiterCandidateSearchQuery}
                 onChange={(e) => setRecruiterCandidateSearchQuery(e.target.value)}
                 placeholder="Search by name, email, mobile, position..."
-                className="w-full bg-white border border-gray-300 rounded-none pl-9 pr-4 py-2.5 text-xs focus:border-[#20407D] outline-none text-gray-900 placeholder-gray-400 shadow-sm"
+                className="w-full bg-white border border-gray-300 pl-9 pr-4 py-2.5 text-xs focus:border-brand-600 outline-none text-gray-900 placeholder-gray-400 shadow-sm rounded-lg"
               />
             </div>
             <button
               onClick={() => fetchRecruiterCandidates()}
-              className="p-2.5 bg-white border border-gray-300 rounded-none text-gray-750 hover:text-gray-900 hover:bg-gray-50 transition-colors shadow-sm cursor-pointer"
+              className="p-2.5 bg-white border border-gray-300 text-gray-700 hover:text-gray-900 hover:bg-gray-50 transition-colors shadow-sm cursor-pointer rounded-lg"
             >
-              <RefreshCw size={14} className={recruiterCandidatesLoading ? "animate-spin" : ""} />
+              {recruiterCandidatesLoading ? <Spinner size={14} /> : <RefreshCw size={14} />}
             </button>
           </div>
         </div>
 
         {/* Summary stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-white/80 border border-gray-300 rounded-none p-5 shadow-sm backdrop-blur-sm">
+          <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Unique Candidates</span>
-              <Users size={16} className="text-[#20407D]" />
+              <span className="text-2xs font-medium text-gray-500">Unique Candidates</span>
+              <Users size={16} className="text-brand-600" />
             </div>
-            <p className="text-3xl font-black text-gray-900">{recruiterCandidatesLoading ? "—" : recruiterCandidates.length}</p>
-            <p className="text-[10px] text-gray-400 mt-1">In registry</p>
+            <p className="text-3xl font-semibold text-gray-900">{recruiterCandidatesLoading ? "—" : recruiterCandidates.length}</p>
+            <p className="text-2xs text-gray-500 mt-1">In registry</p>
           </div>
-          <div className="bg-white/80 border border-gray-300 rounded-none p-5 shadow-sm backdrop-blur-sm">
+          <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Total Attempts</span>
-              <BookOpen size={16} className="text-purple-600" />
+              <span className="text-2xs font-medium text-gray-500">Total Attempts</span>
+              <BookOpen size={16} className="text-brand-600" />
             </div>
-            <p className="text-3xl font-black text-purple-600">{recruiterCandidatesLoading ? "—" : recruiterCandidates.reduce((acc, c) => acc + c.assessmentCount, 0)}</p>
-            <p className="text-[10px] text-gray-400 mt-1">Across all assessments</p>
+            <p className="text-3xl font-semibold text-brand-600">{recruiterCandidatesLoading ? "—" : recruiterCandidates.reduce((acc, c) => acc + c.assessmentCount, 0)}</p>
+            <p className="text-2xs text-gray-500 mt-1">Across all assessments</p>
           </div>
-          <div className="bg-white/80 border border-gray-300 rounded-none p-5 shadow-sm backdrop-blur-sm">
+          <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Completed</span>
+              <span className="text-2xs font-medium text-gray-500">Completed</span>
               <CheckCircle size={16} className="text-emerald-600" />
             </div>
-            <p className="text-3xl font-black text-emerald-600">{recruiterCandidatesLoading ? "—" : recruiterCandidates.filter((c) => c.latestCompletedAt && !c.hasTerminated).length}</p>
-            <p className="text-[10px] text-gray-400 mt-1">Fully submitted</p>
+            <p className="text-3xl font-semibold text-emerald-600">{recruiterCandidatesLoading ? "—" : recruiterCandidates.filter((c) => c.latestCompletedAt && !c.hasTerminated).length}</p>
+            <p className="text-2xs text-gray-500 mt-1">Fully submitted</p>
           </div>
-          <div className="bg-white/80 border border-gray-300 rounded-none p-5 shadow-sm backdrop-blur-sm">
+          <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Disqualified</span>
-              <ShieldAlert size={16} className="text-red-500" />
+              <span className="text-2xs font-medium text-gray-500">Disqualified</span>
+              <ShieldAlert size={16} className="text-red-600" />
             </div>
-            <p className="text-3xl font-black text-red-500">{recruiterCandidatesLoading ? "—" : recruiterCandidates.filter((c) => c.hasTerminated).length}</p>
-            <p className="text-[10px] text-gray-400 mt-1">Tab-violation lockouts</p>
+            <p className="text-3xl font-semibold text-red-600">{recruiterCandidatesLoading ? "—" : recruiterCandidates.filter((c) => c.hasTerminated).length}</p>
+            <p className="text-2xs text-gray-500 mt-1">Tab-violation lockouts</p>
           </div>
         </div>
 
@@ -2111,25 +2125,25 @@ export default function AdminDashboard() {
         {recruiterCandidatesLoading ? (
           <Loader variant="card" message="Loading recruiter candidates..." className="min-h-[250px]" />
         ) : recruiterCandidates.length === 0 ? (
-          <div className="bg-white/40 border border-dashed border-gray-300 rounded-none h-80 flex flex-col items-center justify-center gap-3 text-gray-400 shadow-sm backdrop-blur-sm">
+          <div className="bg-white border border-dashed border-gray-200 h-80 flex flex-col items-center justify-center gap-3 text-gray-500 shadow-sm rounded-xl">
             <FolderOpen size={44} className="text-gray-300" />
-            <p className="font-bold text-sm text-gray-600">
+            <p className="font-medium text-sm text-gray-600">
               {recruiterCandidateSearchQuery ? "No candidates match your search" : "No candidates have registered yet"}
             </p>
           </div>
         ) : (
-          <div className="bg-white/80 border border-gray-300 rounded-none overflow-hidden shadow-sm backdrop-blur-sm">
+          <div className="bg-white border border-gray-200 overflow-hidden shadow-sm rounded-xl">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-gray-100 border-b border-gray-300 text-gray-700 font-bold uppercase tracking-wider text-[10px]">
-                    <th className="px-6 py-4">Candidate Details</th>
-                    <th className="px-6 py-4">Experience &amp; Qualifications</th>
-                    <th className="px-6 py-4 text-center">Assessments Taken</th>
-                    <th className="px-6 py-4">Latest Position Applied</th>
-                    <th className="px-6 py-4">Latest Score</th>
-                    <th className="px-6 py-4">Integrity Flag</th>
-                    <th className="px-6 py-4 text-center w-32">Actions</th>
+                  <tr className="bg-gray-50 border-b border-gray-200 text-gray-700 font-medium text-2xs">
+                    <th className="px-4 py-4">Candidate Details</th>
+                    <th className="px-4 py-4">Experience &amp; Qualifications</th>
+                    <th className="px-4 py-4 text-center">Assessments Taken</th>
+                    <th className="px-4 py-4">Latest Position Applied</th>
+                    <th className="px-4 py-4">Latest Score</th>
+                    <th className="px-4 py-4">Integrity Flag</th>
+                    <th className="px-4 py-4 text-center w-32">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2154,83 +2168,83 @@ export default function AdminDashboard() {
 
                       return (
                         <Fragment key={c.email}>
-                          <tr className="hover:bg-gray-50/30 transition-all border-b border-gray-250 text-gray-900">
+                          <tr className="hover:bg-gray-50 transition-all border-b border-gray-200 text-gray-900">
                             {/* Name, email, phone */}
-                            <td className="px-6 py-4 space-y-1 max-w-[200px]">
+                            <td className="px-4 py-4 space-y-1 max-w-[200px]">
                               <button
                                 onClick={() => {
                                   fetchRecruiterCandidateDetails(c.email);
                                   setActiveSidebarTab("view_recruiter_candidate");
                                 }}
-                                className="font-black text-sm text-gray-900 hover:text-[#20407D] hover:underline transition-colors cursor-pointer block text-left"
+                                className="font-semibold text-sm text-gray-900 hover:text-brand-600 hover:underline transition-colors cursor-pointer block text-left"
                               >
                                 {c.name}
                               </button>
-                              <p className="text-[10px] text-gray-500 flex items-center gap-1.5 font-mono">
+                              <p className="text-2xs text-gray-500 flex items-center gap-1.5 tabular-nums">
                                 <Mail size={11} className="shrink-0" />
                                 <span className="truncate">{c.email}</span>
                               </p>
-                              <p className="text-[10px] text-gray-400 flex items-center gap-1.5">
+                              <p className="text-2xs text-gray-500 flex items-center gap-1.5">
                                 <Phone size={11} className="shrink-0" />
                                 <span>{c.phone}</span>
                               </p>
                             </td>
 
                             {/* Qualifications */}
-                            <td className="px-6 py-4 space-y-1">
-                              <p className="font-bold text-gray-700">{c.qualification || "Not Specified"}</p>
-                              <p className="text-[10px] text-gray-400 flex items-center gap-1">
-                                <Award size={11} className="text-[#20407D] shrink-0" />
+                            <td className="px-4 py-4 space-y-1">
+                              <p className="font-medium text-gray-700">{c.qualification || "Not Specified"}</p>
+                              <p className="text-2xs text-gray-500 flex items-center gap-1">
+                                <Award size={11} className="text-brand-600 shrink-0" />
                                 <span>{c.experience || "No experience reported"}</span>
                               </p>
                             </td>
 
                             {/* Assessments count badge */}
-                            <td className="px-6 py-4 text-center">
+                            <td className="px-4 py-4 text-center">
                               <div className="inline-flex flex-col items-center gap-1">
-                                <span className="text-2xl font-black text-[#20407D]">{c.assessmentCount}</span>
-                                <span className="text-[9px] font-bold uppercase text-gray-400 tracking-wider">
+                                <span className="text-2xl font-semibold text-brand-600">{c.assessmentCount}</span>
+                                <span className="text-2xs font-medium text-gray-500">
                                   {c.assessmentCount === 1 ? "attempt" : "attempts"}
                                 </span>
                               </div>
                             </td>
 
                             {/* Latest position */}
-                            <td className="px-6 py-4 space-y-1 max-w-[180px]">
-                              <p className="font-bold text-gray-700 truncate">{c.latestPosition || "N/A"}</p>
-                              <p className="text-[10px] text-gray-400 truncate">{c.latestRecruitmentFor || ""}</p>
+                            <td className="px-4 py-4 space-y-1 max-w-[180px]">
+                              <p className="font-medium text-gray-700 truncate">{c.latestPosition || "N/A"}</p>
+                              <p className="text-2xs text-gray-500 truncate">{c.latestRecruitmentFor || ""}</p>
                             </td>
 
                             {/* Latest score */}
-                            <td className="px-6 py-4">
+                            <td className="px-4 py-4">
                               {c.hasTerminated ? (
-                                <span className="font-black text-red-500 text-xs uppercase">Disqualified</span>
+                                <span className="font-medium text-red-600 text-xs">Disqualified</span>
                               ) : c.latestScore !== null && c.latestTotalQuestions ? (
                                 <div className="space-y-1">
-                                  <p className="font-black text-sm text-emerald-700">{latestPercentage}%</p>
-                                  <p className="text-[10px] text-gray-550 font-bold">{c.latestScore} / {c.latestTotalQuestions} Marks</p>
+                                  <p className="font-semibold text-sm text-emerald-700">{latestPercentage}%</p>
+                                  <p className="text-2xs text-gray-600 font-medium">{c.latestScore} / {c.latestTotalQuestions} Marks</p>
                                 </div>
                               ) : c.latestCompletedAt === null ? (
-                                <span className="text-amber-600 font-bold text-xs">Not Submitted</span>
+                                <span className="text-amber-600 font-medium text-xs">Not Submitted</span>
                               ) : (
-                                <span className="text-gray-400 text-xs">N/A</span>
+                                <span className="text-gray-500 text-xs">N/A</span>
                               )}
                             </td>
 
                             {/* Integrity status */}
-                            <td className="px-6 py-4">
+                            <td className="px-4 py-4">
                               {c.hasTerminated ? (
-                                <div className="flex items-center gap-1.5 text-red-500 font-bold">
-                                  <ShieldAlert size={13} className="shrink-0 animate-pulse" />
+                                <div className="flex items-center gap-1.5 text-red-600 font-medium">
+                                  <ShieldAlert size={13} className="shrink-0" />
                                   <span className="text-xs">Disqualified</span>
                                 </div>
                               ) : c.tabSwitches > 0 ? (
-                                <div className="flex items-center gap-1.5 text-amber-500 font-bold">
+                                <div className="flex items-center gap-1.5 text-amber-600 font-medium">
                                   <AlertTriangle size={13} className="shrink-0" />
                                   <span className="text-xs">{c.tabSwitches} Warning{c.tabSwitches > 1 ? "s" : ""}</span>
                                 </div>
                               ) : (
-                                <div className="flex items-center gap-1.5 text-emerald-600 font-bold">
+                                <div className="flex items-center gap-1.5 text-emerald-600 font-medium">
                                   <ShieldCheck size={13} className="shrink-0" />
                                   <span className="text-xs">Clean Record</span>
                                 </div>
@@ -2238,21 +2252,21 @@ export default function AdminDashboard() {
                             </td>
 
                             {/* Actions */}
-                            <td className="px-6 py-4 text-center">
+                            <td className="px-4 py-4 text-center">
                               <div className="flex flex-col items-center gap-2">
                                 <button
                                   onClick={() => {
                                     fetchRecruiterCandidateDetails(c.email);
                                     setActiveSidebarTab("view_recruiter_candidate");
                                   }}
-                                  className="px-3 py-1.5 bg-[#20407D] hover:bg-[#1a3364] border border-[#20407D] text-white rounded-none font-bold text-[10px] transition-all cursor-pointer shadow-sm"
+                                  className="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 border border-brand-600 text-white font-medium text-2xs transition-all cursor-pointer shadow-sm rounded-lg"
                                 >
                                   Full Profile
                                 </button>
                                 {c.assessmentCount > 1 && (
                                   <button
                                     onClick={() => setExpandedRecruiterCandidateEmail(isExpanded ? null : c.email)}
-                                    className="p-1.5 bg-white border border-gray-300 rounded-none hover:border-gray-400 hover:bg-gray-50 text-gray-500 transition-all flex items-center gap-1 font-bold text-[10px] mx-auto cursor-pointer shadow-sm"
+                                    className="p-1.5 bg-white border border-gray-300 hover:border-gray-300 hover:bg-gray-50 text-gray-500 transition-all flex items-center gap-1 font-medium text-2xs mx-auto cursor-pointer shadow-sm rounded-lg"
                                   >
                                     <span>{isExpanded ? "Collapse" : `All ${c.assessmentCount} Attempts`}</span>
                                     {isExpanded ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
@@ -2264,10 +2278,10 @@ export default function AdminDashboard() {
 
                           {/* Expanded: Attempt history */}
                           {isExpanded && c.attempts && (
-                            <tr className="bg-gray-50/50">
-                              <td colSpan={7} className="px-8 py-6 border-t border-b border-gray-250">
+                            <tr className="bg-gray-50">
+                              <td colSpan={7} className="px-8 py-6 border-t border-b border-gray-200">
                                 <div className="space-y-3 animate-in slide-in-from-top-2 duration-200">
-                                  <h5 className="font-black text-xs uppercase tracking-wider text-gray-500 mb-2">
+                                  <h5 className="font-semibold text-xs text-gray-500 mb-2">
                                     Assessment Attempt History — {c.name}
                                   </h5>
                                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -2276,24 +2290,24 @@ export default function AdminDashboard() {
                                         ? Math.round((attempt.score / attempt.totalQuestions) * 100)
                                         : null;
                                       return (
-                                        <div key={attempt.id || aIdx} className="bg-white border border-gray-300 rounded-none p-4 space-y-2 shadow-sm">
+                                        <div key={attempt.id || aIdx} className="bg-white border border-gray-200 p-4 space-y-2 shadow-sm rounded-xl">
                                           <div className="flex items-center justify-between">
-                                            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Attempt #{aIdx + 1}</span>
-                                            <span className={`text-[9px] font-black uppercase px-2 py-0.5 border rounded-none ${
+                                            <span className="text-2xs font-medium text-gray-500">Attempt #{aIdx + 1}</span>
+                                            <span className={`text-2xs font-medium px-2 py-0.5 border rounded-sm ${
                                               attempt.terminated ? "bg-red-50 text-red-600 border-red-200" :
                                               attempt.completedAt ? "bg-emerald-50 text-emerald-600 border-emerald-200" :
-                                              "bg-amber-50 text-amber-500 border-amber-200"
+                                              "bg-amber-50 text-amber-600 border-amber-200"
                                             }`}>
                                               {attempt.terminated ? "Disqualified" : attempt.completedAt ? "Completed" : "Incomplete"}
                                             </span>
                                           </div>
-                                          <p className="font-bold text-gray-850 text-xs truncate">{attempt.assessmentTitle || "Hiring Exam"}</p>
-                                          <p className="text-[10px] text-gray-400">Position: <span className="font-bold text-gray-600">{attempt.position || "N/A"}</span></p>
+                                          <p className="font-medium text-gray-800 text-xs truncate">{attempt.assessmentTitle || "Hiring Exam"}</p>
+                                          <p className="text-2xs text-gray-500">Position: <span className="font-medium text-gray-600">{attempt.position || "N/A"}</span></p>
                                           <div className="flex items-center justify-between pt-1 border-t border-gray-100">
-                                            <span className="text-[10px] text-gray-400">
+                                            <span className="text-2xs text-gray-500">
                                               {attempt.completedAt ? new Date(attempt.completedAt).toLocaleDateString() : attempt.joinedAt ? new Date(attempt.joinedAt).toLocaleDateString() : "—"}
                                             </span>
-                                            <span className={`font-black text-sm ${attempt.terminated ? "text-red-500" : aPct !== null ? (aPct >= 60 ? "text-emerald-600" : "text-amber-500") : "text-gray-400"}`}>
+                                            <span className={`font-semibold text-sm ${attempt.terminated ? "text-red-600" : aPct !== null ? (aPct >= 60 ? "text-emerald-600" : "text-amber-600") : "text-gray-500"}`}>
                                               {attempt.terminated ? "DQ" : aPct !== null ? `${aPct}%` : "—"}
                                             </span>
                                           </div>
@@ -2322,12 +2336,12 @@ export default function AdminDashboard() {
         {selectedRecruiterCandidateLoading ? (
           <Loader variant="card" message="Loading candidate profile..." className="min-h-[250px]" />
         ) : !selectedRecruiterCandidate ? (
-          <div className="h-64 border border-dashed border-gray-300 rounded-none flex flex-col items-center justify-center gap-2 text-gray-500 bg-white/50">
-            <AlertCircle size={40} className="text-gray-400" />
-            <p className="font-bold text-gray-900">Failed to load detailed profile</p>
+          <div className="h-64 border border-dashed border-gray-200 flex flex-col items-center justify-center gap-2 text-gray-500 bg-white rounded-lg">
+            <AlertCircle size={40} className="text-gray-500" />
+            <p className="font-medium text-gray-900">Failed to load detailed profile</p>
             <button
               onClick={() => setActiveSidebarTab("recruiter_candidates")}
-              className="bg-white border border-gray-300 rounded-none px-4 py-2 text-gray-700 hover:text-gray-900 hover:bg-gray-50 shadow-sm cursor-pointer"
+              className="bg-white border border-gray-300 px-4 py-2 text-gray-700 hover:text-gray-900 hover:bg-gray-50 shadow-sm cursor-pointer rounded-lg"
             >
               Back to List
             </button>
@@ -2341,37 +2355,37 @@ export default function AdminDashboard() {
                   setSelectedRecruiterCandidate(null);
                   setActiveSidebarTab("recruiter_candidates");
                 }}
-                className="p-3 bg-white border border-gray-300 rounded-none hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm cursor-pointer animate-in"
+                className="p-3 bg-white border border-gray-300 hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm cursor-pointer animate-in rounded-lg"
               >
                 <ArrowLeft size={16} />
               </button>
               <div>
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Candidate Directory</span>
-                <h2 className="text-2xl font-black mt-1 text-gray-900">Applicant Profile</h2>
+                <span className="text-2xs font-medium text-gray-500">Candidate Directory</span>
+                <h2 className="text-2xl font-semibold mt-1 text-gray-900">Applicant Profile</h2>
               </div>
             </div>
 
             {/* Profile banner */}
-            <div className="bg-white/80 border border-gray-300 rounded-none shadow-sm backdrop-blur-sm p-8 flex flex-col md:flex-row gap-8 items-start md:items-center">
-              <div className="h-20 w-20 bg-blue-50 border border-blue-200 flex items-center justify-center text-[#20407D] font-black text-2xl uppercase shadow-inner shrink-0 rounded-none">
+            <div className="bg-white border border-gray-200 shadow-sm p-8 flex flex-col md:flex-row gap-8 items-start md:items-center rounded-xl">
+              <div className="h-20 w-20 bg-brand-50 border border-brand-200 flex items-center justify-center text-brand-600 font-semibold text-2xl uppercase shadow-inner shrink-0 rounded-lg">
                 {selectedRecruiterCandidate.profile?.name ? selectedRecruiterCandidate.profile.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2) : <User size={32} />}
               </div>
               <div className="flex-1 space-y-4">
                 <div>
-                  <h3 className="text-2xl font-black text-gray-900">{selectedRecruiterCandidate.profile?.name}</h3>
-                  <p className="text-xs text-blue-600 font-bold mt-1">Qualification: {selectedRecruiterCandidate.profile?.qualification || "Not Specified"}</p>
+                  <h3 className="text-2xl font-semibold text-gray-900">{selectedRecruiterCandidate.profile?.name}</h3>
+                  <p className="text-xs text-brand-600 font-medium mt-1">Qualification: {selectedRecruiterCandidate.profile?.qualification || "Not Specified"}</p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2 border-t border-gray-200">
                   <div className="flex items-center gap-2.5 text-xs text-gray-600">
-                    <Mail size={14} className="text-gray-400 shrink-0" />
-                    <span className="truncate font-mono">{selectedRecruiterCandidate.profile?.email}</span>
+                    <Mail size={14} className="text-gray-500 shrink-0" />
+                    <span className="truncate tabular-nums">{selectedRecruiterCandidate.profile?.email}</span>
                   </div>
                   <div className="flex items-center gap-2.5 text-xs text-gray-600">
-                    <Phone size={14} className="text-gray-400 shrink-0" />
+                    <Phone size={14} className="text-gray-500 shrink-0" />
                     <span>{selectedRecruiterCandidate.profile?.phone || "No Mobile"}</span>
                   </div>
                   <div className="flex items-center gap-2.5 text-xs text-gray-600">
-                    <Award size={14} className="text-gray-400 shrink-0" />
+                    <Award size={14} className="text-gray-500 shrink-0" />
                     <span>Experience: {selectedRecruiterCandidate.profile?.experience || "No experience reported"}</span>
                   </div>
                 </div>
@@ -2381,14 +2395,14 @@ export default function AdminDashboard() {
             {/* Roster Timeline */}
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg font-black text-gray-900">Chronological Assessment Timeline</h3>
+                <h3 className="text-lg font-semibold text-gray-900">Chronological Assessment Timeline</h3>
                 <p className="text-xs text-gray-500 mt-1">
                   Browse candidate's historical attempts, comparative accuracy scores, integrity indexes, and detailed answer audits.
                 </p>
               </div>
 
               {selectedRecruiterCandidate.attempts?.length === 0 ? (
-                <div className="bg-white border border-gray-300 rounded-none p-12 text-center text-gray-400 font-bold shadow-sm">
+                <div className="bg-white border border-gray-200 p-12 text-center text-gray-500 font-medium shadow-sm rounded-xl">
                   No assessment attempts found for this candidate.
                 </div>
               ) : (
@@ -2426,16 +2440,15 @@ export default function AdminDashboard() {
 
                     const barColor = attempt.terminated ? "bg-red-500" :
                                      scorePercentage >= 80 ? "bg-emerald-500" :
-                                     scorePercentage >= 50 ? "bg-blue-500" : "bg-red-400";
+                                     scorePercentage >= 50 ? "bg-brand-500" : "bg-red-400";
 
                     return (
-                      <div key={attempt.id} className="bg-white border border-gray-300 rounded-none shadow-sm relative overflow-hidden space-y-6 p-6">
-                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#20407D]" />
+                      <div key={attempt.id} className="bg-white border border-gray-200 shadow-sm relative overflow-hidden space-y-6 p-6 rounded-xl">
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-4">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Attempt #{selectedRecruiterCandidate.attempts.length - idx}</span>
-                              <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-none border ${
+                              <span className="text-2xs font-medium text-gray-500">Attempt #{selectedRecruiterCandidate.attempts.length - idx}</span>
+                              <span className={`text-2xs font-medium px-2 py-0.5 border rounded-sm ${
                                 attempt.terminated ? "bg-red-50 text-red-600 border-red-200" :
                                 attempt.completedAt ? "bg-emerald-50 text-emerald-600 border-emerald-200" :
                                 "bg-amber-50 text-amber-600 border-amber-200"
@@ -2443,12 +2456,12 @@ export default function AdminDashboard() {
                                 {attempt.terminated ? "Disqualified" : attempt.completedAt ? "Completed" : "In Progress"}
                               </span>
                             </div>
-                            <h4 className="font-black text-base text-gray-900">{attempt.assessment?.title}</h4>
-                            <p className="text-[11px] text-gray-550">
-                              Position: <span className="font-bold text-gray-700">{attempt.assessment?.position}</span> · Target: <span className="font-bold text-gray-700">{attempt.assessment?.recruitmentFor}</span>
+                            <h4 className="font-semibold text-base text-gray-900">{attempt.assessment?.title}</h4>
+                            <p className="text-2xs text-gray-600">
+                              Position: <span className="font-medium text-gray-700">{attempt.assessment?.position}</span> · Target: <span className="font-medium text-gray-700">{attempt.assessment?.recruitmentFor}</span>
                             </p>
                           </div>
-                          <div className="text-right space-y-1 text-gray-400 text-[10px] md:text-xs">
+                          <div className="text-right space-y-1 text-gray-500 text-2xs md:text-xs">
                             <p className="flex items-center gap-1.5 justify-end">
                               <Calendar size={12} />
                               <span>Joined: {new Date(attempt.joinedAt).toLocaleString()}</span>
@@ -2464,38 +2477,38 @@ export default function AdminDashboard() {
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
                           <div className="space-y-2">
-                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Marks &amp; Accuracy</span>
+                            <span className="text-2xs font-medium text-gray-500">Marks &amp; Accuracy</span>
                             {attempt.terminated ? (
-                              <p className="font-extrabold text-red-500 text-sm uppercase">Auto Disqualified</p>
+                              <p className="font-semibold text-red-600 text-sm">Auto Disqualified</p>
                             ) : attempt.score !== null ? (
                               <div className="space-y-1">
-                                <div className="flex justify-between items-center text-xs font-bold">
+                                <div className="flex justify-between items-center text-xs font-medium">
                                   <span className="text-gray-700">{`${attempt.score} / ${totalQuestions} Marks`}</span>
-                                  <span className={`${scorePercentage >= 80 ? "text-emerald-600" : scorePercentage >= 50 ? "text-blue-600" : "text-red-550"}`}>{scorePercentage.toFixed(0)}%</span>
+                                  <span className={`${scorePercentage >= 80 ? "text-emerald-600" : scorePercentage >= 50 ? "text-brand-600" : "text-red-600"}`}>{scorePercentage.toFixed(0)}%</span>
                                 </div>
-                                <div className="w-full bg-gray-100 h-2 border border-gray-200">
+                                <div className="w-full bg-gray-100 h-2 border border-gray-200 rounded-full">
                                   <div className={`h-full ${barColor}`} style={{ width: `${scorePercentage}%` }} />
                                 </div>
                               </div>
                             ) : (
-                              <p className="text-amber-600 font-bold text-xs">Evaluating Attempt...</p>
+                              <p className="text-amber-600 font-medium text-xs">Evaluating Attempt...</p>
                             )}
                           </div>
 
                           <div className="space-y-1">
-                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Integrity Score</span>
+                            <span className="text-2xs font-medium text-gray-500 block mb-1">Integrity Score</span>
                             {attempt.terminated ? (
-                              <div className="flex items-center gap-1.5 text-red-500 font-bold text-xs">
-                                <ShieldAlert size={14} className="shrink-0 animate-pulse" />
+                              <div className="flex items-center gap-1.5 text-red-600 font-medium text-xs">
+                                <ShieldAlert size={14} className="shrink-0" />
                                 <span>Focus Violations (Disqualified)</span>
                               </div>
                             ) : attempt.tabSwitches > 0 ? (
-                              <div className="flex items-center gap-1.5 text-amber-600 font-bold text-xs">
+                              <div className="flex items-center gap-1.5 text-amber-600 font-medium text-xs">
                                 <ShieldAlert size={14} className="shrink-0" />
                                 <span>{attempt.tabSwitches} Focus Warnings</span>
                               </div>
                             ) : (
-                              <div className="flex items-center gap-1.5 text-emerald-600 font-bold text-xs">
+                              <div className="flex items-center gap-1.5 text-emerald-600 font-medium text-xs">
                                 <Shield size={14} className="shrink-0" />
                                 <span>Fully Compliant (0 switches)</span>
                               </div>
@@ -2505,7 +2518,7 @@ export default function AdminDashboard() {
                           <div className="flex justify-end">
                             <button
                               onClick={() => setExpandedRecruiterCandidateEmail(isExpanded ? null : attempt.id)}
-                              className="px-4 py-2 bg-[#20407D] hover:bg-[#1a3364] border border-[#20407D] text-white rounded-none text-xs font-bold transition-all flex items-center gap-2 shadow-sm cursor-pointer"
+                              className="px-4 py-2 bg-brand-600 hover:bg-brand-700 border border-brand-600 text-white text-xs font-medium transition-all flex items-center gap-2 shadow-sm cursor-pointer rounded-lg"
                             >
                               <span>{isExpanded ? "Close Audit" : "Inspect Response Sheet"}</span>
                               {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -2516,28 +2529,28 @@ export default function AdminDashboard() {
                         {isExpanded && (
                           <div className="border-t border-gray-100 pt-6 space-y-4 animate-in slide-in-from-top-2 duration-200">
                             <div className="flex items-center justify-between">
-                              <h5 className="font-black text-xs uppercase tracking-wider text-gray-500">Answer sheet transcript</h5>
-                              <span className="text-[10px] text-gray-400 font-mono">Room ID: {attempt.sessionToken}</span>
+                              <h5 className="font-semibold text-xs text-gray-500">Answer sheet transcript</h5>
+                              <span className="text-2xs text-gray-500 tabular-nums">Room ID: {attempt.sessionToken}</span>
                             </div>
 
                             {answersArray.length === 0 ? (
-                              <p className="text-xs text-gray-400 italic">No responses recorded for this attempt.</p>
+                              <p className="text-xs text-gray-500 italic">No responses recorded for this attempt.</p>
                             ) : (
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {answersArray.map((ans: any, aIdx: number) => (
-                                  <div key={aIdx} className={`p-4 border rounded-none flex items-start gap-3 ${
-                                    ans.isCorrect ? "bg-emerald-50 border-emerald-255 text-emerald-800" : "bg-red-50 border-red-255 text-red-800"
+                                  <div key={aIdx} className={`p-4 border flex items-start gap-3 rounded-lg ${
+                                    ans.isCorrect ? "bg-emerald-50 border-emerald-300 text-emerald-800" : "bg-red-50 border-red-300 text-red-800"
                                   }`}>
-                                    <span className={`h-5 w-5 rounded-none flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 border ${
+                                    <span className={`h-5 w-5 flex items-center justify-center text-2xs font-medium shrink-0 mt-0.5 border rounded-md ${
                                       ans.isCorrect ? "bg-emerald-100 text-emerald-600 border-emerald-300" : "bg-red-100 text-red-600 border-red-300"
                                     }`}>
                                       {ans.isCorrect ? <Check size={10} /> : <X size={10} />}
                                     </span>
                                     <div className="text-xs space-y-1">
-                                      <p className="font-bold text-gray-900">Q{ans.questionIndex + 1}: {ans.questionText || `Question ${ans.questionIndex + 1}`}</p>
-                                      <p className="text-[11px] text-gray-500 mt-1">Candidate Selection: <span className="font-extrabold text-gray-700">{ans.studentAnswer || "No Answer"}</span></p>
+                                      <p className="font-medium text-gray-900">Q{ans.questionIndex + 1}: {ans.questionText || `Question ${ans.questionIndex + 1}`}</p>
+                                      <p className="text-2xs text-gray-500 mt-1">Candidate Selection: <span className="font-semibold text-gray-700">{ans.studentAnswer || "No Answer"}</span></p>
                                       {!ans.isCorrect && (
-                                        <p className="text-[11px] text-emerald-600">✔ Expected Solution: <span className="font-extrabold">{ans.correctAnswer}</span></p>
+                                        <p className="text-2xs text-emerald-600">✔ Expected Solution: <span className="font-semibold">{ans.correctAnswer}</span></p>
                                       )}
                                     </div>
                                   </div>
@@ -2562,59 +2575,59 @@ export default function AdminDashboard() {
       <div className="space-y-6 animate-in fade-in slide-in-from-bottom duration-300">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h2 className="text-3xl font-black text-gray-900">Recruiter Conducted Sessions</h2>
+            <h2 className="text-3xl font-semibold text-gray-900">Recruiter Conducted Sessions</h2>
             <p className="text-sm text-gray-600 mt-1">
               Browse and audit all real-time candidate examination rooms initiated across recruiters.
             </p>
           </div>
           <div className="flex items-center gap-3 w-full md:w-auto">
             <div className="relative flex-1 md:w-72">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
               <input
                 value={recruiterSessionSearchQuery}
                 onChange={(e) => setRecruiterSessionSearchQuery(e.target.value)}
                 placeholder="Search by exam title, position, token..."
-                className="w-full bg-white border border-gray-300 rounded-none pl-9 pr-4 py-2.5 text-xs focus:border-[#20407D] outline-none transition-all placeholder:text-gray-400 text-gray-900 shadow-sm"
+                className="w-full bg-white border border-gray-300 pl-9 pr-4 py-2.5 text-xs focus:border-brand-600 outline-none transition-all placeholder:text-gray-500 text-gray-900 shadow-sm rounded-lg"
               />
             </div>
             <button
               onClick={() => fetchRecruiterSessions()}
-              className="p-2.5 bg-white border border-gray-300 rounded-none text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-colors shadow-sm cursor-pointer"
+              className="p-2.5 bg-white border border-gray-300 text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-colors shadow-sm cursor-pointer rounded-lg"
             >
-              <RefreshCw size={14} className={recruiterSessionsLoading ? "animate-spin" : ""} />
+              {recruiterSessionsLoading ? <Spinner size={14} /> : <RefreshCw size={14} />}
             </button>
           </div>
         </div>
 
         {/* Aggregated widgets */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          <div className="bg-white/80 border border-gray-300 rounded-none p-6 shadow-sm backdrop-blur-sm">
+          <div className="bg-white border border-gray-200 p-6 shadow-sm rounded-xl">
             <div className="flex items-center justify-between mb-4">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Total Rooms Run</span>
-              <Activity size={18} className="text-[#20407D]" />
+              <span className="text-2xs font-medium text-gray-500">Total Rooms Run</span>
+              <Activity size={18} className="text-brand-600" />
             </div>
-            <p className="text-4xl font-black text-gray-900">{recruiterSessionsLoading ? "—" : recruiterSessions.length}</p>
-            <p className="text-[10px] text-gray-400 mt-1">Conducted from Recruiter Console</p>
+            <p className="text-4xl font-semibold text-gray-900">{recruiterSessionsLoading ? "—" : recruiterSessions.length}</p>
+            <p className="text-2xs text-gray-500 mt-1">Conducted from Recruiter Console</p>
           </div>
 
-          <div className="bg-white/80 border border-gray-300 rounded-none p-6 shadow-sm backdrop-blur-sm">
+          <div className="bg-white border border-gray-200 p-6 shadow-sm rounded-xl">
             <div className="flex items-center justify-between mb-4">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Average Turnout</span>
-              <Users size={18} className="text-[#20407D]" />
+              <span className="text-2xs font-medium text-gray-500">Average Turnout</span>
+              <Users size={18} className="text-brand-600" />
             </div>
-            <p className="text-4xl font-black text-gray-900">{recruiterSessionsLoading ? "—" : (recruiterSessions.length > 0 ? (recruiterSessions.reduce((acc, curr) => acc + curr.stats.participantCount, 0) / recruiterSessions.length).toFixed(1) : "0")}</p>
-            <p className="text-[10px] text-gray-400 mt-1">Candidates per session</p>
+            <p className="text-4xl font-semibold text-gray-900">{recruiterSessionsLoading ? "—" : (recruiterSessions.length > 0 ? (recruiterSessions.reduce((acc, curr) => acc + curr.stats.participantCount, 0) / recruiterSessions.length).toFixed(1) : "0")}</p>
+            <p className="text-2xs text-gray-500 mt-1">Candidates per session</p>
           </div>
 
-          <div className="bg-white/80 border border-gray-300 rounded-none p-6 shadow-sm backdrop-blur-sm">
+          <div className="bg-white border border-gray-200 p-6 shadow-sm rounded-xl">
             <div className="flex items-center justify-between mb-4">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Benchmark Avg Score</span>
+              <span className="text-2xs font-medium text-gray-500">Benchmark Avg Score</span>
               <Trophy size={18} className="text-emerald-600" />
             </div>
-            <p className="text-4xl font-black text-emerald-600">
+            <p className="text-4xl font-semibold text-emerald-600">
               {recruiterSessionsLoading ? "—" : (recruiterSessions.filter(s => s.status === "COMPLETED").length > 0 ? `${(recruiterSessions.filter(s => s.status === "COMPLETED").reduce((acc, curr) => acc + curr.stats.avgScore, 0) / recruiterSessions.filter(s => s.status === "COMPLETED").length).toFixed(1)} Qs` : "0 Qs")}
             </p>
-            <p className="text-[10px] text-gray-400 mt-1">Across all completed candidate sessions</p>
+            <p className="text-2xs text-gray-500 mt-1">Across all completed candidate sessions</p>
           </div>
         </div>
 
@@ -2622,9 +2635,9 @@ export default function AdminDashboard() {
         {recruiterSessionsLoading ? (
           <Loader variant="card" message="Loading recruiter sessions..." className="min-h-[250px]" />
         ) : recruiterSessions.length === 0 ? (
-          <div className="bg-white border border-dashed border-gray-300 rounded-none h-80 flex flex-col items-center justify-center gap-3 text-gray-400">
+          <div className="bg-white border border-dashed border-gray-200 h-80 flex flex-col items-center justify-center gap-3 text-gray-500 rounded-lg">
             <Calendar size={40} className="text-gray-300" />
-            <p className="font-bold text-sm">
+            <p className="font-medium text-sm">
               {recruiterSessionSearchQuery ? "No conducted rooms match your search" : "No live session history found"}
             </p>
           </div>
@@ -2644,38 +2657,38 @@ export default function AdminDashboard() {
                 const totalQ = session.assessment.totalQuestions;
 
                 return (
-                  <div key={session.id} className="bg-white/80 border border-gray-300 rounded-none p-6 hover:border-blue-300 hover:shadow-md transition-all shadow-sm backdrop-blur-sm flex flex-col justify-between min-h-[240px]">
+                  <div key={session.id} className="bg-white border border-gray-200 p-6 hover:border-brand-300 hover:shadow-md transition-all shadow-sm flex flex-col justify-between min-h-[240px] rounded-xl">
                     <div>
                       <div className="flex items-center justify-between mb-4">
-                        <span className={`text-[9px] font-black uppercase px-2.5 py-0.5 rounded-none border ${
-                          session.status === "COMPLETED" ? "bg-emerald-50 text-emerald-800 border-emerald-250" :
-                          session.status === "ACTIVE" ? "bg-blue-50 text-blue-800 border-blue-200 animate-pulse" :
+                        <span className={`text-2xs font-medium px-2.5 py-0.5 border rounded-sm ${
+                          session.status === "COMPLETED" ? "bg-emerald-50 text-emerald-800 border-emerald-200" :
+                          session.status === "ACTIVE" ? "bg-brand-50 text-brand-800 border-brand-200" :
                           "bg-gray-100 text-gray-500 border-gray-200"
                         }`}>
-                          {session.status}
+                          <span className="status-text">{session.status}</span>
                         </span>
-                        <span className="text-[10px] text-gray-400">{formattedTime}</span>
+                        <span className="text-2xs text-gray-500">{formattedTime}</span>
                       </div>
 
-                      <h4 className="font-black text-base text-gray-900 leading-tight mb-1 line-clamp-1">{session.assessment.title}</h4>
-                      <p className="text-xs text-gray-500 mb-2">Position: <span className="font-bold text-gray-700">{session.assessment.position}</span></p>
-                      <p className="text-[10px] text-gray-400 line-clamp-1">{session.assessment.recruitmentFor}</p>
+                      <h4 className="font-semibold text-base text-gray-900 leading-tight mb-1 line-clamp-1">{session.assessment.title}</h4>
+                      <p className="text-xs text-gray-500 mb-2">Position: <span className="font-medium text-gray-700">{session.assessment.position}</span></p>
+                      <p className="text-2xs text-gray-500 line-clamp-1">{session.assessment.recruitmentFor}</p>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 py-3 border-t border-b border-gray-150 my-4 bg-gray-50 px-3 text-center">
+                    <div className="grid grid-cols-3 gap-2 py-3 border-t border-b border-gray-200 my-4 bg-gray-50 px-3 text-center">
                       <div>
-                        <span className="text-[9px] font-bold text-gray-400 block uppercase">Applicants</span>
-                        <span className="text-sm font-extrabold text-gray-700 mt-0.5 block">{session.stats.participantCount}</span>
+                        <span className="text-2xs font-medium text-gray-500 block">Applicants</span>
+                        <span className="text-sm font-semibold text-gray-700 mt-0.5 block">{session.stats.participantCount}</span>
                       </div>
                       <div>
-                        <span className="text-[9px] font-bold text-gray-400 block uppercase">Average</span>
-                        <span className="text-sm font-extrabold text-blue-600 mt-0.5 block">
+                        <span className="text-2xs font-medium text-gray-500 block">Average</span>
+                        <span className="text-sm font-semibold text-brand-600 mt-0.5 block">
                           {session.status === "COMPLETED" ? `${session.stats.avgScore}/${totalQ}` : "—"}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[9px] font-bold text-gray-400 block uppercase">Top Score</span>
-                        <span className="text-sm font-extrabold text-emerald-600 mt-0.5 block">
+                        <span className="text-2xs font-medium text-gray-500 block">Top Score</span>
+                        <span className="text-sm font-semibold text-emerald-600 mt-0.5 block">
                           {session.status === "COMPLETED" ? `${session.stats.highScore}/${totalQ}` : "—"}
                         </span>
                       </div>
@@ -2686,9 +2699,9 @@ export default function AdminDashboard() {
                         fetchRecruiterSessionDetails(session.id);
                         setActiveSidebarTab("view_recruiter_session");
                       }}
-                      className="w-full bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 px-3 py-2.5 rounded-none text-[11px] font-bold text-center transition-all flex items-center justify-center gap-1 cursor-pointer shadow-sm"
+                      className="w-full bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 px-3 py-2.5 text-2xs font-medium text-center transition-all flex items-center justify-center gap-1 cursor-pointer shadow-sm rounded-lg"
                     >
-                      Open Roster Report <ArrowRight size={12} className="text-gray-400" />
+                      Open Roster Report <ArrowRight size={12} className="text-gray-500" />
                     </button>
                   </div>
                 );
@@ -2704,12 +2717,12 @@ export default function AdminDashboard() {
         {selectedRecruiterSessionLoading ? (
           <Loader variant="card" message="Compiling session statistics roster..." className="min-h-[250px]" />
         ) : !selectedRecruiterSession ? (
-          <div className="h-64 border border-dashed border-gray-300 rounded-none flex flex-col items-center justify-center gap-2 text-gray-500 bg-white/50">
-            <AlertCircle size={40} className="text-gray-400" />
-            <p className="font-bold text-gray-900">Failed to load session roster</p>
+          <div className="h-64 border border-dashed border-gray-200 flex flex-col items-center justify-center gap-2 text-gray-500 bg-white rounded-lg">
+            <AlertCircle size={40} className="text-gray-500" />
+            <p className="font-medium text-gray-900">Failed to load session roster</p>
             <button
               onClick={() => setActiveSidebarTab("recruiter_sessions")}
-              className="bg-white border border-gray-300 rounded-none px-4 py-2 text-gray-700 hover:text-gray-900 hover:bg-gray-50 shadow-sm"
+              className="bg-white border border-gray-300 px-4 py-2 text-gray-700 hover:text-gray-900 hover:bg-gray-50 shadow-sm rounded-lg"
             >
               Back to List
             </button>
@@ -2717,94 +2730,93 @@ export default function AdminDashboard() {
         ) : (
           <div className="space-y-6">
             {/* Header / Meta */}
-            <div className="flex justify-between items-center pb-6 border-b border-gray-300">
+            <div className="flex justify-between items-center pb-6 border-b border-gray-200">
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setActiveSidebarTab("recruiter_sessions")}
-                  className="p-2.5 bg-white border border-gray-300 rounded-none hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm cursor-pointer"
+                  className="p-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm cursor-pointer rounded-lg"
                 >
                   <ArrowLeft size={16} />
                 </button>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-2xl font-black text-gray-900">{selectedRecruiterSession.assessment?.title}</h2>
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-none text-[10px] font-bold border ${
-                      selectedRecruiterSession.status === "COMPLETED" ? "bg-emerald-50 text-emerald-800 border-emerald-250" : "bg-blue-50 text-blue-800 border-blue-250 animate-pulse"
+                    <h2 className="text-2xl font-semibold text-gray-900">{selectedRecruiterSession.assessment?.title}</h2>
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-2xs font-medium border rounded-sm ${
+                      selectedRecruiterSession.status === "COMPLETED" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-brand-50 text-brand-800 border-brand-200"
                     }`}>
-                      {selectedRecruiterSession.status}
+                      <span className="status-text">{selectedRecruiterSession.status}</span>
                     </span>
                   </div>
                   <p className="text-xs text-gray-500 mt-1">
-                    Position: {selectedRecruiterSession.assessment?.position} · Client: {selectedRecruiterSession.assessment?.recruitmentFor} · Key code: <span className="font-mono text-[#20407D] font-bold">{selectedRecruiterSession.token}</span>
+                    Position: {selectedRecruiterSession.assessment?.position} · Client: {selectedRecruiterSession.assessment?.recruitmentFor} · Key code: <span className="tabular-nums text-brand-600 font-medium">{selectedRecruiterSession.token}</span>
                   </p>
                 </div>
               </div>
             </div>
 
             {/* Recruiter Host profile card */}
-            <div className="bg-white/80 border border-gray-300 rounded-none p-6 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden shadow-sm backdrop-blur-sm">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-[#20407D]/5 rounded-full blur-xl" />
+            <div className="bg-white border border-gray-200 p-6 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden shadow-sm rounded-xl">
               <div className="flex items-center gap-4">
-                <div className="h-12 w-12 bg-indigo-50 border border-indigo-200 text-indigo-800 flex items-center justify-center font-bold text-lg rounded-none">R</div>
+                <div className="h-12 w-12 bg-brand-50 border border-brand-200 text-brand-800 flex items-center justify-center font-semibold text-lg rounded-lg">R</div>
                 <div>
-                  <h4 className="font-black text-gray-800 text-sm">Host Recruiter: {selectedRecruiterSession.host?.name || "System"}</h4>
-                  <p className="text-xs text-gray-555 mt-0.5">{selectedRecruiterSession.host?.email}</p>
+                  <h4 className="font-semibold text-gray-800 text-sm">Host Recruiter: {selectedRecruiterSession.host?.name || "System"}</h4>
+                  <p className="text-xs text-gray-600 mt-0.5">{selectedRecruiterSession.host?.email}</p>
                 </div>
               </div>
             </div>
 
             {/* Stats list */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              <div className="bg-white/80 border border-gray-300 rounded-none p-5 shadow-sm">
-                <div className="flex items-center gap-3 text-[#20407D] mb-3">
+              <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
+                <div className="flex items-center gap-3 text-brand-600 mb-3">
                   <Users size={16} />
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Candidate Turnout</span>
+                  <span className="text-2xs font-medium text-gray-500">Candidate Turnout</span>
                 </div>
-                <p className="text-3xl font-black text-gray-900">{selectedRecruiterSession.stats.participantCount}</p>
-                <p className="text-[10px] text-gray-400 mt-1">Total joined</p>
+                <p className="text-3xl font-semibold text-gray-900">{selectedRecruiterSession.stats.participantCount}</p>
+                <p className="text-2xs text-gray-500 mt-1">Total joined</p>
               </div>
 
-              <div className="bg-white/80 border border-gray-300 rounded-none p-5 shadow-sm">
-                <div className="flex items-center gap-3 text-violet-600 mb-3">
+              <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
+                <div className="flex items-center gap-3 text-brand-600 mb-3">
                   <BarChart2 size={16} />
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Class Average</span>
+                  <span className="text-2xs font-medium text-gray-500">Class Average</span>
                 </div>
-                <p className="text-3xl font-black text-violet-600">{selectedRecruiterSession.stats.avgScore} <span className="text-xs text-gray-400 font-bold">/ {selectedRecruiterSession.assessment?.totalQuestions}</span></p>
-                <p className="text-[10px] text-gray-400 mt-1">Average Marks</p>
+                <p className="text-3xl font-semibold text-brand-600">{selectedRecruiterSession.stats.avgScore} <span className="text-xs text-gray-500 font-medium">/ {selectedRecruiterSession.assessment?.totalQuestions}</span></p>
+                <p className="text-2xs text-gray-500 mt-1">Average Marks</p>
               </div>
 
-              <div className="bg-white/80 border border-gray-300 rounded-none p-5 shadow-sm">
+              <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
                 <div className="flex items-center gap-3 text-emerald-600 mb-3">
                   <Trophy size={16} />
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Top Peak Score</span>
+                  <span className="text-2xs font-medium text-gray-500">Top Peak Score</span>
                 </div>
-                <p className="text-3xl font-black text-emerald-600">{selectedRecruiterSession.stats.highScore} <span className="text-xs text-gray-400 font-bold">/ {selectedRecruiterSession.assessment?.totalQuestions}</span></p>
-                <p className="text-[10px] text-gray-400 mt-1">Max marks scored</p>
+                <p className="text-3xl font-semibold text-emerald-600">{selectedRecruiterSession.stats.highScore} <span className="text-xs text-gray-500 font-medium">/ {selectedRecruiterSession.assessment?.totalQuestions}</span></p>
+                <p className="text-2xs text-gray-500 mt-1">Max marks scored</p>
               </div>
 
-              <div className="bg-white/80 border border-gray-300 rounded-none p-5 shadow-sm">
-                <div className="flex items-center gap-3 text-rose-600 mb-3">
+              <div className="bg-white border border-gray-200 p-5 shadow-sm rounded-xl">
+                <div className="flex items-center gap-3 text-red-600 mb-3">
                   <ShieldAlert size={16} />
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Lowest Score</span>
+                  <span className="text-2xs font-medium text-gray-500">Lowest Score</span>
                 </div>
-                <p className="text-3xl font-black text-rose-600">{selectedRecruiterSession.stats.lowScore} <span className="text-xs text-gray-400 font-bold">/ {selectedRecruiterSession.assessment?.totalQuestions}</span></p>
-                <p className="text-[10px] text-gray-400 mt-1">Minimum marks scored</p>
+                <p className="text-3xl font-semibold text-red-600">{selectedRecruiterSession.stats.lowScore} <span className="text-xs text-gray-500 font-medium">/ {selectedRecruiterSession.assessment?.totalQuestions}</span></p>
+                <p className="text-2xs text-gray-500 mt-1">Minimum marks scored</p>
               </div>
             </div>
 
             {/* Leaderboard Table */}
-            <div className="bg-white/80 border border-gray-300 rounded-none overflow-hidden shadow-sm">
+            <div className="bg-white border border-gray-200 overflow-hidden shadow-sm rounded-xl">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-gray-100 border-b border-gray-300 text-gray-700 font-bold uppercase tracking-wider text-[10px]">
-                      <th className="px-6 py-4 text-center w-16">Rank</th>
-                      <th className="px-6 py-4">Candidate Details</th>
-                      <th className="px-6 py-4">Qualifications &amp; Experience</th>
-                      <th className="px-6 py-4">Duration Taken</th>
-                      <th className="px-6 py-4">Integrity status</th>
-                      <th className="px-6 py-4">Marks Earned</th>
-                      <th className="px-6 py-4 text-center w-24">Actions</th>
+                    <tr className="bg-gray-50 border-b border-gray-200 text-gray-700 font-medium text-2xs">
+                      <th className="px-4 py-4 text-center w-16">Rank</th>
+                      <th className="px-4 py-4">Candidate Details</th>
+                      <th className="px-4 py-4">Qualifications &amp; Experience</th>
+                      <th className="px-4 py-4">Duration Taken</th>
+                      <th className="px-4 py-4">Integrity status</th>
+                      <th className="px-4 py-4">Marks Earned</th>
+                      <th className="px-4 py-4 text-center w-24">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
@@ -2841,76 +2853,76 @@ export default function AdminDashboard() {
 
                       const barColor = p.terminated ? "bg-red-500" :
                                        scorePercentage >= 80 ? "bg-emerald-500" :
-                                       scorePercentage >= 50 ? "bg-blue-500" : "bg-red-400";
+                                       scorePercentage >= 50 ? "bg-brand-500" : "bg-red-400";
 
                       return (
                         <Fragment key={p.id}>
-                          <tr className="hover:bg-gray-50/30 transition-all text-gray-900 border-b border-gray-100">
-                            <td className="px-6 py-4 text-center">
+                          <tr className="hover:bg-gray-50 transition-all text-gray-900 border-b border-gray-100">
+                            <td className="px-4 py-4 text-center">
                               {idx === 0 ? (
-                                <span className="inline-flex h-6 w-6 rounded-none bg-amber-50 border border-amber-200 text-amber-700 font-black items-center justify-center text-[10px]">1st</span>
+                                <span className="inline-flex h-6 w-6 bg-amber-50 border border-amber-200 text-amber-700 font-medium items-center justify-center text-2xs rounded-md">1st</span>
                               ) : idx === 1 ? (
-                                <span className="inline-flex h-6 w-6 rounded-none bg-gray-100 border border-gray-300 text-gray-600 font-black items-center justify-center text-[10px]">2nd</span>
+                                <span className="inline-flex h-6 w-6 bg-gray-100 border border-gray-200 text-gray-600 font-medium items-center justify-center text-2xs rounded-md">2nd</span>
                               ) : idx === 2 ? (
-                                <span className="inline-flex h-6 w-6 rounded-none bg-amber-50 border border-amber-300 text-amber-850 font-black items-center justify-center text-[10px]">3rd</span>
+                                <span className="inline-flex h-6 w-6 bg-amber-50 border border-amber-300 text-amber-800 font-medium items-center justify-center text-2xs rounded-md">3rd</span>
                               ) : (
-                                <span className="text-gray-555 font-bold">{idx + 1}</span>
+                                <span className="text-gray-600 font-medium">{idx + 1}</span>
                               )}
                             </td>
 
-                            <td className="px-6 py-4">
+                            <td className="px-4 py-4">
                               <div>
-                                <p className="font-bold text-gray-900 text-sm">{p.name}</p>
-                                <p className="text-[10px] text-gray-550 font-mono mt-0.5">{p.email}</p>
+                                <p className="font-medium text-gray-900 text-sm">{p.name}</p>
+                                <p className="text-2xs text-gray-600 tabular-nums mt-0.5">{p.email}</p>
                               </div>
                             </td>
 
-                            <td className="px-6 py-4">
+                            <td className="px-4 py-4">
                               <div>
-                                <p className="font-bold text-gray-750">{p.qualification || "N/A"}</p>
-                                <p className="text-[10px] text-gray-500 mt-0.5">{p.experience}</p>
+                                <p className="font-medium text-gray-700">{p.qualification || "N/A"}</p>
+                                <p className="text-2xs text-gray-500 mt-0.5">{p.experience}</p>
                               </div>
                             </td>
 
-                            <td className="px-6 py-4 text-gray-750 font-mono">
+                            <td className="px-4 py-4 text-gray-700 tabular-nums">
                               {p.timeTakenSeconds ? `${Math.floor(p.timeTakenSeconds / 60)}m ${p.timeTakenSeconds % 60}s` : "N/A"}
                             </td>
 
-                            <td className="px-6 py-4">
+                            <td className="px-4 py-4">
                               {p.terminated ? (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-red-800 bg-red-50 border border-red-250 px-2 py-0.5 rounded-none animate-pulse">
+                                <span className="inline-flex items-center gap-1 text-2xs font-medium text-red-800 bg-red-50 border border-red-200 px-2 py-0.5 rounded-sm">
                                   <ShieldAlert size={10} />
                                   Disqualified
                                 </span>
                               ) : p.tabSwitches > 0 ? (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-800 bg-rose-50 border border-rose-250 px-2 py-0.5 rounded-none animate-pulse">
+                                <span className="inline-flex items-center gap-1 text-2xs font-medium text-red-800 bg-red-50 border border-red-200 px-2 py-0.5 rounded-sm">
                                   <ShieldAlert size={10} />
                                   {p.tabSwitches} Warning{p.tabSwitches > 1 ? "s" : ""}
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-250 px-2 py-0.5 rounded-none">
+                                <span className="inline-flex items-center gap-1 text-2xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-sm">
                                   <Shield size={10} />
                                   Verified Secured
                                 </span>
                               )}
                             </td>
 
-                            <td className="px-6 py-4">
+                            <td className="px-4 py-4">
                               <div className="w-32 space-y-1">
-                                <div className="flex justify-between items-center text-[10px] font-bold">
+                                <div className="flex justify-between items-center text-2xs font-medium">
                                   <span className="text-gray-700">{p.score !== null ? `${p.score} / ${totalQ}` : "Incomplete"}</span>
-                                  <span className="text-gray-550">{scorePercentage.toFixed(0)}%</span>
+                                  <span className="text-gray-600">{scorePercentage.toFixed(0)}%</span>
                                 </div>
-                                <div className="w-full bg-gray-250 h-1.5 border border-gray-300 rounded-none overflow-hidden">
+                                <div className="w-full bg-gray-200 h-1.5 border border-gray-200 overflow-hidden rounded-full">
                                   <div className={`h-full ${barColor}`} style={{ width: `${scorePercentage}%` }} />
                                 </div>
                               </div>
                             </td>
 
-                            <td className="px-6 py-4 text-center">
+                            <td className="px-4 py-4 text-center">
                               <button
                                 onClick={() => setExpandedRecruiterStudentId(isExpanded ? null : p.id)}
-                                className="p-1.5 bg-white border border-gray-300 hover:border-emerald-500/20 rounded-none hover:bg-emerald-50 text-gray-500 hover:text-emerald-755 transition-all flex items-center gap-1 font-bold text-[10px] mx-auto cursor-pointer shadow-sm"
+                                className="p-1.5 bg-white border border-gray-300 hover:border-emerald-500/20 hover:bg-emerald-50 text-gray-500 hover:text-emerald-800 transition-all flex items-center gap-1 font-medium text-2xs mx-auto cursor-pointer shadow-sm rounded-lg"
                               >
                                 <span>Inspect</span>
                                 {isExpanded ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
@@ -2919,12 +2931,12 @@ export default function AdminDashboard() {
                           </tr>
 
                           {isExpanded && (
-                            <tr className="bg-gray-50/50">
-                              <td colSpan={7} className="px-8 py-6 border-t border-b border-gray-205">
+                            <tr className="bg-gray-50">
+                              <td colSpan={7} className="px-8 py-6 border-t border-b border-gray-200">
                                 <div className="space-y-4 animate-in slide-in-from-top-2 duration-200">
                                   <div className="flex items-center justify-between">
-                                    <h5 className="font-black text-xs uppercase tracking-wider text-gray-500 mb-2">Response Sheet Audit: {p.name}</h5>
-                                    <span className="text-[10px] text-gray-450 font-mono font-bold">Submitted: {p.completedAt ? new Date(p.completedAt).toLocaleString() : "Never Completed"}</span>
+                                    <h5 className="font-semibold text-xs text-gray-500 mb-2">Response Sheet Audit: {p.name}</h5>
+                                    <span className="text-2xs text-gray-500 tabular-nums font-medium">Submitted: {p.completedAt ? new Date(p.completedAt).toLocaleString() : "Never Completed"}</span>
                                   </div>
 
                                   {answersArray.length === 0 ? (
@@ -2932,19 +2944,19 @@ export default function AdminDashboard() {
                                   ) : (
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                       {answersArray.map((ans: any, aIdx: number) => (
-                                        <div key={aIdx} className={`p-4 border rounded-none flex items-start gap-3 ${
-                                          ans.isCorrect ? "bg-emerald-50 border-emerald-250 text-emerald-800" : "bg-rose-50 border-rose-250 text-rose-800"
+                                        <div key={aIdx} className={`p-4 border flex items-start gap-3 rounded-lg ${
+                                          ans.isCorrect ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-red-50 border-red-200 text-red-800"
                                         }`}>
-                                          <span className={`h-5 w-5 rounded-none flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 border ${
-                                            ans.isCorrect ? "bg-emerald-100 text-emerald-600 border-emerald-350" : "bg-rose-100 text-rose-600 border-rose-350"
+                                          <span className={`h-5 w-5 flex items-center justify-center text-2xs font-medium shrink-0 mt-0.5 border rounded-md ${
+                                            ans.isCorrect ? "bg-emerald-100 text-emerald-600 border-emerald-400" : "bg-red-100 text-red-600 border-red-400"
                                           }`}>
                                             {ans.isCorrect ? <Check size={10} /> : <X size={10} />}
                                           </span>
                                           <div className="text-xs space-y-1">
-                                            <p className="font-bold text-gray-900">Q{ans.questionIndex + 1}: {ans.questionText || `Question ${ans.questionIndex + 1}`}</p>
-                                            <p className="text-[11px] text-gray-605 mt-1">Selection: <span className="font-extrabold text-gray-800">{ans.studentAnswer || "No Answer"}</span></p>
+                                            <p className="font-medium text-gray-900">Q{ans.questionIndex + 1}: {ans.questionText || `Question ${ans.questionIndex + 1}`}</p>
+                                            <p className="text-2xs text-gray-600 mt-1">Selection: <span className="font-semibold text-gray-800">{ans.studentAnswer || "No Answer"}</span></p>
                                             {!ans.isCorrect && (
-                                              <p className="text-[11px] text-emerald-700">✔ Expected Solution: <span className="font-extrabold">{ans.correctAnswer}</span></p>
+                                              <p className="text-2xs text-emerald-700">✔ Expected Solution: <span className="font-semibold">{ans.correctAnswer}</span></p>
                                             )}
                                           </div>
                                         </div>
@@ -2971,71 +2983,71 @@ export default function AdminDashboard() {
     {activeSidebarTab === "recruiter_assessments" && (
       <div className="space-y-6 animate-in fade-in slide-in-from-bottom duration-300">
         <div>
-          <h2 className="text-3xl font-black text-gray-900">Recruiters Generated All Assessments</h2>
+          <h2 className="text-3xl font-semibold text-gray-900">Recruiters Generated All Assessments</h2>
           <p className="text-sm text-gray-600 mt-1">
             Monitor and audit every recruitment assessment compiled by all recruiters across the platform.
           </p>
         </div>
 
-        <div className="bg-white/80 border border-gray-300 rounded-none overflow-hidden shadow-sm">
+        <div className="bg-white border border-gray-200 overflow-hidden shadow-sm rounded-xl">
           {recruiterAssessmentsLoading ? (
             <Loader variant="card" message="Loading recruitment assessments..." className="min-h-[250px]" />
           ) : recruiterAssessments.length === 0 ? (
-            <div className="h-64 border border-dashed border-gray-300 rounded-none flex flex-col items-center justify-center gap-2 text-gray-500 bg-white/50">
-              <Compass size={40} className="text-gray-400" />
-              <p className="font-bold text-gray-900">No recruitment assessments found</p>
+            <div className="h-64 border border-dashed border-gray-200 flex flex-col items-center justify-center gap-2 text-gray-500 bg-white rounded-lg">
+              <Compass size={40} className="text-gray-500" />
+              <p className="font-medium text-gray-900">No recruitment assessments found</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-gray-100 border-b border-gray-300 text-gray-700 font-bold uppercase tracking-wider text-[10px]">
-                    <th className="px-6 py-4">Assessment Title</th>
-                    <th className="px-6 py-4">Department / Domain</th>
-                    <th className="px-6 py-4">Applied Position</th>
-                    <th className="px-6 py-4">Target Institution</th>
-                    <th className="px-6 py-4">Duration Limit</th>
-                    <th className="px-6 py-4">Compiled By Recruiter</th>
-                    <th className="px-6 py-4">Public Status</th>
-                    <th className="px-6 py-4">Date Generated</th>
-                    <th className="px-6 py-4">Action</th>
+                  <tr className="bg-gray-50 border-b border-gray-200 text-gray-700 font-medium text-2xs">
+                    <th className="px-4 py-4">Assessment Title</th>
+                    <th className="px-4 py-4">Department / Domain</th>
+                    <th className="px-4 py-4">Applied Position</th>
+                    <th className="px-4 py-4">Target Institution</th>
+                    <th className="px-4 py-4">Duration Limit</th>
+                    <th className="px-4 py-4">Compiled By Recruiter</th>
+                    <th className="px-4 py-4">Public Status</th>
+                    <th className="px-4 py-4">Date Generated</th>
+                    <th className="px-4 py-4">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
                   {recruiterAssessments.map((a) => {
                     const qs = Array.isArray(a.questions) ? a.questions : JSON.parse(a.questions || "[]");
                     return (
-                      <tr key={a.id} className="hover:bg-gray-50/50 transition-colors border-b border-gray-200 text-gray-900">
-                        <td className="px-6 py-4">
-                          <span className="font-bold text-gray-900 block text-sm max-w-[200px] truncate">{a.title}</span>
-                          <span className="text-[10px] text-gray-500 mt-0.5 block">{qs.length} questions compiled</span>
+                      <tr key={a.id} className="hover:bg-gray-50 transition-colors border-b border-gray-200 text-gray-900">
+                        <td className="px-4 py-4">
+                          <span className="font-medium text-gray-900 block text-sm max-w-[200px] truncate">{a.title}</span>
+                          <span className="text-2xs text-gray-500 mt-0.5 block">{qs.length} questions compiled</span>
                         </td>
-                        <td className="px-6 py-4 text-gray-800 font-medium">
+                        <td className="px-4 py-4 text-gray-800 font-medium">
                           <span>{a.department}</span>
-                          <span className="text-[9px] text-gray-400 block uppercase font-bold">{a.teaching}</span>
+                          <span className="text-2xs text-gray-500 block font-medium">{a.teaching}</span>
                         </td>
-                        <td className="px-6 py-4 text-gray-850 font-bold">{a.position}</td>
-                        <td className="px-6 py-4 text-gray-700 truncate max-w-[140px]">{a.recruitmentFor}</td>
-                        <td className="px-6 py-4 text-gray-750 font-mono">{a.duration} mins</td>
-                        <td className="px-6 py-4">
-                          <span className="font-bold text-[#20407D] block">{a.generatedBy || "Recruiter"}</span>
+                        <td className="px-4 py-4 text-gray-800 font-medium">{a.position}</td>
+                        <td className="px-4 py-4 text-gray-700 truncate max-w-[140px]">{a.recruitmentFor}</td>
+                        <td className="px-4 py-4 text-gray-700 tabular-nums">{a.duration} mins</td>
+                        <td className="px-4 py-4">
+                          <span className="font-medium text-brand-600 block">{a.generatedBy || "Recruiter"}</span>
                         </td>
-                        <td className="px-6 py-4">
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-none border text-[9px] font-bold ${
-                            a.isPublic ? "bg-indigo-50 text-indigo-800 border-indigo-250" : "bg-gray-100 text-gray-700 border-gray-200"
+                        <td className="px-4 py-4">
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 border text-2xs font-medium rounded-sm ${
+                            a.isPublic ? "bg-brand-50 text-brand-800 border-brand-200" : "bg-gray-100 text-gray-700 border-gray-200"
                           }`}>
                             {a.isPublic ? <Globe size={10} /> : <Lock size={10} />}
                             {a.isPublic ? "Public" : "Private"}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-gray-600">{new Date(a.createdAt).toLocaleDateString()}</td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-4 text-gray-600">{new Date(a.createdAt).toLocaleDateString()}</td>
+                        <td className="px-4 py-4">
                           <button
                             onClick={() => {
                               setSelectedRecruiterAssessment(a);
                               setActiveSidebarTab("view_recruiter_assessment");
                             }}
-                            className="bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 px-3.5 py-1.5 rounded-none border border-gray-300 transition-all text-[11px] font-bold shadow-sm cursor-pointer"
+                            className="bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 px-3.5 py-1.5 border border-gray-300 transition-all text-2xs font-medium shadow-sm cursor-pointer rounded-lg"
                           >
                             View Questions
                           </button>
@@ -3054,19 +3066,19 @@ export default function AdminDashboard() {
     {/* REC VIEW F: DETAILED RECRUITER ASSESSMENT INSPECTOR */}
     {activeSidebarTab === "view_recruiter_assessment" && selectedRecruiterAssessment && (
       <div className="space-y-6 animate-in fade-in slide-in-from-bottom duration-300">
-        <div className="flex justify-between items-center pb-6 border-b border-gray-300">
+        <div className="flex justify-between items-center pb-6 border-b border-gray-200">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setActiveSidebarTab("recruiter_assessments")}
-              className="p-2.5 bg-white border border-gray-300 rounded-none hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm cursor-pointer"
+              className="p-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm cursor-pointer rounded-lg"
             >
               <ArrowLeft size={16} />
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-2xl font-black text-gray-900">{selectedRecruiterAssessment.title}</h2>
-                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-none text-[10px] font-bold border ${
-                  selectedRecruiterAssessment.isPublic ? "bg-indigo-50 text-indigo-800 border-indigo-250" : "bg-gray-100 text-gray-700 border-gray-200"
+                <h2 className="text-2xl font-semibold text-gray-900">{selectedRecruiterAssessment.title}</h2>
+                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-2xs font-medium border rounded-sm ${
+                  selectedRecruiterAssessment.isPublic ? "bg-brand-50 text-brand-800 border-brand-200" : "bg-gray-100 text-gray-700 border-gray-200"
                 }`}>
                   {selectedRecruiterAssessment.isPublic ? <Globe size={10} /> : <Lock size={10} />}
                   {selectedRecruiterAssessment.isPublic ? "Public" : "Private"}
@@ -3077,39 +3089,40 @@ export default function AdminDashboard() {
               </p>
             </div>
           </div>
+          <ExportPdfButton assessment={selectedRecruiterAssessment} />
         </div>
 
         {/* Meta details card list */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <div className="bg-white/80 border border-gray-300 rounded-none p-5 flex items-center gap-4 shadow-sm backdrop-blur-sm">
-            <BookOpen className="text-[#20407D]" size={24} />
+          <div className="bg-white border border-gray-200 p-5 flex items-center gap-4 shadow-sm rounded-xl">
+            <BookOpen className="text-brand-600" size={24} />
             <div>
-              <label className="text-[9px] uppercase tracking-wider font-bold text-gray-400">Department / Type</label>
-              <p className="text-sm font-black text-gray-800 mt-0.5">{selectedRecruiterAssessment.department} ({selectedRecruiterAssessment.teaching})</p>
+              <label className="text-2xs font-medium text-gray-500">Department / Type</label>
+              <p className="text-sm font-semibold text-gray-800 mt-0.5">{selectedRecruiterAssessment.department} ({selectedRecruiterAssessment.teaching})</p>
             </div>
           </div>
 
-          <div className="bg-white/80 border border-gray-300 rounded-none p-5 flex items-center gap-4 shadow-sm backdrop-blur-sm">
-            <Clock className="text-[#20407D]" size={24} />
+          <div className="bg-white border border-gray-200 p-5 flex items-center gap-4 shadow-sm rounded-xl">
+            <Clock className="text-brand-600" size={24} />
             <div>
-              <label className="text-[9px] uppercase tracking-wider font-bold text-gray-400">Duration Limit</label>
-              <p className="text-sm font-black text-gray-800 mt-0.5">{selectedRecruiterAssessment.duration} Minutes</p>
+              <label className="text-2xs font-medium text-gray-500">Duration Limit</label>
+              <p className="text-sm font-semibold text-gray-800 mt-0.5">{selectedRecruiterAssessment.duration} Minutes</p>
             </div>
           </div>
 
-          <div className="bg-white/80 border border-gray-300 rounded-none p-5 flex items-center gap-4 shadow-sm backdrop-blur-sm">
-            <Briefcase className="text-[#20407D]" size={24} />
+          <div className="bg-white border border-gray-200 p-5 flex items-center gap-4 shadow-sm rounded-xl">
+            <Briefcase className="text-brand-600" size={24} />
             <div>
-              <label className="text-[9px] uppercase tracking-wider font-bold text-gray-400">Hiring Position</label>
-              <p className="text-sm font-black text-gray-800 mt-0.5">{selectedRecruiterAssessment.position}</p>
+              <label className="text-2xs font-medium text-gray-500">Hiring Position</label>
+              <p className="text-sm font-semibold text-gray-800 mt-0.5">{selectedRecruiterAssessment.position}</p>
             </div>
           </div>
 
-          <div className="bg-white/80 border border-gray-300 rounded-none p-5 flex items-center gap-4 shadow-sm backdrop-blur-sm">
-            <Users className="text-[#20407D]" size={24} />
+          <div className="bg-white border border-gray-200 p-5 flex items-center gap-4 shadow-sm rounded-xl">
+            <Users className="text-brand-600" size={24} />
             <div>
-              <label className="text-[9px] uppercase tracking-wider font-bold text-gray-400">Client / Institution</label>
-              <p className="text-sm font-black text-gray-800 mt-0.5">{selectedRecruiterAssessment.recruitmentFor}</p>
+              <label className="text-2xs font-medium text-gray-500">Client / Institution</label>
+              <p className="text-sm font-semibold text-gray-800 mt-0.5">{selectedRecruiterAssessment.recruitmentFor}</p>
             </div>
           </div>
         </div>
@@ -3117,25 +3130,25 @@ export default function AdminDashboard() {
         {/* Questions list */}
         <div className="space-y-6">
           {(Array.isArray(selectedRecruiterAssessment.questions) ? selectedRecruiterAssessment.questions : JSON.parse(selectedRecruiterAssessment.questions || "[]")).map((q: any, idx: number) => (
-            <div key={idx} className="bg-white/80 border border-gray-300 rounded-none p-6 relative shadow-sm backdrop-blur-sm">
+            <div key={idx} className="bg-white border border-gray-200 p-6 relative shadow-sm rounded-xl">
               <div className="flex items-center gap-2 mb-4">
-                <span className="h-6 w-6 rounded-none bg-indigo-50 border border-indigo-200 text-indigo-800 flex items-center justify-center font-bold text-[10px]">
+                <span className="h-6 w-6 bg-brand-50 border border-brand-200 text-brand-800 flex items-center justify-center font-medium text-2xs rounded-md">
                   {idx + 1}
                 </span>
-                <span className="text-[9px] uppercase tracking-widest font-black text-gray-400">{q.type?.replace("_", " ") || "MULTIPLE CHOICE"}</span>
+                <span className="text-2xs capitalize font-medium text-gray-500">{q.type?.replace("_", " ") || "MULTIPLE CHOICE"}</span>
               </div>
 
               <div className="space-y-4">
-                <p className="text-sm font-black text-gray-900">{q.question}</p>
+                <p className="text-sm font-semibold text-gray-900">{q.question}</p>
 
                 {q.options && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {q.options.map((opt: string, optIdx: number) => (
                       <div key={optIdx} className="relative flex items-center">
-                        <span className="absolute left-3.5 text-[10px] font-black text-[#20407D]">
+                        <span className="absolute left-3.5 text-2xs font-medium text-brand-600">
                           {String.fromCharCode(65 + optIdx)}.
                         </span>
-                        <span className="w-full bg-gray-50 border border-gray-200 rounded-none pl-9 pr-4 py-2.5 text-xs text-gray-700">
+                        <span className="w-full bg-gray-50 border border-gray-200 pl-9 pr-4 py-2.5 text-xs text-gray-700 rounded-lg">
                           {opt}
                         </span>
                       </div>
@@ -3143,12 +3156,12 @@ export default function AdminDashboard() {
                   </div>
                 )}
 
-                <div className="mt-4 p-4 bg-emerald-55 border border-emerald-250 rounded-none space-y-1.5 font-mono">
-                  <p className="text-[10px] font-bold text-emerald-800">
-                    ✔ CORRECT ANSWER: <span className="font-extrabold text-emerald-900">{q.correctAnswer}</span>
+                <div className="mt-4 p-4 bg-emerald-100 border border-emerald-200 space-y-1.5 tabular-nums rounded-lg">
+                  <p className="text-2xs font-medium text-emerald-800">
+                    ✔ CORRECT ANSWER: <span className="font-semibold text-emerald-900">{q.correctAnswer}</span>
                   </p>
                   {q.explanation && (
-                    <p className="text-[10px] text-gray-600 leading-relaxed italic">
+                    <p className="text-2xs text-gray-600 leading-relaxed italic">
                       REASONING: {q.explanation}
                     </p>
                   )}
@@ -3164,91 +3177,84 @@ export default function AdminDashboard() {
 
       {/* Edit Teacher Modal */}
       {editingTeacher && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-white/10 w-full max-w-2xl rounded-3xl p-8 relative overflow-hidden max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 rounded-full blur-xl animate-pulse" />
+        <div className="fixed inset-0 z-50 bg-gray-950/60 flex items-center justify-center p-4">
+          <div className="bg-white border border-gray-200 w-full max-w-2xl rounded-xl p-8 relative overflow-hidden max-h-[90vh] overflow-y-auto shadow-lg">
             
-            <h3 className="text-xl font-bold mb-6">Modify Educator Profile</h3>
+            <h3 className="text-xl font-semibold mb-6">Modify Educator Profile</h3>
 
             {modalError && (
-              <div className="mb-6 p-4 bg-rose-500/10 border border-rose-500/20 rounded-2xl flex items-center gap-3 text-sm text-rose-455 animate-in fade-in duration-200">
-                <AlertTriangle size={18} className="shrink-0 text-rose-455" />
-                <span className="text-rose-200 font-bold">{modalError}</span>
+              <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-center gap-3 text-sm text-red-600 animate-in fade-in duration-200">
+                <AlertTriangle size={18} className="shrink-0 text-red-600" />
+                <span className="text-red-200 font-medium">{modalError}</span>
               </div>
             )}
             
             <form onSubmit={handleUpdateTeacher} className="space-y-6">
               <div className="grid sm:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-800">Employee ID</label>
+                  <label className="text-xs font-medium text-gray-800">Employee ID</label>
                   <input
                     type="text"
                     required
                     value={editFormData.userId}
                     onChange={(e) => setEditFormData({ ...editFormData, userId: e.target.value })}
-                    className="w-full bg-white/80 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-500 outline-none font-mono"
+                    className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-500 outline-none tabular-nums"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-800">Full Name</label>
+                  <label className="text-xs font-medium text-gray-800">Full Name</label>
                   <input
                     type="text"
                     required
                     value={editFormData.userName}
                     onChange={(e) => setEditFormData({ ...editFormData, userName: e.target.value })}
-                    className="w-full bg-white/80 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-500 outline-none"
+                    className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-500 outline-none"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-800">Branch Hub</label>
-                  <input
-                    type="text"
-                    required
-                    value={editFormData.branch}
-                    onChange={(e) => setEditFormData({ ...editFormData, branch: e.target.value })}
-                    className="w-full bg-white/80 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-500 outline-none"
-                  />
+                  <label className="text-xs font-medium text-gray-800">Campus</label>
+                  <CampusSelect required value={editFormData.branch} onChange={(branch) => setEditFormData({ ...editFormData, branch })} className="!py-2.5" />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-800">Designation</label>
+                  <label className="text-xs font-medium text-gray-800">Designation</label>
                   <input
                     type="text"
                     required
                     value={editFormData.designation}
                     onChange={(e) => setEditFormData({ ...editFormData, designation: e.target.value })}
-                    className="w-full bg-white/80 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-500 outline-none"
+                    className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-500 outline-none"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-800">Email</label>
+                  <label className="text-xs font-medium text-gray-800">Email</label>
                   <input
                     type="email"
                     value={editFormData.email}
                     onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
-                    className="w-full bg-white/80 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-500 outline-none"
+                    className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-500 outline-none"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-800">Mobile No</label>
+                  <label className="text-xs font-medium text-gray-800">Mobile No</label>
                   <input
                     type="text"
                     value={editFormData.mobileNo}
                     onChange={(e) => setEditFormData({ ...editFormData, mobileNo: e.target.value })}
-                    className="w-full bg-white/80 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-500 outline-none"
+                    className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-500 outline-none"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-800">Status</label>
+                  <label className="text-xs font-medium text-gray-800">Status</label>
                   <select
                     value={editFormData.status}
                     onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value })}
-                    className="w-full bg-white/80 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-500 outline-none"
+                    className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-500 outline-none"
                   >
                     <option value="Active">Active</option>
                     <option value="Inactive">Inactive</option>
@@ -3257,39 +3263,39 @@ export default function AdminDashboard() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-400">Subjects</label>
+                  <label className="text-xs font-medium text-gray-500">Subjects</label>
                   <input
                     type="text"
                     value={editFormData.subjects}
                     onChange={(e) => setEditFormData({ ...editFormData, subjects: e.target.value })}
                     placeholder="Comma separated"
-                    className="w-full bg-white/80 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-500 outline-none"
+                    className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-500 outline-none"
                   />
                 </div>
 
                 <div className="space-y-2 sm:col-span-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-800">Qualifications</label>
+                  <label className="text-xs font-medium text-gray-800">Qualifications</label>
                   <input
                     type="text"
                     value={editFormData.qualifications}
                     onChange={(e) => setEditFormData({ ...editFormData, qualifications: e.target.value })}
-                    className="w-full bg-white/80 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-500 outline-none"
+                    className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-brand-500 outline-none"
                   />
                 </div>
               </div>
 
-              <div className="pt-4 flex justify-end gap-3 border-t border-white/5">
+              <div className="pt-4 flex justify-end gap-3 border-t border-gray-200">
                 <button
                   type="button"
                   onClick={() => setEditingTeacher(null)}
-                  className="px-5 py-2.5 bg-white hover:bg-white border border-gray-300 rounded-xl text-slate-800 hover:text-white transition-all text-sm"
+                  className="px-5 py-2.5 bg-white hover:bg-white border border-gray-300 rounded-xl text-gray-800 hover:text-white transition-all text-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="bg-blue-800 hover:bg-blue-600 px-5 py-2.5 rounded-xl text-white font-bold transition-all text-sm"
+                  className="bg-brand-800 hover:bg-brand-600 px-5 py-2.5 rounded-xl text-white font-medium transition-all text-sm"
                 >
                   {actionLoading ? "Updating..." : "Save Changes"}
                 </button>
@@ -3301,43 +3307,42 @@ export default function AdminDashboard() {
 
       {/* Password Reset Modal */}
       {showPasswordReset && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-white/10 w-full max-w-md rounded-3xl p-8 relative overflow-hidden shadow-2xl">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-xl" />
+        <div className="fixed inset-0 z-50 bg-gray-950/60 flex items-center justify-center p-4">
+          <div className="bg-white border border-gray-200 w-full max-w-md rounded-xl p-8 relative overflow-hidden shadow-lg">
             
-            <h3 className="text-xl font-bold mb-2">Reset Teacher Password</h3>
-            <p className="text-xs text-slate-400 mb-6">
+            <h3 className="text-xl font-semibold mb-2">Reset Teacher Password</h3>
+            <p className="text-xs text-gray-500 mb-6">
               Establish a new portal login password for this teacher.
             </p>
 
             <form onSubmit={handleResetPassword} className="space-y-6">
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">New Password</label>
+                <label className="text-xs font-medium text-gray-500">New Password</label>
                 <input
                   type="password"
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Minimum 6 characters"
-                  className="w-full bg-slate-950/80 border border-white/5 rounded-xl px-4 py-3 text-sm focus:border-indigo-500 outline-none transition-all placeholder-slate-800"
+                  className="input-field"
                 />
               </div>
 
-              <div className="pt-4 flex justify-end gap-3 border-t border-white/5">
+              <div className="pt-4 flex justify-end gap-3 border-t border-gray-200">
                 <button
                   type="button"
                   onClick={() => {
                     setShowPasswordReset(null);
                     setNewPassword("");
                   }}
-                  className="px-5 py-2.5 bg-slate-950 hover:bg-slate-800 border border-white/5 rounded-xl text-slate-400 hover:text-white transition-all text-sm"
+                  className="px-5 py-2.5 bg-white hover:bg-gray-50 border border-gray-300 rounded-lg text-gray-700 transition-all text-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading || newPassword.length < 6}
-                  className="bg-amber-600 hover:bg-amber-500 px-5 py-2.5 rounded-xl font-bold transition-all text-sm text-white disabled:opacity-50"
+                  className="bg-brand-600 hover:bg-brand-700 px-5 py-2.5 rounded-lg font-medium transition-all text-sm text-white disabled:opacity-50"
                 >
                   {actionLoading ? "Saving..." : "Update Password"}
                 </button>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { broadcast } from "@/lib/sse-store";
+import { registryStudent } from "@/lib/registry";
 
 /**
  * POST /api/live/[token]/join
@@ -58,8 +59,10 @@ export async function POST(
       });
     }
 
-    // Check if a student with the same Student ID exists GLOBALLY in any past session
-    const globalExisting = await prisma.liveSessionParticipant.findFirst({
+    // The details on file for this ID: the campus student registry if it has
+    // one, otherwise the same Student ID GLOBALLY in any past session
+    const registered = await registryStudent(session.teacherId, studentId.trim());
+    const globalExisting = registered ?? await prisma.liveSessionParticipant.findFirst({
       where: {
         studentId: studentId.trim(),
       },

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { legacyTotal } from "@/lib/paper/totals";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
+import { canOpenPage } from "@/lib/access";
 
 const JWT_SECRET = process.env.JWT_SECRET || "achariya_secure_jwt_secret_key_987654321";
 
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
 
     // Fetch all assessments created by this recruiter (or all if Admin)
     const assessments = await prisma.recruitmentAssessment.findMany({
-      where: decoded.role === "Admin" ? {} : { createdById: decoded.id },
+      where: await canOpenPage(decoded, "recruiter_candidates") ? {} : { createdById: decoded.id },
       select: { id: true },
     });
 

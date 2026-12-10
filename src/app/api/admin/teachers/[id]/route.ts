@@ -1,28 +1,14 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
-import { verifyToken } from "@/lib/auth";
-
-async function checkAdmin(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return null;
-  }
-  const token = authHeader.split(" ")[1];
-  const decoded = verifyToken(token);
-  if (!decoded || (decoded.role !== "Admin" && decoded.role !== "Director")) {
-    return null;
-  }
-  return decoded;
-}
+import { campusFields, UNKNOWN_CAMPUS } from "@/lib/campuses";
+import { emailTaken, normalizeEmail, requireDirector, requirePage } from "@/lib/access";
 
 export async function PUT(request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   try {
-    const admin = await checkAdmin(request);
-    if (!admin) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    }
+    const { user, denied } = await requirePage(request, "teachers");
+    if (denied) return denied;
 
     const { id } = params;
     const body = await request.json();
@@ -35,10 +21,22 @@ export async function PUT(request: Request, props: { params: Promise<{ id: strin
       return NextResponse.json({ message: "Teacher not found" }, { status: 404 });
     }
 
+    // Sign-in details decide who gets into an account, so only the director can change them.
+    const changesSignIn =
+      !!body.password?.trim() ||
+      (body.email !== undefined && normalizeEmail(body.email) !== normalizeEmail(existing.email)) ||
+      (body.status !== undefined && body.status !== existing.status);
+    if (changesSignIn && user.role !== "Director") {
+      return NextResponse.json({ message: "Only the director can change an email, password or account status." }, { status: 403 });
+    }
+    if (normalizeEmail(body.email) && (await emailTaken(body.email, id))) {
+      return NextResponse.json({ message: "This email already belongs to another staff account." }, { status: 409 });
+    }
+
     // Validate uniqueness of Teacher ID, email, and mobile number against other existing teachers
     const checks: any[] = [];
     const userId = body.userId?.trim();
-    const email = body.email?.trim();
+    const email = body.email === undefined ? undefined : normalizeEmail(body.email);
     const mobileNo = body.mobileNo?.trim();
 
     if (userId && userId !== "") {
@@ -87,6 +85,14 @@ export async function PUT(request: Request, props: { params: Promise<{ id: strin
       status: body.status,
     };
 
+    // The branch has to be a campus from Campus Management (an old, unmatched one may stay as it is).
+    const current = body.branch === undefined ? null : await prisma.teacher.findUnique({ where: { id }, select: { branch: true } });
+    if (current && body.branch !== current.branch) {
+      const campus = await campusFields(body.branch);
+      if (!campus) return NextResponse.json({ message: UNKNOWN_CAMPUS }, { status: 400 });
+      Object.assign(updateData, campus);
+    }
+
     // If password is provided (Admin Password Reset)
     if (body.password && body.password.trim() !== "") {
       const salt = await bcrypt.genSalt(10);
@@ -101,6 +107,7 @@ export async function PUT(request: Request, props: { params: Promise<{ id: strin
     const updatedTeacher = await prisma.teacher.update({
       where: { id },
       data: updateData,
+      omit: { password: true },
     });
 
     return NextResponse.json({
@@ -119,10 +126,8 @@ export async function PUT(request: Request, props: { params: Promise<{ id: strin
 export async function DELETE(request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   try {
-    const admin = await checkAdmin(request);
-    if (!admin) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    }
+    const { denied } = await requireDirector(request);
+    if (denied) return denied;
 
     const { id } = params;
 
@@ -132,6 +137,14 @@ export async function DELETE(request: Request, props: { params: Promise<{ id: st
 
     if (!existing) {
       return NextResponse.json({ message: "Teacher not found" }, { status: 404 });
+    }
+
+    const sessions = await prisma.liveSession.count({ where: { assessment: { createdById: id } } });
+    if (sessions) {
+      return NextResponse.json(
+        { message: "This teacher has run live sessions. Set their status to Inactive instead, so the results are kept." },
+        { status: 409 }
+      );
     }
 
     await prisma.teacher.delete({

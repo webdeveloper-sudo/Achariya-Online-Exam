@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CheckCircle2, FileText, LayoutTemplate, Loader2, Plus, RotateCcw, Sparkles, Trash2, X } from "lucide-react";
+import { CheckCircle2, FileText, LayoutTemplate, Plus, RotateCcw, Sparkles, Trash2, X } from "lucide-react";
+import { Spinner } from "@/components/Loader";
 import type { Panel } from "@/lib/paper/panels";
 import { QUESTION_TYPES, STIMULUS_KINDS, TYPE_LABELS, type Paper, type Part, type Section, type StimulusKind } from "@/lib/paper/schema";
 import { openPdf, paperApi } from "@/lib/paper/client";
@@ -188,17 +189,17 @@ export default function BlueprintBuilder({ panel, defaults, onDone }: { panel: P
       {/* Templates */}
       <Card className="p-4">
         <div className="flex items-center gap-2 mb-3">
-          <LayoutTemplate size={16} className="text-[#20407D]" />
-          <h3 className="text-sm font-black flex-1">Start from a template</h3>
+          <LayoutTemplate size={16} className="text-brand-600" />
+          <h3 className="text-sm font-semibold flex-1">Start from a template</h3>
           <Btn variant="ghost" onClick={() => setBp(blankBlueprint())}>
             Blank
           </Btn>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {templates.map((t) => (
-            <button key={t.id} type="button" onClick={() => loadTemplate(t)} className="text-left border border-gray-200 hover:border-[#20407D] p-3 bg-white cursor-pointer group">
-              <p className="text-xs font-bold text-gray-900 group-hover:text-[#20407D]">{t.name}</p>
-              <p className="text-[10px] text-gray-500 mt-1">
+            <button key={t.id} type="button" onClick={() => loadTemplate(t)} className="text-left border border-gray-200 hover:border-brand-600 p-3 bg-white cursor-pointer group">
+              <p className="text-xs font-medium text-gray-900 group-hover:text-brand-600">{t.name}</p>
+              <p className="text-2xs text-gray-500 mt-1">
                 {t.blueprint.sections.map((s) => s.title).join(" · ")}
                 {!t.builtIn && <> · {t.mine ? "yours" : `by ${t.ownerName}`}</>}
               </p>
@@ -211,14 +212,14 @@ export default function BlueprintBuilder({ panel, defaults, onDone }: { panel: P
                     await paperApi(panel, `templates?id=${t.id}`, undefined, "DELETE").catch(() => {});
                     setTemplates((l) => l.filter((x) => x.id !== t.id));
                   }}
-                  className="text-[10px] text-[#C72323] mt-1 inline-flex items-center gap-1"
+                  className="text-2xs text-red-600 mt-1 inline-flex items-center gap-1"
                 >
                   <Trash2 size={10} /> delete
                 </span>
               )}
             </button>
           ))}
-          {!templates.length && <p className="text-xs text-gray-400">Loading templates…</p>}
+          {!templates.length && <p className="text-xs text-gray-500">Loading templates…</p>}
         </div>
       </Card>
 
@@ -263,7 +264,7 @@ export default function BlueprintBuilder({ panel, defaults, onDone }: { panel: P
           <TextArea rows={2} value={ctx.extra} onChange={(e) => setCtx({ ...ctx, extra: e.target.value })} placeholder="e.g. Use Indian school contexts. Reading texts about classroom practice." />
         </div>
         <div className="sm:col-span-2 flex items-center gap-2">
-          <label className="inline-flex items-center gap-1.5 text-xs font-bold border border-gray-300 px-3 py-2 cursor-pointer hover:border-[#20407D]">
+          <label className="inline-flex items-center gap-1.5 text-xs font-medium border border-gray-200 px-3 py-2 cursor-pointer hover:border-brand-600 rounded-lg">
             <FileText size={12} /> {sourceName ? "Change source document" : "Base questions on a document (optional)"}
             <input type="file" accept=".pdf,.txt,.md" hidden onChange={(e) => e.target.files?.[0] && readSource(e.target.files[0])} />
           </label>
@@ -283,17 +284,17 @@ export default function BlueprintBuilder({ panel, defaults, onDone }: { panel: P
       {/* Blueprint */}
       <Card className="p-4 space-y-3">
         <div className="flex items-center">
-          <h3 className="text-sm font-black flex-1">Blueprint</h3>
+          <h3 className="text-sm font-semibold flex-1">Blueprint</h3>
           <span className="text-xs text-gray-500">≈ {totalMarks} marks</span>
         </div>
         {bp.sections.map((s, si) => (
           <div key={s.id} className="border border-gray-200">
             <div className="flex items-center gap-2 bg-gray-50 px-3 py-2 border-b">
-              <Input value={s.code} onChange={(e) => mutate((p) => void (p.sections[si].code = e.target.value.toUpperCase().slice(0, 3)))} className="!w-12 text-center !font-black" />
-              <Input value={s.title} onChange={(e) => mutate((p) => void (p.sections[si].title = e.target.value))} className="!font-bold" placeholder="Section title (e.g. Reading)" />
+              <Input value={s.code} onChange={(e) => mutate((p) => void (p.sections[si].code = e.target.value.toUpperCase().slice(0, 3)))} className="!w-12 text-center !font-semibold" />
+              <Input value={s.title} onChange={(e) => mutate((p) => void (p.sections[si].title = e.target.value))} className="!font-medium" placeholder="Section title (e.g. Reading)" />
               <Input type="number" min={0} value={s.durationMin} onChange={(e) => mutate((p) => void (p.sections[si].durationMin = Math.max(0, Number(e.target.value) || 0)))} className="!w-16" title="Minutes" />
-              <span className="text-[10px] text-gray-500">min</span>
-              {gen[s.id] === "run" && <Loader2 size={14} className="animate-spin text-[#20407D]" />}
+              <span className="text-2xs text-gray-500">min</span>
+              {gen[s.id] === "run" && <Spinner size={14} className="text-brand-600" />}
               {gen[s.id] === "ok" && <CheckCircle2 size={14} className="text-emerald-600" />}
               {gen[s.id] === "err" && (
                 <Btn variant="danger" className="!py-1" onClick={() => retry(si)} disabled={busy}>
@@ -331,14 +332,14 @@ export default function BlueprintBuilder({ panel, defaults, onDone }: { panel: P
         </Btn>
       </Card>
 
-      {error && <p className="text-xs text-[#C72323] bg-red-50 border border-red-100 px-3 py-2">{error}</p>}
+      {error && <p className="text-xs text-red-600 bg-red-50 border border-red-100 px-3 py-2 rounded-lg">{error}</p>}
       {media && (
         <p className="text-xs text-gray-700 flex items-center gap-2">
-          {busy && <Loader2 size={12} className="animate-spin" />} {media}
+          {busy && <Spinner size={12} />} {media}
         </p>
       )}
       <Btn variant="primary" className="w-full !py-3" onClick={run} disabled={busy}>
-        {busy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />} {busy ? "Generating…" : "Generate the paper"}
+        {busy ? <Spinner size={14} /> : <Sparkles size={14} />} {busy ? "Generating…" : "Generate the paper"}
       </Btn>
     </div>
   );
@@ -363,11 +364,11 @@ function SpecRow({ part, onChange, onDelete }: { part: Part; onChange: (fn: (p: 
       </Select>
       <div className="col-span-3 md:col-span-1 flex items-center gap-1">
         <Input type="number" min={1} max={50} value={spec.count} onChange={(e) => S((s) => void (s.count = Math.max(1, Number(e.target.value) || 1)))} className="!py-1.5" title="How many questions" />
-        <span className="text-[10px] text-gray-400">×</span>
+        <span className="text-2xs text-gray-500">×</span>
       </div>
       <div className="col-span-3 md:col-span-1 flex items-center gap-1">
         <Input type="number" min={0} step={0.5} value={spec.marksEach} onChange={(e) => S((s) => void (s.marksEach = Math.max(0, Number(e.target.value) || 0)))} className="!py-1.5" title="Marks each" />
-        <span className="text-[10px] text-gray-400">mk</span>
+        <span className="text-2xs text-gray-500">mk</span>
       </div>
       <Select value={spec.stimulusKind || ""} onChange={(e) => S((s) => void (s.stimulusKind = (e.target.value || undefined) as any))} className="col-span-6 md:col-span-2 !py-1.5" title="Shared material">
         <option value="">No shared material</option>
@@ -377,7 +378,7 @@ function SpecRow({ part, onChange, onDelete }: { part: Part; onChange: (fn: (p: 
           </option>
         ))}
       </Select>
-      <label className={cx("col-span-6 md:col-span-1 flex items-center gap-1 text-[10px] text-gray-600")} title="Candidates answer only N of these">
+      <label className={cx("col-span-6 md:col-span-1 flex items-center gap-1 text-2xs text-gray-600")} title="Candidates answer only N of these">
         <input type="checkbox" checked={!!part.choose} onChange={(e) => onChange((p) => (e.target.checked ? (p.choose = { pick: 1 }) : delete p.choose))} />
         pick
         {part.choose && <Input type="number" min={1} value={part.choose.pick} onChange={(e) => onChange((p) => void (p.choose = { pick: Math.max(1, Number(e.target.value) || 1) }))} className="!w-10 !py-0.5 !px-1" />}

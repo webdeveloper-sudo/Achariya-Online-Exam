@@ -1,36 +1,8 @@
 /**
- * Gemini helpers for the paper builder: structured JSON generation (with
- * model fallback), PDF/audio input, and text-to-speech for listening clips.
- *
- * Model lists can be overridden without a code change:
- *   GEMINI_TEXT_MODELS="gemini-3.8-flash,gemini-2.5-flash"
- *   GEMINI_TTS_MODELS="gemini-3.8-flash-tts"
+ * AI helpers for the paper builder: JSON answers and listening audio. Which
+ * tool, key and model is used is decided in src/lib/ai/run.ts.
  */
-import { GoogleGenAI, ThinkingLevel, type Part } from "@google/genai";
-
-const list = (env: string | undefined, fallback: string[]) =>
-  env ? env.split(",").map((s) => s.trim()).filter(Boolean) : fallback;
-
-export const TEXT_MODELS = list(process.env.GEMINI_TEXT_MODELS, [
-  "gemini-3.8-flash",
-  "gemini-flash-latest",
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-]);
-
-export const TTS_MODELS = list(process.env.GEMINI_TTS_MODELS, [
-  "gemini-3.8-flash-tts",
-  "gemini-2.5-flash-preview-tts",
-  "gemini-2.5-pro-preview-tts",
-]);
-
-let client: GoogleGenAI | null = null;
-export function ai(): GoogleGenAI {
-  const apiKey = process.env.GOOGLE_AI_API_KEY;
-  if (!apiKey) throw new Error("Google AI API key is not configured on the server.");
-  if (!client) client = new GoogleGenAI({ apiKey });
-  return client;
-}
+import { generateSpeech, generateText, type TextOptions } from "@/lib/ai/run";
 
 /** Strip code fences / leading prose and parse the first JSON value. */
 export function parseLooseJSON(text: string): unknown {
@@ -46,58 +18,9 @@ export function parseLooseJSON(text: string): unknown {
   }
 }
 
-interface GenerateJSONOptions {
-  prompt: string;
-  /** Extra parts sent before the prompt, e.g. a PDF or an audio file. */
-  parts?: Part[];
-  /** JSON schema for constrained output. Falls back to free JSON if rejected. */
-  jsonSchema?: unknown;
-  models?: string[];
-  temperature?: number;
-  label?: string;
-  /** Give up on one model after this long and try the next (default 150 s). */
-  timeoutMs?: number;
-  /** Less reasoning = faster; transcription-like tasks (PDF extraction) need little. */
-  thinking?: "low" | "default";
-  /** Try plain JSON before schema-constrained output (large schemas can be slow to decode). */
-  schemaLast?: boolean;
-}
-
-export async function generateJSON<T = unknown>(opts: GenerateJSONOptions): Promise<T> {
-  const models = opts.models || TEXT_MODELS;
-  const contents = [{ role: "user", parts: [...(opts.parts || []), { text: opts.prompt }] }];
-  let lastError: unknown = null;
-
-  for (const model of models) {
-    // Try with the schema first, then without (some models reject complex schemas).
-    const attempts = !opts.jsonSchema ? [false] : opts.schemaLast ? [false, true] : [true, false];
-    for (const withSchema of attempts) {
-      try {
-        const res = await ai().models.generateContent({
-          model,
-          contents,
-          config: {
-            responseMimeType: "application/json",
-            ...(withSchema ? { responseJsonSchema: opts.jsonSchema } : {}),
-            temperature: opts.temperature ?? 0.4,
-            httpOptions: { timeout: opts.timeoutMs ?? 150_000 },
-            ...(opts.thinking === "low" && /^gemini-[3-9]/.test(model) ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
-          },
-        });
-        const text = res.text || "";
-        if (!text.trim()) throw new Error("Empty response");
-        const json = dropNulls(parseLooseJSON(text)) as T;
-        console.info(`[paper-ai${opts.label ? ":" + opts.label : ""}] answered by ${model}${withSchema ? " (schema)" : ""}`);
-        return json;
-      } catch (err: any) {
-        lastError = err;
-        console.warn(`[paper-ai${opts.label ? ":" + opts.label : ""}] ${model}${withSchema ? " (schema)" : ""} failed: ${shortError(err)}`);
-        // Model missing / not allowed / out of quota / overloaded → its no-schema retry would fail too.
-        if (/not found|404|permission|403|429|quota|RESOURCE_EXHAUSTED|503|UNAVAILABLE|overloaded|high demand|timed? ?out|abort|fetch failed/i.test(String(err?.message))) break;
-      }
-    }
-  }
-  throw new Error(friendlyAiError(lastError));
+/** Ask for JSON. An answer that is not JSON makes the next model try. */
+export function generateJSON<T = unknown>(opts: Omit<TextOptions<T>, "parse" | "json">): Promise<T> {
+  return generateText<T>({ ...opts, json: true, temperature: opts.temperature ?? 0.4, parse: (text) => dropNulls(parseLooseJSON(text)) as T });
 }
 
 /** Models write null for "not applicable"; the paper schema expects the field to be absent. */
@@ -109,25 +32,6 @@ export function dropNulls(value: unknown): unknown {
     return out;
   }
   return value;
-}
-
-/** One line from a Gemini error (they can be several KB of JSON). */
-export function shortError(err: unknown): string {
-  const msg = String((err as any)?.message ?? err);
-  try {
-    const j = JSON.parse(msg);
-    return `${j.error?.code ?? ""} ${j.error?.status ?? ""}: ${String(j.error?.message ?? "").split("\n")[0]}`.trim();
-  } catch {
-    return msg.split("\n")[0].slice(0, 300);
-  }
-}
-
-/** Message the author can act on when every model failed. */
-export function friendlyAiError(err: unknown): string {
-  const m = shortError(err);
-  if (/429|quota|RESOURCE_EXHAUSTED/i.test(m)) return "The AI usage limit for this API key has been reached. Try again later or use a key with a higher limit.";
-  if (/503|UNAVAILABLE|high demand|overloaded/i.test(m)) return "The AI service is busy right now. Please try again in a minute.";
-  return "AI request failed: " + m;
 }
 
 // ── Text to speech ────────────────────────────────────────────────────────
@@ -152,46 +56,9 @@ function pcmToWav(pcm: Buffer, sampleRate = 24000, channels = 1, bits = 16): Buf
   return Buffer.concat([header, pcm]);
 }
 
-/**
- * Speak a listening transcript. Lines may start with "Name:" to use two voices.
- * Returns a WAV buffer.
- */
+/** Speak a listening transcript. Lines may start with "Name:" to use two voices. Returns an audio file. */
 export async function textToSpeech(transcript: string, style = "clearly, at a natural pace, for a listening test"): Promise<Buffer> {
-  const speakers = Array.from(new Set(Array.from(transcript.matchAll(/^\s*([A-Z][\w .'-]{0,20}):/gm)).map((m) => m[1].trim())));
-  const multi = speakers.length === 2;
-  const voices = ["Kore", "Puck"];
-  let lastError: unknown = null;
-
-  for (const model of TTS_MODELS) {
-    try {
-      const res = await ai().models.generateContent({
-        model,
-        contents: [{ role: "user", parts: [{ text: `Read this ${style}:\n\n${transcript}` }] }],
-        config: {
-          responseModalities: ["AUDIO"],
-          speechConfig: multi
-            ? {
-                multiSpeakerVoiceConfig: {
-                  speakerVoiceConfigs: speakers.map((speaker, i) => ({
-                    speaker,
-                    voiceConfig: { prebuiltVoiceConfig: { voiceName: voices[i] } },
-                  })),
-                },
-              }
-            : { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } },
-        },
-      });
-      const part = res.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
-      if (!part?.inlineData?.data) throw new Error("No audio returned");
-      const mime = part.inlineData.mimeType || "";
-      const raw = Buffer.from(part.inlineData.data, "base64");
-      if (/wav|mpeg|mp3|ogg/i.test(mime)) return raw;
-      const rate = Number(/rate=(\d+)/.exec(mime)?.[1] || 24000);
-      return pcmToWav(raw, rate);
-    } catch (err: any) {
-      lastError = err;
-      console.warn(`[paper-tts] ${model} failed: ${err?.message}`);
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error("Text-to-speech failed.");
+  const { mimeType, data } = await generateSpeech(transcript, style);
+  if (/wav|mpeg|mp3|ogg/i.test(mimeType)) return data;
+  return pcmToWav(data, Number(/rate=(\d+)/.exec(mimeType)?.[1] || 24000));
 }

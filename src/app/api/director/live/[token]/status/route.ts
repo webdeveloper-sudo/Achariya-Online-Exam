@@ -28,6 +28,7 @@ export async function GET(
             department: true,
             position: true,
             recruitmentFor: true,
+            campusIds: true,
           },
         },
         participants: {

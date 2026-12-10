@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { legacyTotal } from "@/lib/paper/totals";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
+import { canOpenPage } from "@/lib/access";
 
 const JWT_SECRET = process.env.JWT_SECRET || "achariya_secure_jwt_secret_key_987654321";
 
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
 
     // Fetch recruitment live sessions conducted (all if Admin)
     const sessions = await prisma.recruitmentLiveSession.findMany({
-      where: decoded.role === "Admin" ? {} : { recruiterId: decoded.id },
+      where: await canOpenPage(decoded, "recruiter_sessions") ? {} : { recruiterId: decoded.id },
       orderBy: { createdAt: "desc" },
       include: {
         assessment: {

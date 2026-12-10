@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { registryStudent } from "@/lib/registry";
 
 export async function GET(
   request: Request,
@@ -28,6 +29,10 @@ export async function GET(
     }
 
     const trimmedQuery = query.trim();
+
+    // The campus student registry comes first
+    const student = await registryStudent(session.teacherId, trimmedQuery);
+    if (student) return NextResponse.json({ success: true, student });
 
     // Look up globally in past participant records by Student ID, returning the most recent first
     const match = await prisma.liveSessionParticipant.findFirst({

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, ChevronLeft, ChevronRight, FileUp, Loader2, X } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, FileUp, X } from "lucide-react";
+import { Spinner } from "@/components/Loader";
 import type { Panel } from "@/lib/paper/panels";
 import type { Paper } from "@/lib/paper/schema";
 import { blobFromCanvas, cropBox, openPdf, paperApi, pdfText, renderPage, uploadForAuthor, type PdfDoc } from "@/lib/paper/client";
@@ -115,16 +116,16 @@ export default function PdfImport({ panel, onDone }: { panel: Panel; onDone: (pa
   return (
     <Card className="p-6 space-y-5">
       <div>
-        <h3 className="text-sm font-black text-gray-900">Import a prepared question paper</h3>
+        <h3 className="text-sm font-semibold text-gray-900">Import a prepared question paper</h3>
         <p className="text-xs text-gray-500 mt-1">
           Upload the PDF. The sections, passages, pictures and questions are read into an editable paper. You check the answers before saving.
         </p>
       </div>
 
-      <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-gray-300 hover:border-[#20407D] bg-gray-50 py-10 cursor-pointer">
-        <FileUp size={28} className="text-[#20407D]" />
-        <span className="text-sm font-bold text-gray-800">{file ? file.name : "Choose a question paper PDF"}</span>
-        <span className="text-[11px] text-gray-500">{file ? `${pages} page${pages === 1 ? "" : "s"} · ${(file.size / 1024 / 1024).toFixed(1)} MB` : "Text or scanned PDFs both work"}</span>
+      <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-gray-200 hover:border-brand-600 bg-gray-50 py-10 cursor-pointer rounded-lg">
+        <FileUp size={28} className="text-brand-600" />
+        <span className="text-sm font-medium text-gray-800">{file ? file.name : "Choose a question paper PDF"}</span>
+        <span className="text-2xs text-gray-500">{file ? `${pages} page${pages === 1 ? "" : "s"} · ${(file.size / 1024 / 1024).toFixed(1)} MB` : "Text or scanned PDFs both work"}</span>
         <input type="file" accept="application/pdf,.pdf" hidden disabled={busy} onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />
       </label>
 
@@ -143,16 +144,16 @@ export default function PdfImport({ panel, onDone }: { panel: Panel; onDone: (pa
         <ul className="space-y-1 text-xs">
           {log.map((l, i) => (
             <li key={i} className="flex items-center gap-2">
-              {l.state === "run" ? <Loader2 size={12} className="animate-spin text-[#20407D]" /> : l.state === "ok" ? <CheckCircle2 size={12} className="text-emerald-600" /> : <X size={12} className="text-[#C72323]" />}
+              {l.state === "run" ? <Spinner size={12} className="text-brand-600" /> : l.state === "ok" ? <CheckCircle2 size={12} className="text-emerald-600" /> : <X size={12} className="text-red-600" />}
               {l.text}
             </li>
           ))}
         </ul>
       )}
-      {error && <p className="text-xs text-[#C72323] bg-red-50 border border-red-100 px-3 py-2">{error}</p>}
+      {error && <p className="text-xs text-red-600 bg-red-50 border border-red-100 px-3 py-2 rounded-lg">{error}</p>}
 
       <Btn variant="primary" onClick={run} disabled={!file || busy} className="w-full !py-3">
-        {busy ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />} {busy ? "Working…" : "Extract the paper"}
+        {busy ? <Spinner size={14} /> : <FileUp size={14} />} {busy ? "Working…" : "Extract the paper"}
       </Btn>
     </Card>
   );
@@ -266,14 +267,14 @@ export function SnipModal({ panel, doc, onClose, onDone }: { panel: Panel; doc: 
   };
 
   return (
-    <div className="fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[90] bg-gray-950/60 flex items-center justify-center p-4">
       <div className="bg-white w-full max-w-4xl max-h-[95vh] flex flex-col">
         <div className="flex items-center gap-2 px-4 py-3 border-b">
-          <h3 className="font-black text-sm flex-1">Snip a picture from the PDF — drag a box around it</h3>
+          <h3 className="font-semibold text-sm flex-1">Snip a picture from the PDF — drag a box around it</h3>
           <Btn variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>
             <ChevronLeft size={14} />
           </Btn>
-          <span className="text-xs font-bold">
+          <span className="text-xs font-medium">
             Page {page} / {doc.numPages}
           </span>
           <Btn variant="ghost" disabled={page >= doc.numPages} onClick={() => setPage(page + 1)}>
@@ -283,10 +284,10 @@ export function SnipModal({ panel, doc, onClose, onDone }: { panel: Panel; doc: 
             <X size={16} />
           </Btn>
         </div>
-        <div className="flex-1 overflow-auto bg-gray-100 p-4">
+        <div className="flex-1 overflow-auto bg-gray-100 p-4 rounded-lg">
           {!img ? (
             <div className="flex justify-center py-20">
-              <Loader2 className="animate-spin" />
+              <Spinner size={24} />
             </div>
           ) : (
             <div
@@ -309,7 +310,7 @@ export function SnipModal({ panel, doc, onClose, onDone }: { panel: Panel; doc: 
               <img src={img} alt={`Page ${page}`} className="max-w-full max-h-[70vh] pointer-events-none" draggable={false} />
               {rect && (
                 <div
-                  className="absolute border-2 border-[#C72323] bg-red-500/10"
+                  className="absolute border-2 border-red-600 bg-red-500/10"
                   style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.w * 100}%`, height: `${rect.h * 100}%` }}
                 />
               )}
@@ -317,11 +318,11 @@ export function SnipModal({ panel, doc, onClose, onDone }: { panel: Panel; doc: 
           )}
         </div>
         <div className="flex items-center gap-3 px-4 py-3 border-t">
-          {err && <p className="text-xs text-[#C72323] flex-1">{err}</p>}
+          {err && <p className="text-xs text-red-600 flex-1">{err}</p>}
           <div className="flex-1" />
           <Btn onClick={onClose}>Cancel</Btn>
           <Btn variant="primary" onClick={save} disabled={busy || !rect}>
-            {busy && <Loader2 size={12} className="animate-spin" />} Use this picture
+            {busy && <Spinner size={12} />} Use this picture
           </Btn>
         </div>
       </div>

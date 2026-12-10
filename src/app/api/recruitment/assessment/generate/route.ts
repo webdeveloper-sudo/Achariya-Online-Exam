@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
 import mammoth from "mammoth";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { generateQuestions } from "@/lib/ai/questions";
+import { errorResponse, HttpError, requirePanelUser } from "@/lib/paper/server";
 
 // @ts-ignore — pdf-parse v1.1.1 has no TS types
 const pdfParse = require("pdf-parse");
-
-// Initialise Gemini
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY || "");
 
 // Helper to extract page range from contextual instructions
 function extractPageRange(text: string): { start: number; end: number } | null {
@@ -23,14 +21,11 @@ function extractPageRange(text: string): { start: number; end: number } | null {
   return null;
 }
 
+export const maxDuration = 120;
+
 export async function POST(request: Request) {
   try {
-    if (!process.env.GOOGLE_AI_API_KEY) {
-      return NextResponse.json(
-        { success: false, message: "Google AI API Key is not configured on the server." },
-        { status: 500 }
-      );
-    }
+    if ((await requirePanelUser(request)).panel !== "recruitment") throw new HttpError(403, "Please sign in again.");
 
     const formData = await request.formData();
     const files = formData.getAll("file") as File[];
@@ -269,61 +264,13 @@ ${contextText}
 `;
     }
 
-    let textResponse = "";
-    let lastError: any = null;
-
-    const modelsToTry = [
-      "gemini-1.5-flash",
-      "gemini-2.5-flash",
-      "gemini-2.5-flash-lite",
-      "gemini-1.5-pro",
-      "gemini-flash-latest"
-    ];
-
-    for (const modelName of modelsToTry) {
-      try {
-        console.log(`[HR AI Gen] Trying model: ${modelName}`);
-        const model = genAI.getGenerativeModel({ model: modelName });
-        const result = await model.generateContent(prompt);
-        const response = await result.response;
-        const text = response.text();
-        if (text && text.trim().length > 0) {
-          textResponse = text;
-          break;
-        }
-      } catch (err: any) {
-        console.warn(`[HR AI Gen] Model ${modelName} failed:`, err.message);
-        lastError = err;
-      }
-    }
-
-    if (!textResponse) {
-      throw lastError || new Error("All fallback Gemini models failed.");
-    }
-
-    textResponse = textResponse.replace(/```json/g, "").replace(/```/g, "").trim();
-
-    let parsedResponse: any;
-    try {
-      parsedResponse = JSON.parse(textResponse);
-    } catch (parseErr) {
-      return NextResponse.json(
-        { success: false, message: "Failed to parse AI response into strict JSON format." },
-        { status: 500 }
-      );
-    }
-
     return NextResponse.json({
       success: true,
       message: "Questions generated successfully",
-      questions: parsedResponse.questions || [],
+      questions: await generateQuestions(prompt, "recruitment"),
     });
 
-  } catch (error: any) {
-    console.error("Error generating recruitment questions:", error);
-    return NextResponse.json(
-      { success: false, message: "Internal server error: " + error.message },
-      { status: 500 }
-    );
+  } catch (error) {
+    return errorResponse(error);
   }
 }

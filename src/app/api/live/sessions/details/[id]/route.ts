@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { legacyTotal } from "@/lib/paper/totals";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
+import { canOpenPage } from "@/lib/access";
 
 const JWT_SECRET = process.env.JWT_SECRET || "achariya_secure_jwt_secret_key_987654321";
 
@@ -47,7 +48,7 @@ export async function GET(
     }
 
     // Auth Guard: Only Admin OR the Teacher who conducted the session can view details
-    const isAdmin = decoded.role === "Admin";
+    const isAdmin = await canOpenPage(decoded, "live_sessions");
     const isHost = decoded.id === session.teacherId;
 
     if (!isAdmin && !isHost) {

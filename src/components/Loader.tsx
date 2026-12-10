@@ -1,5 +1,14 @@
 import React from "react";
-import { LoaderIcon } from "lucide-react";
+
+/** The one loading mark used everywhere: pages, cards, buttons and toasts. */
+export function Spinner({ size = 16, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={`animate-spinner shrink-0 ${className}`}>
+      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeOpacity="0.2" strokeWidth="2.5" />
+      <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 interface LoaderProps {
   message?: string;
@@ -7,41 +16,17 @@ interface LoaderProps {
   className?: string;
 }
 
+const layouts = {
+  fullPage: "fixed inset-0 z-[9999] flex-col gap-4 bg-gray-100",
+  card: "min-h-[200px] flex-col gap-4 p-12",
+  inline: "gap-2.5 p-4",
+};
+
 export default function Loader({ message = "Loading details...", variant = "inline", className = "" }: LoaderProps) {
-  if (variant === "fullPage") {
-    return (
-      <div 
-        className={`fixed inset-0 bg-transparent backdrop-blur-sm z-[9999] flex flex-col items-center justify-center space-y-4 ${className}`}
-        role="status"
-        aria-label={message}
-      >
-        <div className="h-12 w-12 border-4 border-blue-200 border-t-[#20407D] animate-spin" style={{ borderRadius: "50%" }} />
-        <span className="font-bold text-sm text-gray-700 animate-pulse uppercase tracking-wider font-sans">{message}</span>
-      </div>
-    );
-  }
-
-  if (variant === "card") {
-    return (
-      <div 
-        className={`p-12 flex flex-col items-center justify-center space-y-4 bg-transparent  rounded-none  min-h-[200px] ${className}`}
-        role="status"
-        aria-label={message}
-      >
-        <div className="h-10 w-10 border-4 border-blue-100 border-t-[#20407D] animate-spin" style={{ borderRadius: "50%" }} />
-        <span className="font-bold text-xs text-gray-500 uppercase tracking-widest font-sans">{message}</span>
-      </div>
-    );
-  }
-
   return (
-    <div 
-      className={`flex items-center justify-center space-x-2 text-gray-500 p-4 font-sans ${className}`}
-      role="status"
-      aria-label={message}
-    >
-      <LoaderIcon className="h-4 w-4 animate-spin text-[#20407D]" />
-      <span className="text-xs font-bold uppercase tracking-wider">{message}</span>
+    <div className={`flex items-center justify-center text-sm text-gray-600 ${layouts[variant]} ${className}`} role="status" aria-label={message}>
+      <Spinner size={variant === "inline" ? 18 : 32} className="text-brand-600" />
+      <span>{message}</span>
     </div>
   );
 }

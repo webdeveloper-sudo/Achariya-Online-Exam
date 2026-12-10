@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
-import { signToken } from "@/lib/auth";
+import { sessionFor, teacherUser } from "@/lib/access";
 
 export async function POST(request: Request) {
   try {
@@ -26,6 +26,10 @@ export async function POST(request: Request) {
 
     if (!teacher || !teacher.email) {
       return NextResponse.json({ message: "Teacher not found" }, { status: 404 });
+    }
+
+    if (teacher.status === "Inactive") {
+      return NextResponse.json({ message: "This account is switched off. Please contact the director." }, { status: 403 });
     }
 
     // Verify OTP record one last time
@@ -63,24 +67,7 @@ export async function POST(request: Request) {
       where: { identifier: teacher.email },
     });
 
-    // Sign session token
-    const token = signToken({
-      id: activatedTeacher.id,
-      email: activatedTeacher.email,
-      role: "Teacher",
-      name: activatedTeacher.userName,
-    });
-
-    return NextResponse.json({
-      message: "Account activated successfully!",
-      token,
-      user: {
-        id: activatedTeacher.id,
-        name: activatedTeacher.userName,
-        email: activatedTeacher.email,
-        role: "Teacher",
-      },
-    });
+    return NextResponse.json({ message: "Account activated successfully!", ...sessionFor(teacherUser(activatedTeacher)) });
   } catch (error: any) {
     console.error("Error in complete activation endpoint:", error);
     return NextResponse.json(

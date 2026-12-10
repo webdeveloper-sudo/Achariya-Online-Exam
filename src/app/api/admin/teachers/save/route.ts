@@ -1,26 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { verifyToken } from "@/lib/auth";
-
-async function checkAdmin(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return null;
-  }
-  const token = authHeader.split(" ")[1];
-  const decoded = verifyToken(token);
-  if (!decoded || (decoded.role !== "Admin" && decoded.role !== "Director")) {
-    return null;
-  }
-  return decoded;
-}
+import { campusFinder } from "@/lib/campuses";
+import { emailTaken, normalizeEmail, requireDirector } from "@/lib/access";
 
 export async function POST(request: Request) {
   try {
-    const admin = await checkAdmin(request);
-    if (!admin) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    }
+    const { denied } = await requireDirector(request);
+    if (denied) return denied;
 
     const body = await request.json();
     const { teachers } = body;
@@ -32,6 +18,7 @@ export async function POST(request: Request) {
     let saved = 0;
     let skipped = 0;
     const errors = [];
+    const findCampus = await campusFinder();
 
     for (const t of teachers) {
       try {
@@ -51,6 +38,12 @@ export async function POST(request: Request) {
         }
         if (t.email && t.email.trim() !== "") {
           checks.push({ email: t.email.trim() });
+        }
+
+        if (normalizeEmail(t.email) && (await emailTaken(t.email))) {
+          skipped++;
+          errors.push({ userId: t.userId, error: "This email already belongs to another staff account" });
+          continue;
         }
 
         const existing = await prisma.teacher.findFirst({
@@ -73,17 +66,25 @@ export async function POST(request: Request) {
           continue;
         }
 
+        const campus = findCampus(t.branch);
+        if (!campus) {
+          skipped++;
+          errors.push({ userId: t.userId, error: `"${t.branch}" is not in Campus Management` });
+          continue;
+        }
+
         const teacherData = {
           userName: t.userName,
           joiningDate: new Date(t.joiningDate),
-          branch: t.branch,
+          branch: campus.name,
+          campusId: campus.id,
           designation: t.designation,
           subjects: t.subjects || [],
           qualifications: t.qualifications || "",
           gradesInCharge: t.gradesInCharge || [],
           experience: t.experience || "",
           mobileNo: t.mobileNo || "",
-          email: t.email || "",
+          email: normalizeEmail(t.email),
         };
 
         await prisma.teacher.create({

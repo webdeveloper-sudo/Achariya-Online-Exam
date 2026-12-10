@@ -11,6 +11,8 @@ model Admin {
   email        String   @unique
   passwordHash String
   role         String   @default("Admin")
+  name         String   @default("")
+  pages        String[] @default([]) // admin pages this person can open (src/lib/admin-pages.ts)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -34,11 +36,54 @@ model Teacher {
   password       String?   // Hashed password, null until activated
   activated      Boolean   @default(false)
   activatedAt    DateTime?
+  staffRole      String    @default("Teacher") // Teacher | Principal
+  pages          String[]  @default([]) // admin pages granted by the director
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+  campusId       String?   // "branch" holds the campus name and is kept in step with it
+  campus         Campus?   @relation(fields: [campusId], references: [id], onDelete: SetNull)
   assessments    Assessment[]
 
+  @@index([campusId])
   @@map("teachers")
+}
+
+// Schools and colleges, managed by the director. Every campus list in the
+// portal is read from here.
+model Campus {
+  id        String    @id @default(uuid())
+  name      String    @unique
+  code      String    @default("") // short name also accepted in Excel sheets, e.g. "ABSM TT"
+  city      String    @default("")
+  status    String    @default("Active") // Active | Inactive (hidden from lists)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  teachers  Teacher[]
+  students  Student[]
+
+  @@map("campuses")
+}
+
+// Student registry, kept per campus by its teachers and principal.
+model Student {
+  id          String   @id @default(uuid())
+  campusId    String
+  campus      Campus   @relation(fields: [campusId], references: [id], onDelete: Restrict)
+  studentId   String   // roll / admission number, unique within the campus
+  name        String
+  grade       String   // "Grade VIII" (src/lib/grades.ts)
+  section     String   // "Section A"
+  parentName  String   @default("")
+  parentPhone String   @default("")
+  email       String   @default("")
+  status      String   @default("Active") // Active | Inactive (left the school)
+  addedBy     String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([campusId, studentId])
+  @@index([campusId, grade, section])
+  @@map("students")
 }
 
 model Otp {
@@ -58,7 +103,8 @@ model Assessment {
   duration            Int           @default(30) // in minutes
   subject             String
   lesson              String
-  isPublic            Boolean       @default(false)
+  isPublic            Boolean       @default(false) // true = every campus
+  campusIds           String[]      @default([]) // private: staff of these campuses (empty = only the author)
   questions           Json          // Array of question objects
   paper               Json?         // v2 structured paper (sections/parts/stimuli)
   format              Int           @default(1) // 1 = flat questions, 2 = structured paper
@@ -143,6 +189,7 @@ model RecruitmentAssessment {
   generatedBy         String                   // Recruiter name
   position            String                   // Assessment to hire which position
   recruitmentFor      String                   // School name(s)
+  campusIds           String[]                 @default([]) // campuses behind recruitmentFor (empty = all / older rows)
   questions           Json                     // Array of question objects
   paper               Json?         // v2 structured paper (sections/parts/stimuli)
   format              Int           @default(1) // 1 = flat questions, 2 = structured paper
@@ -212,7 +259,8 @@ model Director {
 model DirectorAssessment {
   id                  String                @id @default(uuid())
   title               String
-  isPublic            Boolean               @default(false)
+  isPublic            Boolean               @default(false) // true = every campus
+  campusIds           String[]              @default([]) // private: only these campuses
   teaching            String                // teaching or non teaching
   department          String
   duration            Int                   @default(30) // in minutes
@@ -295,4 +343,45 @@ model PaperTemplate {
 
   @@index([panel, ownerId])
   @@map("paper_templates")
+}
+
+// ── AI tools and keys (director's Settings page) ──────────────────────────
+// Tools are tried in priority order (0 = primary); each tool's keys too.
+model AiTool {
+  id           String   @id @default(uuid())
+  provider     String // see src/lib/ai/providers.ts
+  name         String
+  baseUrl      String   @default("") // only for provider "custom"
+  enabled      Boolean  @default(true)
+  priority     Int      @default(0)
+  textModels   String[] @default([]) // empty = the provider's defaults
+  imageModels  String[] @default([])
+  speechModels String[] @default([])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  keys         AiKey[]
+
+  @@map("ai_tools")
+}
+
+model AiKey {
+  id          String    @id @default(uuid())
+  toolId      String
+  tool        AiTool    @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  label       String
+  secret      String // AES-256-GCM, see src/lib/ai/secret.ts
+  last4       String
+  enabled     Boolean   @default(true)
+  priority    Int       @default(0)
+  status      String    @default("untested") // untested | ok | limited | invalid | error
+  lastError   String    @default("")
+  lastErrorAt DateTime?
+  lastUsedAt  DateTime?
+  uses        Int       @default(0)
+  fails       Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([toolId])
+  @@map("ai_keys")
 }

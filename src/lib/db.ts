@@ -29,7 +29,14 @@ if (globalForPrisma.prisma1) {
       rejectUnauthorized: false,
     },
     connectionTimeoutMillis: 15000,
+    // Opening a connection takes over a second, so keep them between clicks.
+    // The default closes them after 10 seconds.
+    idleTimeoutMillis: 5 * 60_000,
+    keepAlive: true,
   });
+  // The database may close a connection that is resting. The pool opens a new
+  // one by itself; without this handler the error would stop the server.
+  pool.on("error", (err) => console.warn("[db] idle connection closed:", err.message));
   
   const adapter = new PrismaPg(pool);
   prismaInstance = new PrismaClient({

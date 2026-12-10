@@ -24,7 +24,7 @@ export default function DirectorTeacherDetailsPage({ params }: { params: Promise
   useEffect(() => {
     const t = localStorage.getItem("directorToken");
     if (!t) {
-      router.push("/director/login");
+      router.push("/admin");
       return;
     }
     setToken(t);
@@ -75,14 +75,14 @@ export default function DirectorTeacherDetailsPage({ params }: { params: Promise
   if (error || !profile) {
     return (
       <div className="p-8 space-y-6 max-w-2xl mx-auto text-center">
-        <div className="h-16 w-16 bg-red-50 border border-red-200 flex items-center justify-center text-red-500 mx-auto">
+        <div className="h-16 w-16 bg-red-50 border border-red-200 flex items-center justify-center text-red-600 mx-auto rounded-lg">
           <AlertCircle size={32} />
         </div>
-        <h3 className="text-xl font-bold text-gray-900">Profile Lookup Failed</h3>
-        <p className="text-gray-550 text-sm">{error || "The requested educator profile is unavailable."}</p>
+        <h3 className="text-xl font-semibold text-gray-900">Profile Lookup Failed</h3>
+        <p className="text-gray-600 text-sm">{error || "The requested educator profile is unavailable."}</p>
         <Link
           href="/director/teachers"
-          className="inline-flex items-center gap-2 bg-white border border-gray-300 px-6 py-3 rounded-none hover:bg-gray-50 text-sm font-bold text-gray-700 shadow-sm transition-all"
+          className="inline-flex items-center gap-2 bg-white border border-gray-300 px-6 py-3 hover:bg-gray-50 text-sm font-medium text-gray-700 shadow-sm transition-all rounded-xl"
         >
           <ArrowLeft size={16} /> Return to Educator Directory
         </Link>
@@ -96,20 +96,20 @@ export default function DirectorTeacherDetailsPage({ params }: { params: Promise
       <div className="flex items-center gap-4">
         <Link
           href="/director/teachers"
-          className="p-3 bg-white border border-gray-200 rounded-none hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm cursor-pointer"
+          className="p-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-sm cursor-pointer rounded-xl"
         >
           <ArrowLeft size={16} />
         </Link>
         <div>
-          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Educator Directory</span>
-          <h2 className="text-2xl font-black mt-1 text-gray-900">Teacher Profile</h2>
+          <span className="text-2xs font-medium text-gray-500">Educator Directory</span>
+          <h2 className="text-2xl font-semibold mt-1 text-gray-900">Teacher Profile</h2>
         </div>
       </div>
 
       {/* Teacher Profile Banner */}
-      <div className="bg-white/80 border border-gray-200 rounded-none shadow-sm backdrop-blur-sm p-8 flex flex-col md:flex-row gap-8 items-start md:items-center">
+      <div className="bg-white border border-gray-200 shadow-sm p-8 flex flex-col md:flex-row gap-8 items-start md:items-center rounded-xl">
         {/* Initials Avatar */}
-        <div className="h-20 w-20 rounded-none bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 font-black text-2xl uppercase shadow-inner shrink-0">
+        <div className="h-20 w-20 bg-brand-50 border border-brand-200 flex items-center justify-center text-brand-600 font-semibold text-2xl uppercase shadow-inner shrink-0 rounded-lg">
           {profile.name ? profile.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2) : <User size={32} />}
         </div>
 
@@ -117,18 +117,18 @@ export default function DirectorTeacherDetailsPage({ params }: { params: Promise
         <div className="flex-1 space-y-4">
           <div className="flex items-start justify-between flex-wrap gap-2">
             <div>
-              <h3 className="text-2xl font-black text-gray-900">{profile.name}</h3>
-              <p className="text-xs text-blue-600 font-bold mt-1">Employee ID: {profile.userId}</p>
+              <h3 className="text-2xl font-semibold text-gray-900">{profile.name}</h3>
+              <p className="text-xs text-brand-600 font-medium mt-1">Employee ID: {profile.userId}</p>
             </div>
             
             {/* Activation Status Badge */}
             <div>
               {profile.activated ? (
-                <span className="inline-flex items-center px-3 py-1 rounded-none text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-200">
+                <span className="inline-flex items-center px-3 py-1 text-xs font-medium bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-sm">
                   Activated teacher
                 </span>
               ) : (
-                <span className="inline-flex items-center px-3 py-1 rounded-none text-xs font-bold bg-amber-50 text-amber-600 border border-amber-200 animate-pulse">
+                <span className="inline-flex items-center px-3 py-1 text-xs font-medium bg-amber-50 text-amber-600 border border-amber-200 rounded-sm">
                   Non-activated teacher
                 </span>
               )}
@@ -137,24 +137,24 @@ export default function DirectorTeacherDetailsPage({ params }: { params: Promise
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2 border-t border-gray-200">
             <div className="flex items-center gap-2.5 text-xs text-gray-600">
-              <Mail size={14} className="text-gray-400 shrink-0" />
+              <Mail size={14} className="text-gray-500 shrink-0" />
               <span className="truncate">{profile.email}</span>
             </div>
             <div className="flex items-center gap-2.5 text-xs text-gray-600">
-              <Phone size={14} className="text-gray-400 shrink-0" />
+              <Phone size={14} className="text-gray-500 shrink-0" />
               <span>{profile.phone || "No Mobile Specified"}</span>
             </div>
             <div className="flex items-center gap-2.5 text-xs text-gray-600">
-              <Award size={14} className="text-gray-400 shrink-0" />
+              <Award size={14} className="text-gray-500 shrink-0" />
               <span>Qualifications: {profile.qualification || "None reported"}</span>
             </div>
             <div className="flex items-center gap-2.5 text-xs text-gray-600">
-              <Briefcase size={14} className="text-gray-400 shrink-0" />
+              <Briefcase size={14} className="text-gray-500 shrink-0" />
               <span>Designation: {profile.designation || "N/A"}</span>
             </div>
             <div className="flex items-center gap-2.5 text-xs text-gray-600 col-span-2">
-              <School size={14} className="text-gray-400 shrink-0" />
-              <span>Branch Hub: {profile.branch || "Branch Hub N/A"}</span>
+              <School size={14} className="text-gray-500 shrink-0" />
+              <span>Campus: {profile.branch || "not set"}</span>
             </div>
           </div>
         </div>
@@ -163,14 +163,14 @@ export default function DirectorTeacherDetailsPage({ params }: { params: Promise
       {/* Roster Timeline */}
       <div className="space-y-6">
         <div>
-          <h3 className="text-lg font-black text-gray-900">Chronological Evaluation Timeline</h3>
+          <h3 className="text-lg font-semibold text-gray-900">Chronological Evaluation Timeline</h3>
           <p className="text-xs text-gray-500 mt-1">
             Browse teacher&apos;s historical attempts, comparative accuracy scores, integrity indexes, and detailed answer audits.
           </p>
         </div>
 
         {attempts.length === 0 ? (
-          <div className="bg-white border border-gray-200 rounded-none p-12 text-center text-gray-400 font-bold shadow-sm">
+          <div className="bg-white border border-gray-200 p-12 text-center text-gray-500 font-medium shadow-sm rounded-xl">
             No evaluation attempts found for this educator.
           </div>
         ) : (
@@ -208,33 +208,32 @@ export default function DirectorTeacherDetailsPage({ params }: { params: Promise
 
               const barColor = attempt.terminated ? "bg-red-500" :
                                scorePercentage >= 80 ? "bg-emerald-500" :
-                               scorePercentage >= 50 ? "bg-blue-500" : "bg-red-400";
+                               scorePercentage >= 50 ? "bg-brand-500" : "bg-red-400";
 
               return (
-                <div key={attempt.id} className="bg-white border border-gray-200 rounded-none shadow-sm relative overflow-hidden space-y-6 p-6">
+                <div key={attempt.id} className="bg-white border border-gray-200 shadow-sm relative overflow-hidden space-y-6 p-6 rounded-xl">
                   {/* Timeline Badge */}
-                  <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-600" />
                   
                   {/* Header Row */}
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-4">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Attempt #{attempts.length - idx}</span>
-                        <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-none border ${
+                        <span className="text-2xs font-medium text-gray-500">Attempt #{attempts.length - idx}</span>
+                        <span className={`text-2xs font-medium px-2 py-0.5 border rounded-sm ${
                           attempt.terminated ? "bg-red-50 text-red-600 border-red-200" :
                           attempt.completedAt ? "bg-emerald-50 text-emerald-600 border-emerald-200" :
-                          "bg-amber-50 text-amber-600 border-amber-200 animate-pulse"
+                          "bg-amber-50 text-amber-600 border-amber-200"
                         }`}>
                           {attempt.terminated ? "Disqualified" : attempt.completedAt ? "Completed" : "In Progress"}
                         </span>
                       </div>
-                      <h4 className="font-black text-base text-gray-900">{attempt.assessment.title}</h4>
-                      <p className="text-[11px] text-gray-500">
-                        Focus: <span className="font-bold text-gray-700">{attempt.assessment.position}</span> · Target: <span className="font-bold text-gray-700">{attempt.assessment.recruitmentFor}</span> · Dept: <span className="font-bold text-gray-700">{attempt.assessment.department} ({attempt.assessment.teaching})</span>
+                      <h4 className="font-semibold text-base text-gray-900">{attempt.assessment.title}</h4>
+                      <p className="text-2xs text-gray-500">
+                        Focus: <span className="font-medium text-gray-700">{attempt.assessment.position}</span> · Target: <span className="font-medium text-gray-700">{attempt.assessment.recruitmentFor}</span> · Dept: <span className="font-medium text-gray-700">{attempt.assessment.department} ({attempt.assessment.teaching})</span>
                       </p>
                     </div>
 
-                    <div className="text-right space-y-1 text-gray-400 text-[10px] md:text-xs">
+                    <div className="text-right space-y-1 text-gray-500 text-2xs md:text-xs">
                       <p className="flex items-center gap-1.5 justify-end">
                         <Calendar size={12} />
                         <span>Joined: {new Date(attempt.joinedAt).toLocaleString()}</span>
@@ -252,42 +251,42 @@ export default function DirectorTeacherDetailsPage({ params }: { params: Promise
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
                     {/* Score Bar */}
                     <div className="space-y-2">
-                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Marks &amp; Accuracy</span>
+                      <span className="text-2xs font-medium text-gray-500">Marks &amp; Accuracy</span>
                       {attempt.terminated ? (
-                        <p className="font-extrabold text-red-500 text-sm uppercase">Auto Disqualified</p>
+                        <p className="font-semibold text-red-600 text-sm">Auto Disqualified</p>
                       ) : attempt.score !== null ? (
                         <div className="space-y-1">
-                          <div className="flex justify-between items-center text-xs font-bold">
+                          <div className="flex justify-between items-center text-xs font-medium">
                             <span className="text-gray-700">{`${attempt.score} / ${totalQuestions} Marks`}</span>
                             <span className={`${
                               scorePercentage >= 80 ? "text-emerald-600" :
-                              scorePercentage >= 50 ? "text-blue-600" : "text-red-500"
+                              scorePercentage >= 50 ? "text-brand-600" : "text-red-600"
                             }`}>{scorePercentage.toFixed(0)}%</span>
                           </div>
-                          <div className="w-full bg-gray-100 h-2 rounded-none overflow-hidden border border-gray-200">
+                          <div className="w-full bg-gray-100 h-2 overflow-hidden border border-gray-200 rounded-full">
                             <div className={`h-full ${barColor}`} style={{ width: `${scorePercentage}%` }} />
                           </div>
                         </div>
                       ) : (
-                        <p className="text-amber-600 font-bold text-xs animate-pulse">Evaluating Attempt...</p>
+                        <p className="text-amber-600 font-medium text-xs">Evaluating Attempt...</p>
                       )}
                     </div>
 
                     {/* Security Proctor Roster */}
                     <div className="space-y-1">
-                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Integrity Score</span>
+                      <span className="text-2xs font-medium text-gray-500 block mb-1">Integrity Score</span>
                       {attempt.terminated ? (
-                        <div className="flex items-center gap-1.5 text-red-500 font-bold text-xs">
-                          <ShieldAlert size={14} className="shrink-0 animate-pulse" />
+                        <div className="flex items-center gap-1.5 text-red-600 font-medium text-xs">
+                          <ShieldAlert size={14} className="shrink-0" />
                           <span>Tab Focus Violations (Disqualified)</span>
                         </div>
                       ) : attempt.tabSwitches > 0 ? (
-                        <div className="flex items-center gap-1.5 text-amber-600 font-bold text-xs">
+                        <div className="flex items-center gap-1.5 text-amber-600 font-medium text-xs">
                           <ShieldAlert size={14} className="shrink-0" />
                           <span>{attempt.tabSwitches} Focus Violation Warnings</span>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1.5 text-emerald-600 font-bold text-xs">
+                        <div className="flex items-center gap-1.5 text-emerald-600 font-medium text-xs">
                           <Shield size={14} className="shrink-0" />
                           <span>Fully Compliant (0 switches)</span>
                         </div>
@@ -298,7 +297,7 @@ export default function DirectorTeacherDetailsPage({ params }: { params: Promise
                     <div className="flex justify-end">
                       <button
                         onClick={() => toggleAttemptExpand(attempt.id)}
-                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 border border-blue-600 text-white rounded-none text-xs font-bold transition-all flex items-center gap-2 shadow-sm cursor-pointer"
+                        className="px-4 py-2 bg-brand-600 hover:bg-brand-700 border border-brand-600 text-white text-xs font-medium transition-all flex items-center gap-2 shadow-sm cursor-pointer rounded-lg"
                       >
                         <span>{isExpanded ? "Close Audit" : "Inspect Response Sheet"}</span>
                         {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -310,21 +309,21 @@ export default function DirectorTeacherDetailsPage({ params }: { params: Promise
                   {isExpanded && (
                     <div className="border-t border-gray-100 pt-6 space-y-4 animate-in slide-in-from-top-2 duration-200">
                       <div className="flex items-center justify-between">
-                        <h5 className="font-black text-xs uppercase tracking-wider text-gray-500">Answer sheet transcript</h5>
-                        <span className="text-[10px] text-gray-400 font-mono">Room ID: {attempt.sessionToken}</span>
+                        <h5 className="font-semibold text-xs text-gray-500">Answer sheet transcript</h5>
+                        <span className="text-2xs text-gray-500 tabular-nums">Room ID: {attempt.sessionToken}</span>
                       </div>
 
                       {answersArray.length === 0 ? (
-                        <p className="text-xs text-gray-400 italic">No responses recorded for this attempt.</p>
+                        <p className="text-xs text-gray-500 italic">No responses recorded for this attempt.</p>
                       ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           {answersArray.map((ans: any, aIdx: number) => (
-                            <div key={aIdx} className={`p-4 border rounded-none flex items-start gap-3 ${
+                            <div key={aIdx} className={`p-4 border flex items-start gap-3 rounded-lg ${
                               ans.isCorrect
                                 ? "bg-emerald-50 border-emerald-200 text-emerald-700"
                                 : "bg-red-50 border-red-200 text-red-700"
                             }`}>
-                              <span className={`h-5 w-5 rounded-none flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 border ${
+                              <span className={`h-5 w-5 flex items-center justify-center text-2xs font-medium shrink-0 mt-0.5 border rounded-md ${
                                 ans.isCorrect
                                   ? "bg-emerald-100 text-emerald-600 border-emerald-300"
                                   : "bg-red-100 text-red-600 border-red-300"
@@ -332,13 +331,13 @@ export default function DirectorTeacherDetailsPage({ params }: { params: Promise
                                 {ans.isCorrect ? <Check size={10} /> : <X size={10} />}
                               </span>
                               <div className="text-xs space-y-1">
-                                <p className="font-bold text-gray-900">Q{ans.questionIndex + 1}: {ans.questionText || `Question ${ans.questionIndex + 1}`}</p>
-                                <p className="text-[11px] text-gray-500 mt-1">
-                                  Educator Selection: <span className="font-extrabold text-gray-700">{ans.studentAnswer || "No Answer"}</span>
+                                <p className="font-medium text-gray-900">Q{ans.questionIndex + 1}: {ans.questionText || `Question ${ans.questionIndex + 1}`}</p>
+                                <p className="text-2xs text-gray-500 mt-1">
+                                  Educator Selection: <span className="font-semibold text-gray-700">{ans.studentAnswer || "No Answer"}</span>
                                 </p>
                                 {!ans.isCorrect && (
-                                  <p className="text-[11px] text-emerald-600">
-                                    ✔ Expected Solution: <span className="font-extrabold">{ans.correctAnswer}</span>
+                                  <p className="text-2xs text-emerald-600">
+                                    ✔ Expected Solution: <span className="font-semibold">{ans.correctAnswer}</span>
                                   </p>
                                 )}
                               </div>

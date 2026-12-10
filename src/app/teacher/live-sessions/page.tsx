@@ -8,7 +8,7 @@ import {
   ArrowRight, Activity, Trash2, HelpCircle, Compass, Globe,
   ChevronDown, ChevronUp, Shield, ShieldAlert, Check, X, AlertCircle
 } from "lucide-react";
-import Loader from "@/components/Loader";
+import Loader, { Spinner } from "@/components/Loader";
 
 export default function TeacherLiveSessionsPage() {
   const router = useRouter();
@@ -64,7 +64,7 @@ export default function TeacherLiveSessionsPage() {
     const t = localStorage.getItem("teacherToken");
     const u = localStorage.getItem("teacherUser");
     if (!t || !u) {
-      router.push("/teacher/login");
+      router.push("/admin");
       return;
     }
     setToken(t);
@@ -113,60 +113,57 @@ export default function TeacherLiveSessionsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-black text-gray-900">Conducted Exam Rooms</h2>
+          <h2 className="text-3xl font-semibold text-gray-900">Conducted Exam Rooms</h2>
           <p className="text-sm text-gray-500 mt-1">
             Browse and inspect historical performance logs of all real-time assessments hosted under your account.
           </p>
         </div>
         <div className="flex items-center gap-3 w-full md:w-auto">
           <div className="relative flex-1 md:w-72">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by exam title, subject, token..."
-              className="w-full bg-white border border-gray-300 rounded-none pl-9 pr-4 py-2.5 text-xs text-gray-900 focus:border-blue-600 outline-none transition-all placeholder-gray-400"
+              className="w-full bg-white border border-gray-300 pl-9 pr-4 py-2.5 text-xs text-gray-900 focus:border-brand-600 outline-none transition-all placeholder-gray-400 rounded-lg"
             />
           </div>
           <button
             onClick={fetchSessions}
-            className="p-2.5 bg-white border border-gray-300 rounded-none text-gray-500 hover:text-gray-900 transition-colors cursor-pointer"
+            className="p-2.5 bg-white border border-gray-300 text-gray-500 hover:text-gray-900 transition-colors cursor-pointer rounded-lg"
           >
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            {loading ? <Spinner size={14} /> : <RefreshCw size={14} />}
           </button>
         </div>
       </div>
 
       {/* Aggregate Metric widgets */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <div className="bg-white/80 border border-gray-200 rounded-none p-6 shadow-sm relative overflow-hidden backdrop-blur-sm">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-blue-500/2 blur-xl" />
+        <div className="bg-white border border-gray-200 p-6 shadow-sm relative overflow-hidden rounded-xl">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Total Rooms Run</span>
-            <Activity size={18} className="text-blue-600" />
+            <span className="text-2xs font-medium text-gray-500">Total Rooms Run</span>
+            <Activity size={18} className="text-brand-600" />
           </div>
-          <p className="text-4xl font-black text-gray-900">{loading ? "—" : totalSessions}</p>
-          <p className="text-[10px] text-gray-400 mt-1">Launched from your workspace</p>
+          <p className="text-4xl font-semibold text-gray-900">{loading ? "—" : totalSessions}</p>
+          <p className="text-2xs text-gray-500 mt-1">Launched from your workspace</p>
         </div>
 
-        <div className="bg-white/80 border border-gray-200 rounded-none p-6 shadow-sm relative overflow-hidden backdrop-blur-sm">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-blue-500/2 blur-xl" />
+        <div className="bg-white border border-gray-200 p-6 shadow-sm relative overflow-hidden rounded-xl">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Average Turnout</span>
-            <Users size={18} className="text-blue-600" />
+            <span className="text-2xs font-medium text-gray-500">Average Turnout</span>
+            <Users size={18} className="text-brand-600" />
           </div>
-          <p className="text-4xl font-black text-gray-900">{loading ? "—" : avgTurnout}</p>
-          <p className="text-[10px] text-gray-400 mt-1">Students per live room</p>
+          <p className="text-4xl font-semibold text-gray-900">{loading ? "—" : avgTurnout}</p>
+          <p className="text-2xs text-gray-500 mt-1">Students per live room</p>
         </div>
 
-        <div className="bg-white/80 border border-gray-200 rounded-none p-6 shadow-sm relative overflow-hidden backdrop-blur-sm">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-brand-red/2 blur-xl" />
+        <div className="bg-white border border-gray-200 p-6 shadow-sm relative overflow-hidden rounded-xl">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Benchmark Avg Score</span>
-            <Trophy size={18} className="text-brand-red" />
+            <span className="text-2xs font-medium text-gray-500">Benchmark Avg Score</span>
+            <Trophy size={18} className="text-emerald-600" />
           </div>
-          <p className="text-4xl font-black text-brand-red">{loading ? "—" : `${overallAvgScore} Qs`}</p>
-          <p className="text-[10px] text-gray-400 mt-1">Across all completed exams</p>
+          <p className="text-4xl font-semibold text-emerald-600">{loading ? "—" : `${overallAvgScore} Qs`}</p>
+          <p className="text-2xs text-gray-500 mt-1">Across all completed exams</p>
         </div>
       </div>
 
@@ -174,13 +171,13 @@ export default function TeacherLiveSessionsPage() {
       {loading ? (
         <Loader variant="card" message="Loading conducted rooms..." className="min-h-[250px]" />
       ) : filtered.length === 0 ? (
-        <div className="bg-white border border-dashed border-gray-300 rounded-none h-80 flex flex-col items-center justify-center gap-3 text-gray-500 shadow-sm">
-          <Calendar size={40} className="text-gray-400" />
-          <p className="font-bold">
+        <div className="bg-white border border-dashed border-gray-200 h-80 flex flex-col items-center justify-center gap-3 text-gray-500 shadow-sm rounded-xl">
+          <Calendar size={40} className="text-gray-500" />
+          <p className="font-medium">
             {searchQuery ? "No conducted rooms match your search" : "No live session history found"}
           </p>
           <p className="text-xs text-gray-500 max-w-sm text-center leading-relaxed">
-            Invite students in real-time by going to the <Link href="/teacher/assessments" className="text-blue-600 font-bold hover:underline">Assessments Repository</Link> and clicking "Host Live" on any paper!
+            Invite students in real-time by going to the <Link href="/teacher/assessments" className="text-brand-600 font-medium hover:underline">Assessments Repository</Link> and clicking "Host Live" on any paper!
           </p>
         </div>
       ) : (
@@ -193,42 +190,41 @@ export default function TeacherLiveSessionsPage() {
             const totalQ = session.assessment.totalQuestions;
 
             return (
-              <div key={session.id} className="bg-white/80 border border-gray-200 rounded-none p-6 relative overflow-hidden hover:border-blue-500/40 transition-all shadow-sm backdrop-blur-sm group flex flex-col justify-between min-h-[240px]">
-                <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/2 blur-2xl pointer-events-none" />
+              <div key={session.id} className="bg-white border border-gray-200 p-6 relative overflow-hidden hover:border-brand-500/40 transition-all shadow-sm group flex flex-col justify-between min-h-[240px] rounded-xl">
 
                 <div>
                   {/* Status and timestamp */}
                   <div className="flex items-center justify-between mb-4">
-                    <span className={`text-[9px] font-black uppercase px-2.5 py-0.5 rounded-none border ${
+                    <span className={`text-2xs font-medium px-2.5 py-0.5 border rounded-sm ${
                       session.status === "COMPLETED" ? "bg-emerald-50 text-emerald-600 border-emerald-100" :
-                      session.status === "ACTIVE" ? "bg-blue-50 text-blue-600 border-blue-100 animate-pulse" :
+                      session.status === "ACTIVE" ? "bg-brand-50 text-brand-600 border-brand-100" :
                       "bg-gray-100 text-gray-600 border-gray-200"
                     }`}>
-                      {session.status}
+                      <span className="status-text">{session.status}</span>
                     </span>
-                    <span className="text-[10px] text-gray-500">{formattedTime}</span>
+                    <span className="text-2xs text-gray-500">{formattedTime}</span>
                   </div>
 
                   {/* Title & metadata */}
-                  <h4 className="font-black text-base text-gray-900 leading-tight mb-1 line-clamp-1">{session.assessment.title}</h4>
+                  <h4 className="font-semibold text-base text-gray-900 leading-tight mb-1 line-clamp-1">{session.assessment.title}</h4>
                   <p className="text-xs text-gray-500 mb-4">{session.assessment.subject} · {session.assessment.lesson}</p>
                 </div>
 
                 {/* Score Stats / metrics list */}
-                <div className="grid grid-cols-3 gap-2 py-3 border-t border-b border-gray-150 my-4 bg-gray-50/50 rounded-none px-3 text-center">
+                <div className="grid grid-cols-3 gap-2 py-3 border-t border-b border-gray-200 my-4 bg-gray-50 px-3 text-center">
                   <div>
-                    <span className="text-[9px] font-bold text-gray-500 block uppercase">Students</span>
-                    <span className="text-sm font-extrabold text-gray-900 mt-0.5 block">{session.stats.participantCount}</span>
+                    <span className="text-2xs font-medium text-gray-500 block">Students</span>
+                    <span className="text-sm font-semibold text-gray-900 mt-0.5 block">{session.stats.participantCount}</span>
                   </div>
                   <div>
-                    <span className="text-[9px] font-bold text-gray-500 block uppercase">Average</span>
-                    <span className="text-sm font-extrabold text-blue-600 mt-0.5 block">
+                    <span className="text-2xs font-medium text-gray-500 block">Average</span>
+                    <span className="text-sm font-semibold text-brand-600 mt-0.5 block">
                       {session.status === "COMPLETED" ? `${session.stats.avgScore}/${totalQ}` : "—"}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[9px] font-bold text-gray-500 block uppercase">Top Score</span>
-                    <span className="text-sm font-extrabold text-emerald-600 mt-0.5 block">
+                    <span className="text-2xs font-medium text-gray-500 block">Top Score</span>
+                    <span className="text-sm font-semibold text-emerald-600 mt-0.5 block">
                       {session.status === "COMPLETED" ? `${session.stats.highScore}/${totalQ}` : "—"}
                     </span>
                   </div>
@@ -239,7 +235,7 @@ export default function TeacherLiveSessionsPage() {
                   <div className="flex gap-2">
                     <Link
                       href={`/teacher/live-sessions/${session.id}`}
-                      className="flex-1 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 px-3 py-2.5 rounded-none text-[11px] font-bold text-center transition-all flex items-center justify-center gap-1 cursor-pointer"
+                      className="flex-1 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 px-3 py-2.5 text-2xs font-medium text-center transition-all flex items-center justify-center gap-1 cursor-pointer rounded-lg"
                     >
                       Open Roster Report <ArrowRight size={12} />
                     </Link>
@@ -247,7 +243,7 @@ export default function TeacherLiveSessionsPage() {
                     {session.status === "ACTIVE" && (
                       <Link
                         href={`/live/${session.token}/host`}
-                        className="bg-blue-600 hover:bg-blue-700 border border-blue-600 text-white px-3 py-2.5 rounded-none text-[11px] font-bold text-center transition-all flex items-center justify-center gap-1 cursor-pointer shadow-sm"
+                        className="bg-brand-600 hover:bg-brand-700 border border-brand-600 text-white px-3 py-2.5 text-2xs font-medium text-center transition-all flex items-center justify-center gap-1 cursor-pointer shadow-sm rounded-xl"
                       >
                         Connect Room
                       </Link>
@@ -256,7 +252,7 @@ export default function TeacherLiveSessionsPage() {
 
                   <button
                     onClick={() => handleToggleSession(session.id)}
-                    className="w-full bg-[#20407D] hover:bg-[#20407D]/90 text-white border border-[#20407D] px-3 py-2.5 rounded-none text-[11px] font-bold text-center transition-all flex items-center justify-center gap-1 cursor-pointer shadow-sm"
+                    className="w-full bg-brand-600 hover:bg-brand-600/90 text-white border border-brand-600 px-3 py-2.5 text-2xs font-medium text-center transition-all flex items-center justify-center gap-1 cursor-pointer shadow-sm rounded-lg"
                   >
                     <span>{expandedSessionId === session.id ? "Hide Attended Students" : "Inspect Attended Students"}</span>
                     {expandedSessionId === session.id ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
@@ -267,8 +263,8 @@ export default function TeacherLiveSessionsPage() {
                 {expandedSessionId === session.id && (
                   <div className="mt-4 pt-4 border-t border-gray-200 w-full text-left space-y-4 animate-in fade-in slide-in-from-top duration-200">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-black uppercase text-gray-700">Student Attendance List</span>
-                      <span className="text-[10px] text-gray-400 font-mono">Count: {session.stats.participantCount}</span>
+                      <span className="text-2xs font-medium text-gray-700">Student Attendance List</span>
+                      <span className="text-2xs text-gray-500 tabular-nums">Count: {session.stats.participantCount}</span>
                     </div>
 
                     {detailsLoading[session.id] ? (
@@ -280,7 +276,7 @@ export default function TeacherLiveSessionsPage() {
                         {sessionDetails[session.id].participants.map((p: any) => {
                           const scorePercentage = totalQ > 0 ? (p.score / totalQ) * 100 : 0;
                           const isStudentExpanded = expandedStudentId === p.id;
-                          const integrityColor = p.tabSwitches > 0 ? "text-[#C72323] font-bold" : "text-emerald-600";
+                          const integrityColor = p.tabSwitches > 0 ? "text-red-600 font-medium" : "text-emerald-600";
 
                           const assessmentQuestions = sessionDetails[session.id].assessment.questions
                             ? (typeof sessionDetails[session.id].assessment.questions === "string"
@@ -309,24 +305,24 @@ export default function TeacherLiveSessionsPage() {
                             : [];
 
                           return (
-                            <div key={p.id} className="p-3 bg-gray-50 border border-gray-300 rounded-none space-y-2 text-xs">
+                            <div key={p.id} className="p-3 bg-gray-50 border border-gray-200 space-y-2 text-xs rounded-lg">
                               <div className="flex justify-between items-start">
                                 <div>
-                                  <p className="font-extrabold text-gray-900">{p.name}</p>
-                                  <p className="text-[10px] text-gray-400 font-mono mt-0.5">ID: {p.studentId} · {p.grade}-{p.section}</p>
+                                  <p className="font-semibold text-gray-900">{p.name}</p>
+                                  <p className="text-2xs text-gray-500 tabular-nums mt-0.5">ID: {p.studentId} · {p.grade}-{p.section}</p>
                                 </div>
                                 <div className="text-right">
-                                  <p className="font-black text-gray-900">{p.score !== null ? `${p.score}/${totalQ}` : "—"}</p>
-                                  <p className="text-[10px] text-gray-400 mt-0.5">{scorePercentage.toFixed(0)}% accuracy</p>
+                                  <p className="font-semibold text-gray-900">{p.score !== null ? `${p.score}/${totalQ}` : "—"}</p>
+                                  <p className="text-2xs text-gray-500 mt-0.5">{scorePercentage.toFixed(0)}% accuracy</p>
                                 </div>
                               </div>
 
-                              <div className="flex justify-between items-center text-[9px] text-gray-505 border-t border-gray-200 pt-2">
+                              <div className="flex justify-between items-center text-2xs text-gray-500 border-t border-gray-200 pt-2">
                                 <span>Switches: <span className={integrityColor}>{p.tabSwitches}</span></span>
-                                <span>Duration: <span className="font-mono text-gray-700">{formatTime(p.timeTakenSeconds)}</span></span>
+                                <span>Duration: <span className="tabular-nums text-gray-700">{formatTime(p.timeTakenSeconds)}</span></span>
                                 <button
                                   onClick={() => toggleStudentExpand(p.id)}
-                                  className="px-2 py-1 bg-white border border-gray-300 hover:border-gray-400 text-gray-700 font-bold text-[9px] flex items-center gap-0.5 cursor-pointer rounded-none"
+                                  className="px-2 py-1 bg-white border border-gray-300 hover:border-gray-300 text-gray-700 font-medium text-2xs flex items-center gap-0.5 cursor-pointer rounded-sm"
                                 >
                                   <span>{isStudentExpanded ? "Close" : "Inspect"}</span>
                                   {isStudentExpanded ? <ChevronUp size={8} /> : <ChevronDown size={8} />}
@@ -336,32 +332,32 @@ export default function TeacherLiveSessionsPage() {
                               {isStudentExpanded && (
                                 <div className="mt-3 pt-3 border-t border-gray-200 space-y-2 animate-in slide-in-from-top-2 duration-150">
                                   <div className="flex items-center justify-between mb-1">
-                                    <span className="text-[9px] font-black uppercase text-gray-500 tracking-wider">Attempt Details</span>
-                                    <span className="text-[8px] text-gray-450 font-mono">{p.completedAt ? new Date(p.completedAt).toLocaleTimeString() : ""}</span>
+                                    <span className="text-2xs font-medium text-gray-500">Attempt Details</span>
+                                    <span className="text-2xs text-gray-500 tabular-nums">{p.completedAt ? new Date(p.completedAt).toLocaleTimeString() : ""}</span>
                                   </div>
 
                                   {answersArray.length === 0 ? (
-                                    <p className="text-[10px] text-gray-450 italic">No answers logged.</p>
+                                    <p className="text-2xs text-gray-500 italic">No answers logged.</p>
                                   ) : (
                                     <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
                                       {answersArray.map((ans: any, aIdx: number) => (
-                                        <div key={aIdx} className={`p-2.5 border text-[11px] space-y-1 ${
+                                        <div key={aIdx} className={`p-2.5 border text-2xs space-y-1 rounded-lg ${
                                           ans.isCorrect
                                             ? "bg-emerald-50/70 border-emerald-200 text-emerald-800"
-                                            : "bg-red-50/75 border-red-200 text-brand-red"
+                                            : "bg-red-50/75 border-red-200 text-red-600"
                                         }`}>
                                           <div className="flex items-start gap-1.5">
                                             <span className="mt-0.5 shrink-0">
-                                              {ans.isCorrect ? <Check size={11} className="text-emerald-650" /> : <X size={11} className="text-[#C72323]" />}
+                                              {ans.isCorrect ? <Check size={11} className="text-emerald-600" /> : <X size={11} className="text-red-600" />}
                                             </span>
                                             <div className="space-y-1">
-                                              <p className="font-extrabold text-gray-900 leading-snug">Q{ans.questionIndex + 1}: {ans.questionText}</p>
-                                              <p className="text-[10px] text-gray-500">
-                                                Student Selection: <span className="font-black text-gray-800">{ans.studentAnswer}</span>
+                                              <p className="font-semibold text-gray-900 leading-snug">Q{ans.questionIndex + 1}: {ans.questionText}</p>
+                                              <p className="text-2xs text-gray-500">
+                                                Student Selection: <span className="font-semibold text-gray-800">{ans.studentAnswer}</span>
                                               </p>
                                               {!ans.isCorrect && (
-                                                <p className="text-[10px] text-emerald-700 font-bold">
-                                                  ✔ Expected Solution: <span className="font-black">{ans.correctAnswer}</span>
+                                                <p className="text-2xs text-emerald-700 font-medium">
+                                                  ✔ Expected Solution: <span className="font-semibold">{ans.correctAnswer}</span>
                                                 </p>
                                               )}
                                             </div>

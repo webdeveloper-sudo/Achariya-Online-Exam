@@ -3,11 +3,13 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
-  UploadCloud, FileText, Sliders, Zap, Loader as LoaderIcon, Plus, Trash2,
+  UploadCloud, FileText, Sliders, Zap, Plus, Trash2,
   CheckCircle, AlertCircle, Save, X, Eye, FileDown, Printer, Award,
   Image as ImageIcon, RefreshCw, Edit2, ArrowLeft, Lightbulb, TimerIcon
 } from "lucide-react";
-import Loader from "@/components/Loader";
+import Loader, { Spinner } from "@/components/Loader";
+import { CampusPicker, CampusSelect, SharingField, useCampuses } from "@/components/CampusFields";
+import { campusNames, GROUP_NAME, headerCampus, NO_SHARING, sharingError, type Sharing } from "@/lib/sharing";
 import dynamic from "next/dynamic";
 
 const PDFDownloadLink = dynamic(
@@ -16,42 +18,6 @@ const PDFDownloadLink = dynamic(
 );
 
 import QuestionBankPDFDocument from "@/components/recruitment/QuestionBankPDFDocument";
-
-export const allschoolsdata = [
-  { id: 1, name: "ACHARIYA ARTS AND SCIENCE COLLEGE (AASC) - VILLIANUR, PUDUCHERRY" },
-  { id: 2, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) ADYAR - ADYAR, CHENNAI" },
-  { id: 3, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) ALPKM - ALAPAKKAM, CHENNAI" },
-  { id: 4, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) KKN - KK NAGAR, CHENNAI" },
-  { id: 5, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM)-TT PP - THENGATHITTU, PUDUCHERRY" },
-  { id: 6, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) KP - KALAPET, PUDUCHERRY" },
-  { id: 7, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) MVL CHENNAI - MADURAVOYAL, CHENNAI" },
-  { id: 8, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) - NOLAMBUR" },
-  { id: 9, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) PBN - PADMANAB NAGAR" },
-  { id: 10, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) RKN - RK NAGAR" },
-  { id: 11, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) SGM - SALIGRAMAM, CHENNAI" },
-  { id: 12, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) THIRU NAGAR - THIRUNAGAR" },
-  { id: 13, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) TRICHY - TRICHY" },
-  { id: 14, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) VGM - VIRUGAMBAKKAM, CHENNAI" },
-  { id: 15, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) VN - VENKATA NAGAR" },
-  { id: 16, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM) VVK - VALASARAVAKKAM, CHENNAI" },
-  { id: 17, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM)-GM - GORIMEDU" },
-  { id: 18, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM)-LP - LAWSPET, PUDUCHERRY" },
-  { id: 19, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM)-MLP - MUTHIALPET, PUDUCHERRY" },
-  { id: 20, name: "ACHARIYA BALA SIKSHA MANDIR (ABSM)-TT - THENGATHITTU, PUDUCHERRY" },
-  { id: 21, name: "ACHARIYA CENTRE FOR EXCELLENCE IN TEACHING (ACET) - VILLIANUR, PUDUCHERRY" },
-  { id: 22, name: "AKLAVYA INTERNATIONAL SCHOOL - THENGAITITTU, PUDUCHERRY" },
-  { id: 23, name: "ANUGRAHA TOWNSHIP MANDIR (TKM) - THAVALAKUPPAM, PUDUCHERRY" },
-  { id: 24, name: "ACHARIYA SIKSHA MANDIR (ASM) - ALAPAKKAM, CHENNAI" },
-  { id: 25, name: "ACHARIYA SIKSHA MANDIR (ASM) - KKL - KARAIKAL" },
-  { id: 26, name: "ACHARIYA SIKSHA MANDIR (ASM) - TRICHY - TRICHY" },
-  { id: 27, name: "ACHARIYA SIKSHA MANDIR (ASM) - WESTERN GHATS INTERNATIONAL - ETTIMADAI, COIMBATORE" },
-  { id: 28, name: "ACHARIYA SIKSHA MANDIR (ASM) ERODE - ERODE" },
-  { id: 32, name: "ACHARIYA SIKSHA MANDIR (ASM)-MKM - MOOLAKULAM, PUDUCHERRY" },
-  { id: 33, name: "ACHARIYA SIKSHA MANDIR (ASM)-MP - MUTHIRAYARPALAYAM, PUDUCHERRY" },
-  { id: 35, name: "ACHARIYA SIKSHA MANDIR (ASM)-TKM - THAVALAKUPPAM, PUDUCHERRY" },
-  { id: 36, name: "ACHARIYA SIKSHA MANDIR (ASM)-VL (9 to 12) - VILLIANUR, PUDUCHERRY" },
-  { id: 37, name: "ACHARIYA SIKSHA MANDIR (ASM)-VL (1 to 8) - VILLIANUR, PUDUCHERRY" },
-];
 
 interface Question {
   id: string;
@@ -96,7 +62,10 @@ export default function RecruiterGeneratePage() {
   const [position, setPosition] = useState("");
   const [department, setDepartment] = useState("");
   const [teachingType, setTeachingType] = useState("teaching"); // teaching or non teaching
-  const [recruitmentFor, setRecruitmentFor] = useState<string | undefined>(allschoolsdata[0].name);
+  // campuses ticked in the form; the save dialog asks private or public on top of them
+  const [sharing, setSharing] = useState<Sharing>(NO_SHARING);
+  const campusList = useCampuses();
+  const recruitmentFor = campusNames(sharing.campuses, campusList);
   const [difficulty, setDifficulty] = useState("mixed");
   const [numQuestions, setNumQuestions] = useState(10);
   const [questionTypes, setQuestionTypes] = useState({
@@ -117,7 +86,6 @@ export default function RecruiterGeneratePage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [assessmentTitle, setAssessmentTitle] = useState("");
   const [duration, setDuration] = useState(30);
-  const [isPublic, setIsPublic] = useState(false);
 
   const [newQuestionForm, setNewQuestionForm] = useState<any | null>(null);
   const [newQuestionError, setNewQuestionError] = useState<string | null>(null);
@@ -164,7 +132,7 @@ export default function RecruiterGeneratePage() {
     const t = localStorage.getItem("recruiterToken");
     const u = localStorage.getItem("recruiterUser");
     if (!t || !u) {
-      router.push("/recruitment/login");
+      router.push("/admin");
       return;
     }
     setToken(t);
@@ -192,8 +160,8 @@ export default function RecruiterGeneratePage() {
       const savedTeachingType = localStorage.getItem("rec_teachingType");
       if (savedTeachingType) setTeachingType(savedTeachingType);
 
-      const savedRecruitmentFor = localStorage.getItem("rec_recruitmentFor");
-      if (savedRecruitmentFor) setRecruitmentFor(savedRecruitmentFor);
+      const savedCampuses = localStorage.getItem("rec_campuses");
+      if (savedCampuses) setSharing({ isPublic: null, campuses: JSON.parse(savedCampuses) });
 
       const savedDiff = localStorage.getItem("rec_difficulty");
       if (savedDiff) setDifficulty(savedDiff);
@@ -221,11 +189,7 @@ export default function RecruiterGeneratePage() {
       localStorage.setItem("rec_position", position);
       localStorage.setItem("rec_department", department);
       localStorage.setItem("rec_teachingType", teachingType);
-      if (recruitmentFor) {
-        localStorage.setItem("rec_recruitmentFor", recruitmentFor);
-      } else {
-        localStorage.removeItem("rec_recruitmentFor");
-      }
+      localStorage.setItem("rec_campuses", JSON.stringify(sharing.campuses));
       localStorage.setItem("rec_difficulty", difficulty);
       localStorage.setItem("rec_numQuestions", String(numQuestions));
       localStorage.setItem("rec_questionTypes", JSON.stringify(questionTypes));
@@ -240,7 +204,7 @@ export default function RecruiterGeneratePage() {
     position,
     department,
     teachingType,
-    recruitmentFor,
+    sharing.campuses,
     difficulty,
     numQuestions,
     questionTypes
@@ -316,6 +280,7 @@ export default function RecruiterGeneratePage() {
     try {
       const res = await fetch("/api/recruitment/assessment/generate", {
         method: "POST",
+        headers: { Authorization: `Bearer ${localStorage.getItem("recruiterToken")}` },
         body: formData
       });
       const data = await res.json();
@@ -335,7 +300,7 @@ export default function RecruiterGeneratePage() {
           try {
             const imgRes = await fetch("/api/recruitment/generate-diagram-image", {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("recruiterToken")}` },
               body: JSON.stringify({
                 questionText: q.question,
                 context: contextText,
@@ -377,6 +342,11 @@ export default function RecruiterGeneratePage() {
       setSaveError("Assessment Title is required.");
       return;
     }
+    const problem = sharingError("recruitment", sharing);
+    if (problem) {
+      setSaveError(problem);
+      return;
+    }
     setSaveLoading(true);
     setSaveError(null);
 
@@ -401,8 +371,7 @@ export default function RecruiterGeneratePage() {
         day: new Date().toLocaleDateString("en-US", { weekday: "long" }),
         generatedBy: recruiter?.name || "HR Manager",
         position: position.trim(),
-        recruitmentFor: recruitmentFor,
-        isPublic,
+        ...sharing,
         questions: cleanQuestions,
       };
 
@@ -422,7 +391,7 @@ export default function RecruiterGeneratePage() {
         localStorage.removeItem("rec_position");
         localStorage.removeItem("rec_department");
         localStorage.removeItem("rec_teachingType");
-        localStorage.removeItem("rec_recruitmentFor");
+        localStorage.removeItem("rec_campuses");
         localStorage.removeItem("rec_difficulty");
         localStorage.removeItem("rec_numQuestions");
         localStorage.removeItem("rec_questionTypes");
@@ -450,7 +419,7 @@ export default function RecruiterGeneratePage() {
       localStorage.removeItem("rec_position");
       localStorage.removeItem("rec_department");
       localStorage.removeItem("rec_teachingType");
-      localStorage.removeItem("rec_recruitmentFor");
+      localStorage.removeItem("rec_campuses");
       localStorage.removeItem("rec_difficulty");
       localStorage.removeItem("rec_numQuestions");
       localStorage.removeItem("rec_questionTypes");
@@ -461,7 +430,7 @@ export default function RecruiterGeneratePage() {
       setPosition("");
       setDepartment("");
       setTeachingType("teaching");
-      setRecruitmentFor(allschoolsdata[0].name);
+      setSharing(NO_SHARING);
       setDifficulty("mixed");
       setNumQuestions(10);
       setQuestionTypes({
@@ -536,7 +505,7 @@ export default function RecruiterGeneratePage() {
     try {
       const imgRes = await fetch("/api/recruitment/generate-diagram-image", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("recruiterToken")}` },
         body: JSON.stringify({
           questionText: q.question,
           context: contextText,
@@ -651,7 +620,7 @@ export default function RecruiterGeneratePage() {
     setActivePrintMode(mode);
     setPrintConfig({
       assessmentName: printConfig.assessmentName || assessmentTitle || `${position || "Candidate"} Assessment`,
-      schoolName: recruitmentFor || allschoolsdata[0].name,
+      schoolName: headerCampus(sharing.campuses, campusList),
       position: position || "Candidate Profile",
       department: department || "General",
       classification: teachingType === "teaching" ? "Teaching Profile" : "Non-Teaching Profile",
@@ -672,9 +641,9 @@ export default function RecruiterGeneratePage() {
   return (
     <div className="p-8 space-y-8 animate-in fade-in duration-300">
       <div className="no-print">
-        <h2 className="text-3xl font-black text-gray-900">AI Recruitment Generator</h2>
+        <h2 className="text-3xl font-semibold text-gray-900">AI Recruitment Generator</h2>
         <p className="text-sm text-gray-500 mt-1">
-          Tailor recruitment exams by specifying the role, school, and department. Feed standard reference docs to Gemini AI to compile exact questions.
+          Tailor recruitment exams by specifying the role, school, and department. Feed standard reference docs to the AI to compile exact questions.
         </p>
       </div>
 
@@ -687,42 +656,34 @@ export default function RecruiterGeneratePage() {
           <form ref={formRef} onSubmit={handleGenerate} className="space-y-6">
             
             {/* Position, school metadata */}
-            <div className="bg-white/80 border border-gray-200 rounded-none p-6 space-y-4 shadow-sm backdrop-blur-sm">
+            <div className="bg-white border border-gray-200 p-6 space-y-4 shadow-sm rounded-xl">
               <div className="flex items-center gap-2 mb-1">
-                <Award size={16} className="text-blue-600" />
-                <h3 className="text-sm font-bold text-gray-900">Candidate Targeting</h3>
+                <Award size={16} className="text-brand-600" />
+                <h3 className="text-sm font-semibold text-gray-900">Candidate Targeting</h3>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Position Applied For</label>
+                <label className="text-2xs font-medium text-gray-500">Position Applied For</label>
                 <input
                   type="text" required value={position}
                   onChange={(e) => setPosition(e.target.value)}
                   placeholder="e.g. English Pedagogy Lecturer"
-                  className="w-full bg-white border border-gray-300 rounded-none px-4 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                  className="w-full bg-white border border-gray-300 px-4 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Target Institution / School</label>
-                <select
-                  value={recruitmentFor}
-                  onChange={(e) => setRecruitmentFor(e.target.value)}
-                  className="w-full bg-white border border-gray-300 rounded-none px-4 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
-                >
-                  {allschoolsdata.map((school) => (
-                    <option key={school.id} value={school.name}>{school.name}</option>
-                  ))}
-                </select>
+                <label className="text-2xs font-medium text-gray-500">Campuses</label>
+                <CampusPicker value={sharing.campuses} onChange={(campuses) => setSharing({ ...sharing, campuses })} />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Classification</label>
+                  <label className="text-2xs font-medium text-gray-500">Classification</label>
                   <select
                     value={teachingType}
                     onChange={(e) => setTeachingType(e.target.value)}
-                    className="w-full bg-white border border-gray-300 rounded-none px-4 py-2 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                    className="w-full bg-white border border-gray-300 px-4 py-2 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                   >
                     <option value="teaching">Teaching Profile</option>
                     <option value="non-teaching">Non-Teaching</option>
@@ -730,21 +691,21 @@ export default function RecruiterGeneratePage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Department</label>
+                  <label className="text-2xs font-medium text-gray-500">Department</label>
                   <input
                     type="text" value={department}
                     onChange={(e) => setDepartment(e.target.value)}
                     placeholder="e.g. Science, HR, Admin"
-                    className="w-full bg-white border border-gray-300 rounded-none px-4 py-2 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                    className="w-full bg-white border border-gray-300 px-4 py-2 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                   />
                 </div>
               </div>
             </div>
 
             {/* Generation Mode */}
-            <div className="bg-white/80 border border-gray-200 rounded-none p-5 space-y-3 shadow-sm backdrop-blur-sm">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500 block">Generation Mode</label>
-              <div className="grid grid-cols-3 gap-2 bg-gray-50 p-1 rounded-none border border-gray-200">
+            <div className="bg-white border border-gray-200 p-5 space-y-3 shadow-sm rounded-xl">
+              <label className="text-2xs font-medium text-gray-500 block">Generation Mode</label>
+              <div className="grid grid-cols-3 gap-2 bg-gray-50 p-1 border border-gray-200 rounded-lg">
                 {[
                   { id: "pdf_only", label: "PDF Only", icon: FileText },
                   { id: "pdf_context", label: "PDF + Context", icon: Zap },
@@ -758,10 +719,10 @@ export default function RecruiterGeneratePage() {
                         setGenerationMode(mode.id as any);
                         setGeneratorError(null);
                       }}
-                      className={`flex flex-col items-center gap-1.5 py-2.5 px-1 rounded-none text-[10px] font-extrabold transition-all cursor-pointer ${
+                      className={`flex flex-col items-center gap-1.5 py-2.5 px-1 text-2xs font-medium transition-all cursor-pointer rounded-lg ${
                         generationMode === mode.id
-                          ? "bg-blue-600 text-white shadow-sm"
-                          : "text-gray-500 hover:text-gray-950 hover:bg-gray-200/50"
+                          ? "bg-brand-600 text-white shadow-sm"
+                          : "text-gray-500 hover:text-gray-900 hover:bg-gray-200/50"
                       }`}
                     >
                       <Icon size={14} />
@@ -774,36 +735,36 @@ export default function RecruiterGeneratePage() {
 
             {/* File upload */}
             {generationMode !== "text_only" && (
-              <div className="bg-white/80 border border-gray-200 rounded-none p-6 space-y-4 shadow-sm backdrop-blur-sm">
+              <div className="bg-white border border-gray-200 p-6 space-y-4 shadow-sm rounded-xl">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <FileText size={16} className="text-blue-600" />
-                    <h3 className="text-sm font-bold text-gray-900">Source Materials</h3>
+                    <FileText size={16} className="text-brand-600" />
+                    <h3 className="text-sm font-semibold text-gray-900">Source Materials</h3>
                   </div>
-                  <span className="text-[10px] text-gray-400 font-bold">{files.length} files</span>
+                  <span className="text-2xs text-gray-500 font-medium">{files.length} files</span>
                 </div>
                 
-                <label className="border-2 border-dashed border-gray-300 hover:border-blue-500/40 rounded-none p-6 flex flex-col items-center gap-3 bg-gray-50/50 transition-colors cursor-pointer group relative">
+                <label className="border-2 border-dashed border-gray-200 hover:border-brand-500/40 p-6 flex flex-col items-center gap-3 bg-gray-50 transition-colors cursor-pointer group relative rounded-xl">
                   <input
                     type="file" multiple accept=".pdf,.docx,.txt"
                     onChange={handleFileChange}
                     className="absolute inset-0 opacity-0 cursor-pointer"
                   />
-                  <div className="h-12 w-12 rounded-none bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 group-hover:scale-105 transition-transform">
+                  <div className="h-12 w-12 bg-brand-50 border border-brand-200 flex items-center justify-center text-brand-600 group-hover:scale-105 transition-transform rounded-lg">
                     <UploadCloud size={24} />
                   </div>
                   <div className="text-center">
-                    <p className="font-bold text-gray-700 text-sm">Upload Reference Docs</p>
-                    <p className="text-[10px] text-gray-400 mt-1">PDF, DOCX, or TXT formats</p>
+                    <p className="font-medium text-gray-700 text-sm">Upload Reference Docs</p>
+                    <p className="text-2xs text-gray-500 mt-1">PDF, DOCX, or TXT formats</p>
                   </div>
                 </label>
 
                 {files.length > 0 && (
                   <div className="space-y-2 pt-2">
                     {files.map((f, idx) => (
-                      <div key={idx} className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-none px-3 py-2 text-xs">
-                        <span className="font-bold text-blue-600 truncate max-w-[180px]">{f.name}</span>
-                        <button type="button" onClick={() => removeFile(idx)} className="text-gray-400 hover:text-red-600 transition-colors cursor-pointer">
+                      <div key={idx} className="flex items-center justify-between bg-gray-50 border border-gray-200 px-3 py-2 text-xs rounded-lg">
+                        <span className="font-medium text-brand-600 truncate max-w-[180px]">{f.name}</span>
+                        <button type="button" onClick={() => removeFile(idx)} className="text-gray-500 hover:text-red-600 transition-colors cursor-pointer">
                           <X size={12} />
                         </button>
                       </div>
@@ -815,10 +776,10 @@ export default function RecruiterGeneratePage() {
 
             {/* Custom prompts */}
             {generationMode !== "pdf_only" && (
-              <div className="bg-white/80 border border-gray-200 rounded-none p-6 space-y-4 shadow-sm backdrop-blur-sm">
+              <div className="bg-white border border-gray-200 p-6 space-y-4 shadow-sm rounded-xl">
                 <div className="flex items-center gap-2">
-                  <Sliders size={16} className="text-blue-600" />
-                  <h3 className="text-sm font-bold text-gray-900">Contextual Prompt Guidelines</h3>
+                  <Sliders size={16} className="text-brand-600" />
+                  <h3 className="text-sm font-semibold text-gray-900">Contextual Prompt Guidelines</h3>
                 </div>
                 <textarea
                   required value={contextText}
@@ -829,31 +790,31 @@ export default function RecruiterGeneratePage() {
                       : "e.g., Generate a rigorous aptitude assessment measuring general logic, communication accuracy, and role accountability."
                   }
                   rows={4}
-                  className="w-full bg-white border border-gray-300 rounded-none px-4 py-3 text-sm text-gray-800 outline-none focus:border-blue-600 transition-all resize-none font-medium"
+                  className="w-full bg-white border border-gray-300 px-4 py-3 text-sm text-gray-800 outline-none focus:border-brand-600 transition-all resize-none font-medium rounded-lg"
                 />
               </div>
             )}
 
             {/* Generator config */}
-            <div className="bg-white/80 border border-gray-200 rounded-none p-6 space-y-5 shadow-sm backdrop-blur-sm">
+            <div className="bg-white border border-gray-200 p-6 space-y-5 shadow-sm rounded-xl">
               <div className="flex items-center gap-2 mb-1">
-                <Sliders size={16} className="text-blue-600" />
-                <h3 className="text-sm font-bold text-gray-900">Exam Parameters</h3>
+                <Sliders size={16} className="text-brand-600" />
+                <h3 className="text-sm font-semibold text-gray-900">Exam Parameters</h3>
               </div>
 
               <div className="space-y-2">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500 block">
+                <label className="text-2xs font-medium text-gray-500 block">
                   Questions Pool Size: <span className="text-gray-900">{numQuestions}</span>
                 </label>
                 <input
                   type="range" min={5} max={25} value={numQuestions}
                   onChange={(e) => setNumQuestions(parseInt(e.target.value))}
-                  className="w-full accent-blue-600 cursor-pointer"
+                  className="w-full accent-brand-600 cursor-pointer"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500 block">Question Formats</label>
+                <label className="text-2xs font-medium text-gray-500 block">Question Formats</label>
                 {[
                   { key: "multiple_choice", label: "Multiple Choice Questions (MCQ)" },
                   { key: "true_false", label: "True / False Questions" },
@@ -863,21 +824,21 @@ export default function RecruiterGeneratePage() {
                     label: "Diagram-Based MCQ (AI Image Generated)",
                     badge: "NEW",
                     badgeColor:
-                      "bg-violet-100 text-violet-700 border-violet-200",
+                      "bg-brand-100 text-brand-700 border-brand-200",
                   },
                   {
                     key: "diagram_short_answer",
                     label: "Diagram-Based Short Answer (AI Image Generated)",
                     badge: "NEW",
                     badgeColor:
-                      "bg-violet-100 text-violet-700 border-violet-200",
+                      "bg-brand-100 text-brand-700 border-brand-200",
                   },
                 ].map(({ key, label, badge, badgeColor }) => (
                   <label key={key} className="flex items-center gap-3 cursor-pointer group">
                     <div
                       onClick={() => setQuestionTypes({ ...questionTypes, [key]: !(questionTypes as any)[key] })}
-                      className={`h-5 w-5 rounded-none border-2 flex items-center justify-center transition-all cursor-pointer ${
-                        (questionTypes as any)[key] ? "bg-blue-600 border-blue-600" : "border-gray-300 bg-white"
+                      className={`h-5 w-5 border-2 flex items-center justify-center transition-all cursor-pointer rounded-md ${
+                        (questionTypes as any)[key] ? "bg-brand-600 border-brand-600" : "border-gray-200 bg-white"
                       }`}
                     >
                       {(questionTypes as any)[key] && <CheckCircle size={12} className="text-white" />}
@@ -885,7 +846,7 @@ export default function RecruiterGeneratePage() {
                     <span className="text-xs text-gray-600 group-hover:text-gray-900 transition-colors flex-1">{label}</span>
                     {badge && (
                       <span
-                        className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 border rounded-none ${badgeColor}`}
+                        className={`text-2xs font-medium px-1.5 py-0.5 border rounded-sm ${badgeColor}`}
                       >
                         {badge}
                       </span>
@@ -895,12 +856,12 @@ export default function RecruiterGeneratePage() {
 
                 {(questionTypes.diagram_mcq ||
                   questionTypes.diagram_short_answer) && (
-                  <div className="mt-2 p-3 bg-violet-50 border border-violet-200 rounded-none flex items-start gap-2">
+                  <div className="mt-2 p-3 bg-brand-50 border border-brand-200 flex items-start gap-2 rounded-lg">
                     <ImageIcon
                       size={13}
-                      className="text-violet-600 shrink-0 mt-0.5"
+                      className="text-brand-600 shrink-0 mt-0.5"
                     />
-                    <p className="text-[10px] text-violet-700 font-medium leading-relaxed">
+                    <p className="text-2xs text-brand-700 font-medium leading-relaxed">
                       Diagram questions will automatically generate a relevant
                       educational illustration using AI. Images are saved to
                       Cloudinary when you save the assessment.
@@ -911,7 +872,7 @@ export default function RecruiterGeneratePage() {
             </div>
 
             {generatorError && (
-              <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-none text-xs text-red-600">
+              <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 text-xs text-red-600 rounded-lg">
                 <AlertCircle size={14} className="shrink-0 mt-0.5" />
                 <span>{generatorError}</span>
               </div>
@@ -920,17 +881,17 @@ export default function RecruiterGeneratePage() {
             <button
               type="submit"
               disabled={generatorLoading || !position.trim()}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed py-4 rounded-none font-black text-sm flex items-center justify-center gap-2 transition-all shadow-sm text-white cursor-pointer"
+              className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed py-4 font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow-sm text-white cursor-pointer rounded-lg"
             >
               {generatorLoading ? (
                 <>
-                  <LoaderIcon size={16} className="animate-spin" />
+                  <Spinner size={16} />
                   Compiling Candidate Assessment...
                 </>
               ) : (
                 <>
                   <Zap size={16} />
-                  Execute Gemini Assessment Engine
+                  Generate assessment
                 </>
               )}
             </button>
@@ -938,7 +899,7 @@ export default function RecruiterGeneratePage() {
         </div>
 
         {/* RIGHT: Generated Questions Preview */}
-        <div className="lg:col-span-3 space-y-6 relative h-full overflow-y-auto custom-scrollbar bg-white/20 border border-gray-200 rounded-none px-6 pb-6 space-y-4 shadow-sm backdrop-blur-sm">
+        <div className="lg:col-span-3 space-y-6 relative h-full overflow-y-auto custom-scrollbar bg-white border border-gray-200 px-6 pb-6 space-y-4 shadow-sm rounded-xl">
           
           <div className="flex items-center justify-end no-print border-b absolute border-gray-200 py-4 sticky bg-white z-10">
             {generatedQuestions.length > 0 && (
@@ -946,20 +907,20 @@ export default function RecruiterGeneratePage() {
                 <button
                   type="button"
                   onClick={addQuestion}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-gray-50 text-xs font-bold text-gray-705 border border-gray-300 transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 border border-gray-300 transition-all cursor-pointer"
                 >
                   <Plus size={12} /> Add Question
                 </button>
                 <button
                   onClick={() => openPrintModal("print")}
-                  className="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-none text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer rounded-lg"
                 >
                   <Printer size={13} />
                   <span>Print Template</span>
                 </button>
                 <button
                   onClick={() => openPrintModal("pdf")}
-                  className="bg-white border border-gray-300 hover:bg-gray-50 text-emerald-600 px-4 py-2 rounded-none text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="bg-white border border-gray-300 hover:bg-gray-50 text-emerald-600 px-4 py-2 text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer rounded-lg"
                 >
                   <FileDown size={13} />
                   <span>Export PDF</span>
@@ -967,13 +928,13 @@ export default function RecruiterGeneratePage() {
                 <button
                   type="button"
                   onClick={handleDiscardAssessment}
-                  className="bg-red-50 border border-red-200 hover:bg-red-100 text-red-650 px-4 py-2 rounded-none text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  className="bg-red-50 border border-red-200 hover:bg-red-100 text-red-600 px-4 py-2 text-xs font-medium transition-all flex items-center gap-1.5 shadow-sm cursor-pointer rounded-lg"
                 >
                   <Trash2 size={13} /> Discard
                 </button>
                 <button
                   onClick={() => setShowSaveModal(true)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-none text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  className="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 text-xs font-medium transition-all flex items-center gap-1.5 shadow-sm cursor-pointer rounded-lg"
                 >
                   <Save size={13} />
                   <span>Save Assessment</span>
@@ -981,33 +942,33 @@ export default function RecruiterGeneratePage() {
               </div>
             )}
           </div>
-          <h3 className="text-lg font-extrabold flex items-center gap-2">
-            <Eye size={18} className="text-blue-600" />
-            <span className="text-gray-900 font-extrabold">Assessment Question Board ({generatedQuestions.length} Questions)</span>
+          <h3 className="text-lg font-semibold flex items-center gap-2">
+            <Eye size={18} className="text-brand-600" />
+            <span className="text-gray-900 font-semibold">Assessment Question Board ({generatedQuestions.length} Questions)</span>
           </h3>
 
           {generatorLoading ? (
-            <div className="bg-white border border-gray-200 rounded-none p-16 text-center text-gray-500 h-1/2 flex flex-col items-center justify-start space-y-6 no-print shadow-sm min-h-[350px]">
-              <h3 className="text-lg font-extrabold flex items-center gap-2">
+            <div className="bg-white border border-gray-200 p-16 text-center text-gray-500 h-1/2 flex flex-col items-center justify-start space-y-6 no-print shadow-sm min-h-[350px] rounded-xl">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
                 <TimerIcon/>
-                <span className="text-gray-900 font-extrabold">
+                <span className="text-gray-900 font-semibold">
                   Please Wait, It May Take Few Minutes...
                 </span>
               </h3>
               <Loader variant="inline" message="Compiling candidate assessment..." className="scale-150 py-8" />
               <div className="space-y-2 max-w-md">
-                <p className="text-[10px] font-black uppercase tracking-wider text-blue-600 animate-pulse flex items-end mx-auto justify-center gap-1">
+                <p className="text-2xs font-medium text-brand-600 flex items-end mx-auto justify-center gap-1">
                  <Lightbulb size={18}/> Did you know?
                 </p>
-                <p className="text-xs text-gray-700 leading-relaxed font-bold italic text-center">
+                <p className="text-xs text-gray-700 leading-relaxed font-medium italic text-center">
                   "{currentFact}"
                 </p>
               </div>
             </div>
           ) : generatedQuestions.length === 0 ? (
-            <div className="bg-white/40 border border-dashed border-gray-300 rounded-none p-16 text-center text-gray-500 space-y-2 no-print">
+            <div className="bg-white border border-dashed border-gray-200 p-16 text-center text-gray-500 space-y-2 no-print rounded-xl">
               <FileText size={48} className="mx-auto text-gray-300 mb-2" />
-              <p className="text-sm font-bold text-gray-700">Ready to build your assessment?</p>
+              <p className="text-sm font-medium text-gray-700">Ready to build your assessment?</p>
               <p className="text-xs max-w-sm mx-auto text-gray-500">Fill in the candidate targeting parameters, specify the hiring position, select a generation mode, and execute the generator.</p>
             </div>
           ) : (
@@ -1016,20 +977,20 @@ export default function RecruiterGeneratePage() {
               {/* Manual Question Editing */}
               <div className="space-y-4 no-print">
                 {generatedQuestions.map((q, idx) => (
-                  <div key={q.id} className="bg-white/80 border border-gray-200 rounded-none p-5 space-y-4 relative shadow-sm backdrop-blur-sm">
+                  <div key={q.id} className="bg-white border border-gray-200 p-5 space-y-4 relative shadow-sm rounded-xl">
                     <button
                       onClick={() => removeQuestion(idx)}
-                      className="absolute top-4 right-4 text-gray-400 hover:text-red-600 transition-colors p-1 cursor-pointer"
+                      className="absolute top-4 right-4 text-gray-500 hover:text-red-600 transition-colors p-1 cursor-pointer"
                     >
                       <Trash2 size={14} />
                     </button>
 
-                    <div className="text-xs font-bold uppercase tracking-wider text-blue-600 flex items-center gap-1">
+                    <div className="text-xs font-medium capitalize text-brand-600 flex items-center gap-1">
                       <span>Question #{idx + 1}</span>
                       <span className="text-gray-300">•</span>
                       <span>{q.type.replace(/_/g, " ")}</span>
                       {isDiagramType(q.type) && (
-                        <span className="text-[9px] font-black uppercase bg-violet-100 text-violet-700 border border-violet-200 px-1.5 py-0.5 rounded-none ml-2">
+                        <span className="text-2xs font-medium bg-brand-100 text-brand-700 border border-brand-200 px-1.5 py-0.5 ml-2 rounded-sm">
                           Diagram
                         </span>
                       )}
@@ -1039,9 +1000,9 @@ export default function RecruiterGeneratePage() {
                     {isDiagramType(q.type) && (
                       <div className="space-y-2 print:hidden">
                         {q.imageGenerating ? (
-                          <div className="h-48 bg-gradient-to-r from-violet-50 via-purple-50 to-violet-50 border border-violet-200 rounded-none flex flex-col items-center justify-center gap-3 animate-pulse">
-                            <ImageIcon size={28} className="text-violet-400" />
-                            <p className="text-xs text-violet-600 font-bold">
+                          <div className="h-48 bg-brand-50 border border-brand-200 flex flex-col items-center justify-center gap-3 rounded-lg">
+                            <ImageIcon size={28} className="text-brand-400" />
+                            <p className="text-xs text-brand-600 font-medium">
                               Generating diagram with AI...
                             </p>
                           </div>
@@ -1050,13 +1011,13 @@ export default function RecruiterGeneratePage() {
                             <img
                               src={q.imageUrl}
                               alt={`Diagram for question ${idx + 1}`}
-                              className="w-full max-h-56 object-contain border border-gray-200 rounded-none bg-gray-50"
+                              className="w-full max-h-56 object-contain border border-gray-200 bg-gray-50 rounded-lg"
                             />
                             <div className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                               <button
                                 type="button"
                                 onClick={() => handleRegenerateImage(idx)}
-                                className="bg-white border border-gray-300 text-gray-650 hover:text-violet-600 p-1.5 rounded-none shadow-sm cursor-pointer"
+                                className="bg-white border border-gray-300 text-gray-600 hover:text-brand-600 p-1.5 shadow-sm cursor-pointer rounded-lg"
                                 title="Re-generate with AI"
                               >
                                 <RefreshCw size={11} />
@@ -1069,27 +1030,27 @@ export default function RecruiterGeneratePage() {
                                     [idx]: true,
                                   }))
                                 }
-                                className="bg-white border border-gray-300 text-gray-650 hover:text-blue-600 p-1.5 rounded-none shadow-sm cursor-pointer"
+                                className="bg-white border border-gray-300 text-gray-600 hover:text-brand-600 p-1.5 shadow-sm cursor-pointer rounded-lg"
                                 title="Edit Image URL or File"
                               >
                                 <Edit2 size={11} />
                               </button>
                             </div>
                             {q.imagePending && (
-                              <div className="absolute bottom-2 left-2 bg-amber-50 border border-amber-200 text-amber-700 text-[9px] font-black px-2 py-1 rounded-none uppercase tracking-wider font-bold">
+                              <div className="absolute bottom-2 left-2 bg-amber-50 border border-amber-200 text-amber-700 text-2xs font-medium px-2 py-1 rounded-sm">
                                 Will upload to Cloudinary on Save
                               </div>
                             )}
                           </div>
                         ) : (
-                          <div className="border border-dashed border-violet-300 p-6 flex flex-col gap-3 bg-violet-50/10">
+                          <div className="border border-dashed border-brand-300 p-6 flex flex-col gap-3 bg-brand-50/10 rounded-xl">
                             <div className="flex justify-between items-center">
                               <div className="flex items-center gap-1.5">
                                 <ImageIcon
                                   size={22}
-                                  className="text-violet-400"
+                                  className="text-brand-400"
                                 />
-                                <p className="text-xs text-violet-600 font-bold">
+                                <p className="text-xs text-brand-600 font-medium">
                                   {q.imageUrl
                                     ? "Modify Diagram Image"
                                     : "No image generated"}
@@ -1104,14 +1065,14 @@ export default function RecruiterGeneratePage() {
                                       [idx]: false,
                                     }))
                                   }
-                                  className="text-[10px] uppercase font-black tracking-wider text-red-650 hover:text-red-800 transition-colors cursor-pointer font-bold"
+                                  className="text-2xs font-medium text-red-600 hover:text-red-800 transition-colors cursor-pointer"
                                 >
                                   Cancel Edit
                                 </button>
                               )}
                             </div>
                             <div className="space-y-1.5">
-                              <label className="text-[9px] font-black uppercase tracking-wider text-gray-400 block font-bold">
+                              <label className="text-2xs font-medium text-gray-500 block">
                                 Backup image / Custom image
                               </label>
                               <div className="flex gap-2">
@@ -1143,10 +1104,10 @@ export default function RecruiterGeneratePage() {
                                     }
                                     setGeneratedQuestions(updated);
                                   }}
-                                  className="flex-1 bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-955 font-bold outline-none focus:border-blue-600"
+                                  className="flex-1 bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-900 font-medium outline-none focus:border-brand-600 rounded-lg"
                                 />
                                 <label
-                                  className="bg-white border border-gray-300 text-gray-650 hover:text-blue-600 px-3 py-1.5 rounded-none shadow-sm cursor-pointer flex items-center gap-1 text-xs font-bold animate-in duration-200"
+                                  className="bg-white border border-gray-200 text-gray-600 hover:text-brand-600 px-3 py-1.5 shadow-sm cursor-pointer flex items-center gap-1 text-xs font-medium animate-in duration-200 rounded-xl"
                                   title="Upload custom image"
                                 >
                                   <UploadCloud size={14} />
@@ -1169,7 +1130,7 @@ export default function RecruiterGeneratePage() {
                     )}
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-bold uppercase text-gray-400">Question Text</label>
+                      <label className="text-2xs font-medium text-gray-500">Question Text</label>
                       <input
                         type="text" value={q.question}
                         onChange={(e) => {
@@ -1177,7 +1138,7 @@ export default function RecruiterGeneratePage() {
                           updated[idx].question = e.target.value;
                           setGeneratedQuestions(updated);
                         }}
-                        className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-gray-900 focus:border-blue-600 outline-none"
+                        className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-900 focus:border-brand-600 outline-none rounded-lg"
                       />
                     </div>
 
@@ -1185,7 +1146,7 @@ export default function RecruiterGeneratePage() {
                       <div className="grid grid-cols-2 gap-3 pl-4">
                         {q.options.map((opt, oIdx) => (
                           <div key={oIdx} className="space-y-1">
-                            <label className="text-[9px] font-bold uppercase text-gray-400">Option {String.fromCharCode(65 + oIdx)}</label>
+                            <label className="text-2xs font-medium text-gray-500">Option {String.fromCharCode(65 + oIdx)}</label>
                             <input
                               type="text" value={opt}
                               onChange={(e) => {
@@ -1193,7 +1154,7 @@ export default function RecruiterGeneratePage() {
                                 updated[idx].options[oIdx] = e.target.value;
                                 setGeneratedQuestions(updated);
                               }}
-                              className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-800 focus:border-blue-600 outline-none"
+                              className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-800 focus:border-brand-600 outline-none rounded-lg"
                             />
                           </div>
                         ))}
@@ -1202,7 +1163,7 @@ export default function RecruiterGeneratePage() {
 
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-gray-400">Correct Answer</label>
+                        <label className="text-2xs font-medium text-gray-500">Correct Answer</label>
                         {q.type === "true_false" ? (
                           <select
                             value={q.correctAnswer}
@@ -1211,7 +1172,7 @@ export default function RecruiterGeneratePage() {
                               updated[idx].correctAnswer = e.target.value;
                               setGeneratedQuestions(updated);
                             }}
-                            className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-900 focus:border-blue-600 outline-none font-bold"
+                            className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-900 focus:border-brand-600 outline-none font-medium rounded-lg"
                           >
                             <option value="True">True</option>
                             <option value="False">False</option>
@@ -1224,13 +1185,13 @@ export default function RecruiterGeneratePage() {
                               updated[idx].correctAnswer = e.target.value;
                               setGeneratedQuestions(updated);
                             }}
-                            className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-emerald-600 focus:border-blue-600 outline-none font-bold"
+                            className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-emerald-600 focus:border-brand-600 outline-none font-medium rounded-lg"
                           />
                         )}
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-gray-400">AI Grading Explanation</label>
+                        <label className="text-2xs font-medium text-gray-500">AI Grading Explanation</label>
                         <input
                            type="text" value={q.explanation || ""}
                           onChange={(e) => {
@@ -1238,7 +1199,7 @@ export default function RecruiterGeneratePage() {
                             updated[idx].explanation = e.target.value;
                             setGeneratedQuestions(updated);
                           }}
-                          className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-600 focus:border-blue-600 outline-none"
+                          className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-600 focus:border-brand-600 outline-none rounded-lg"
                         />
                       </div>
                     </div>
@@ -1249,17 +1210,17 @@ export default function RecruiterGeneratePage() {
               {/* Add Custom Question Form */}
               <div className="no-print border-t border-gray-200 pt-4">
                 {newQuestionForm ? (
-                  <div className="bg-white/80 border border-gray-300 rounded-none p-5 space-y-4 shadow-sm backdrop-blur-sm">
+                  <div className="bg-white border border-gray-200 p-5 space-y-4 shadow-sm rounded-xl">
                     <div className="flex justify-between items-center">
-                      <h4 className="text-xs font-bold text-blue-600 uppercase tracking-wider">New Assessment Question Draft</h4>
-                      <button onClick={() => setNewQuestionForm(null)} className="text-gray-400 hover:text-red-600 cursor-pointer">
+                      <h4 className="text-xs font-semibold text-brand-600">New Assessment Question Draft</h4>
+                      <button onClick={() => setNewQuestionForm(null)} className="text-gray-500 hover:text-red-600 cursor-pointer">
                         <X size={14} />
                       </button>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-gray-400 uppercase">Question Type</label>
+                        <label className="text-2xs font-medium text-gray-500">Question Type</label>
                         <select
                           value={newQuestionForm.type}
                           onChange={(e) => {
@@ -1284,7 +1245,7 @@ export default function RecruiterGeneratePage() {
                                 : false,
                             });
                           }}
-                          className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-gray-900 focus:border-blue-600 outline-none"
+                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-900 focus:border-brand-600 outline-none rounded-lg"
                         >
                           <option value="multiple_choice">Multiple Choice (MCQ)</option>
                           <option value="true_false">True / False</option>
@@ -1295,11 +1256,11 @@ export default function RecruiterGeneratePage() {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-gray-400 uppercase">Question Text</label>
+                        <label className="text-2xs font-medium text-gray-500">Question Text</label>
                         <input
                           type="text" value={newQuestionForm.question}
                           onChange={(e) => setNewQuestionForm({ ...newQuestionForm, question: e.target.value })}
-                          className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-gray-900 focus:border-blue-600 outline-none"
+                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-900 focus:border-brand-600 outline-none rounded-lg"
                         />
                       </div>
                     </div>
@@ -1307,17 +1268,17 @@ export default function RecruiterGeneratePage() {
                     {/* Diagram image upload for manual question */}
                     {isDiagramType(newQuestionForm.type) && (
                       <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-gray-400 uppercase flex items-center gap-1.5">
-                          <ImageIcon size={11} className="text-violet-600" />{" "}
+                        <label className="text-2xs font-medium text-gray-500 flex items-center gap-1.5">
+                          <ImageIcon size={11} className="text-brand-600" />{" "}
                           Diagram Image
-                          <span className="text-gray-400 normal-case font-normal">
+                          <span className="text-gray-500 normal-case font-normal">
                             (upload or generate)
                           </span>
                         </label>
 
                         {newQuestionForm.type === "diagram_mcq" && (
-                          <div className="space-y-1.5 border border-gray-150 p-3 bg-gray-50/50">
-                            <label className="text-[9px] font-black uppercase tracking-wider text-gray-500 block">
+                          <div className="space-y-1.5 border border-gray-200 p-3 bg-gray-50 rounded-lg">
+                            <label className="text-2xs font-medium text-gray-500 block">
                               Backup image (optional)
                             </label>
                             <input
@@ -1348,7 +1309,7 @@ export default function RecruiterGeneratePage() {
                                   });
                                 }
                               }}
-                              className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-950 font-bold outline-none focus:border-blue-600"
+                              className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-900 font-medium outline-none focus:border-brand-600 rounded-lg"
                             />
                           </div>
                         )}
@@ -1358,9 +1319,9 @@ export default function RecruiterGeneratePage() {
                             <img
                               src={newQuestionForm.imageUrl}
                               alt="Diagram preview"
-                              className="w-full max-h-40 object-contain border border-violet-200 rounded-none bg-violet-50/30"
+                              className="w-full max-h-40 object-contain border border-brand-200 bg-brand-50/30 rounded-lg"
                             />
-                            <label className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 bg-white border border-gray-300 text-gray-650 hover:text-blue-600 p-1.5 rounded-none shadow-sm cursor-pointer transition-opacity">
+                            <label className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 bg-white border border-gray-200 text-gray-600 hover:text-brand-600 p-1.5 shadow-sm cursor-pointer transition-opacity rounded-xl">
                               <UploadCloud size={11} />
                               <input
                                 type="file"
@@ -1374,15 +1335,15 @@ export default function RecruiterGeneratePage() {
                             </label>
                           </div>
                         ) : (
-                          <label className="border-2 border-dashed border-violet-300 hover:border-violet-500 rounded-none p-5 flex flex-col items-center gap-2 bg-violet-50/30 cursor-pointer transition-colors">
+                          <label className="border-2 border-dashed border-brand-300 hover:border-brand-500 p-5 flex flex-col items-center gap-2 bg-brand-50/30 cursor-pointer transition-colors rounded-xl">
                             <UploadCloud
                               size={20}
-                              className="text-violet-400"
+                              className="text-brand-400"
                             />
-                            <p className="text-xs text-violet-600 font-bold">
+                            <p className="text-xs text-brand-600 font-medium">
                               Upload diagram image
                             </p>
-                            <p className="text-[10px] text-gray-400">
+                            <p className="text-2xs text-gray-500">
                               PNG, JPG, GIF, WebP
                             </p>
                             <input
@@ -1404,7 +1365,7 @@ export default function RecruiterGeneratePage() {
                       <div className="grid grid-cols-2 gap-3 pl-4">
                         {newQuestionForm.options.map((opt: string, oIdx: number) => (
                           <div key={oIdx} className="space-y-1">
-                            <label className="text-[9px] font-bold text-gray-500 uppercase">Option {String.fromCharCode(65 + oIdx)}</label>
+                            <label className="text-2xs font-medium text-gray-500">Option {String.fromCharCode(65 + oIdx)}</label>
                             <input
                               type="text" value={opt}
                               onChange={(e) => {
@@ -1412,7 +1373,7 @@ export default function RecruiterGeneratePage() {
                                 newOpts[oIdx] = e.target.value;
                                 setNewQuestionForm({ ...newQuestionForm, options: newOpts });
                               }}
-                              className="w-full bg-white border border-gray-300 rounded-none px-3 py-1.5 text-xs text-gray-800 focus:border-blue-600 outline-none"
+                              className="w-full bg-white border border-gray-300 px-3 py-1.5 text-xs text-gray-800 focus:border-brand-600 outline-none rounded-lg"
                             />
                           </div>
                         ))}
@@ -1421,12 +1382,12 @@ export default function RecruiterGeneratePage() {
 
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-gray-400 uppercase">Correct Answer Value</label>
+                        <label className="text-2xs font-medium text-gray-500">Correct Answer Value</label>
                         {newQuestionForm.type === "true_false" ? (
                           <select
                             value={newQuestionForm.correctAnswer}
                             onChange={(e) => setNewQuestionForm({ ...newQuestionForm, correctAnswer: e.target.value })}
-                            className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-gray-900 focus:border-blue-600 outline-none font-bold"
+                            className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-900 focus:border-brand-600 outline-none font-medium rounded-lg"
                           >
                             <option value="True">True</option>
                             <option value="False">False</option>
@@ -1435,29 +1396,29 @@ export default function RecruiterGeneratePage() {
                           <input
                             type="text" value={newQuestionForm.correctAnswer}
                             onChange={(e) => setNewQuestionForm({ ...newQuestionForm, correctAnswer: e.target.value })}
-                            className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-emerald-600 focus:border-blue-600 outline-none font-bold"
+                            className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-emerald-600 focus:border-brand-600 outline-none font-medium rounded-lg"
                             placeholder={newQuestionForm.type === "multiple_choice" ? "Exact option text" : "Target baseline keyword"}
                           />
                         )}
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-gray-400 uppercase">AI Grading Explanation</label>
+                        <label className="text-2xs font-medium text-gray-500">AI Grading Explanation</label>
                         <input
                           type="text" value={newQuestionForm.explanation}
                           onChange={(e) => setNewQuestionForm({ ...newQuestionForm, explanation: e.target.value })}
-                          className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-gray-600 focus:border-blue-600 outline-none"
+                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-600 focus:border-brand-600 outline-none rounded-lg"
                         />
                       </div>
                     </div>
 
                     {newQuestionError && (
-                      <p className="text-xs text-red-600 font-bold">{newQuestionError}</p>
+                      <p className="text-xs text-red-600 font-medium">{newQuestionError}</p>
                     )}
 
                     <button
                       onClick={saveNewQuestion}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-none text-xs transition-all shadow-sm cursor-pointer"
+                      className="bg-brand-600 hover:bg-brand-700 text-white font-medium px-4 py-2 text-xs transition-all shadow-sm cursor-pointer rounded-lg"
                     >
                       Insert Question
                     </button>
@@ -1465,7 +1426,7 @@ export default function RecruiterGeneratePage() {
                 ) : (
                   <button
                     onClick={addQuestion}
-                    className="w-full bg-white hover:bg-gray-50 text-blue-600 border border-gray-300 py-3 rounded-none font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                    className="w-full bg-white hover:bg-gray-50 text-brand-600 border border-gray-300 py-3 font-medium text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer rounded-lg"
                   >
                     <Plus size={14} /> Add Custom Question
                   </button>
@@ -1473,10 +1434,10 @@ export default function RecruiterGeneratePage() {
               </div>
 
               {/* Print-Only Pure Layout */}
-              <div className="print-only-layout hidden print:block bg-white text-black p-8 font-sans space-y-6">
+              <div className="print-only-layout hidden print:block bg-white text-gray-900 p-8 space-y-6">
                 <div className="border-b-2 border-black pb-4 text-center">
-                  <h1 className="text-2xl font-black">{printConfig.schoolName}</h1>
-                  <h2 className="text-lg font-bold mt-1">{printConfig.assessmentName}</h2>
+                  <h1 className="text-2xl font-semibold">{printConfig.schoolName}</h1>
+                  <h2 className="text-lg font-semibold mt-1">{printConfig.assessmentName}</h2>
                   <div className="grid grid-cols-2 text-left text-xs gap-x-8 gap-y-1 max-w-xl mx-auto mt-4">
                     <p><strong>Position:</strong> {printConfig.position}</p>
                     <p><strong>Department:</strong> {printConfig.department || "General"}</p>
@@ -1490,7 +1451,7 @@ export default function RecruiterGeneratePage() {
                 <div className="space-y-6 pt-4">
                   {generatedQuestions.map((q, idx) => (
                     <div key={q.id} className="space-y-2">
-                      <p className="font-bold text-sm">{idx + 1}. {q.question}</p>
+                      <p className="font-medium text-sm">{idx + 1}. {q.question}</p>
                       
                       {q.imageUrl &&
                         !q.imageGenerating &&
@@ -1511,11 +1472,11 @@ export default function RecruiterGeneratePage() {
                       )}
 
                       {q.type === "true_false" && (
-                        <p className="pl-4 text-xs font-bold text-slate-600">Option: True / False</p>
+                        <p className="pl-4 text-xs font-medium text-gray-600">Option: True / False</p>
                       )}
 
                       {printConfig.includeAnswers && (
-                        <div className="border-t border-slate-200 mt-2 pt-1 text-[11px] text-slate-600">
+                        <div className="border-t border-gray-200 mt-2 pt-1 text-2xs text-gray-600">
                           <p><strong>Key Answer:</strong> {q.correctAnswer}</p>
                           {q.explanation && <p><strong>Rationale:</strong> {q.explanation}</p>}
                         </div>
@@ -1532,17 +1493,17 @@ export default function RecruiterGeneratePage() {
 
       {/* Save Template Modal */}
       {showSaveModal && (
-        <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 no-print animate-in fade-in duration-200">
-          <div className="bg-white border border-gray-200 rounded-none p-8 max-w-md w-full space-y-6 shadow-2xl">
+        <div className="fixed inset-0 bg-gray-900/60 flex items-center justify-center z-50 p-4 no-print animate-in fade-in duration-200">
+          <div className="bg-white border border-gray-200 p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto space-y-6 shadow-lg rounded-xl">
             <div className="flex justify-between items-center">
-              <h3 className="text-lg font-extrabold text-gray-900">Save Assessment Template</h3>
-              <button onClick={() => setShowSaveModal(false)} className="text-gray-400 hover:text-gray-600 transition-colors cursor-pointer">
+              <h3 className="text-lg font-semibold text-gray-900">Save Assessment Template</h3>
+              <button onClick={() => setShowSaveModal(false)} className="text-gray-500 hover:text-gray-600 transition-colors cursor-pointer">
                 <X size={18} />
               </button>
             </div>
 
             {generatedQuestions.some((q) => q.imagePending) && (
-              <div className="flex items-start gap-2 p-3 bg-violet-50 border border-violet-200 rounded-none text-xs text-violet-750 font-bold">
+              <div className="flex items-start gap-2 p-3 bg-brand-50 border border-brand-200 text-xs text-brand-700 font-medium rounded-lg">
                 <ImageIcon size={13} className="shrink-0 mt-0.5" />
                 <span>
                   <strong>
@@ -1554,7 +1515,7 @@ export default function RecruiterGeneratePage() {
             )}
 
             {saveError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-none text-xs text-red-600 flex items-center gap-2">
+              <div className="p-3 bg-red-50 border border-red-200 text-xs text-red-600 flex items-center gap-2 rounded-lg">
                 <AlertCircle size={16} />
                 <span>{saveError}</span>
               </div>
@@ -1562,40 +1523,30 @@ export default function RecruiterGeneratePage() {
 
             <form onSubmit={handleSaveAssessment} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">Assessment Title</label>
+                <label className="text-2xs font-medium text-gray-500 block">Assessment Title</label>
                 <input
                   type="text" required value={assessmentTitle}
                   onChange={(e) => setAssessmentTitle(e.target.value)}
-                  className="w-full bg-white border border-gray-300 rounded-none px-4 py-2.5 text-xs text-gray-900 focus:border-blue-600 outline-none"
+                  className="w-full bg-white border border-gray-300 px-4 py-2.5 text-xs text-gray-900 focus:border-brand-600 outline-none rounded-lg"
                   placeholder="e.g. Physics Lecturer Selection Exam"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">Allowed Duration (Minutes)</label>
+                <label className="text-2xs font-medium text-gray-500 block">Allowed Duration (Minutes)</label>
                 <input
                   type="number" required value={duration}
                   onChange={(e) => setDuration(parseInt(e.target.value))}
-                  className="w-full bg-white border border-gray-300 rounded-none px-4 py-2.5 text-xs text-gray-900 focus:border-blue-600 outline-none"
+                  className="w-full bg-white border border-gray-300 px-4 py-2.5 text-xs text-gray-900 focus:border-brand-600 outline-none rounded-lg"
                   min={5} max={180}
                 />
               </div>
 
-              <label className="flex items-center gap-3 cursor-pointer group pt-2">
-                <div
-                  onClick={() => setIsPublic(!isPublic)}
-                  className={`h-5 w-5 rounded-none border-2 flex items-center justify-center transition-all cursor-pointer ${
-                    isPublic ? "bg-blue-600 border-blue-600" : "border-gray-300 bg-white"
-                  }`}
-                >
-                  {isPublic && <CheckCircle size={12} className="text-white" />}
-                </div>
-                <span className="text-xs text-gray-600 group-hover:text-gray-900 transition-colors">Save as public template (visible to other HR accounts)</span>
-              </label>
+              <SharingField panel="recruitment" value={sharing} onChange={setSharing} />
 
               <button
                 type="submit" disabled={saveLoading}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-none text-xs transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                className="w-full bg-brand-600 hover:bg-brand-700 text-white font-medium py-3.5 text-xs transition-all shadow-sm disabled:opacity-50 cursor-pointer rounded-lg"
               >
                 {saveLoading ? "Registering Template..." : "Confirm & Save Template"}
               </button>
@@ -1606,19 +1557,19 @@ export default function RecruiterGeneratePage() {
 
       {/* Print / Export Config Modal */}
       {showPrintConfigModal && (
-        <div className="fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print animate-in fade-in duration-200">
-          <div className="bg-white border border-gray-200 w-full max-w-lg rounded-none p-8 space-y-6 shadow-2xl overflow-y-auto max-h-[90vh]">
+        <div className="fixed inset-0 z-50 bg-gray-900/60 flex items-center justify-center p-4 no-print animate-in fade-in duration-200">
+          <div className="bg-white border border-gray-200 w-full max-w-lg p-8 space-y-6 shadow-lg overflow-y-auto max-h-[90vh] rounded-xl">
             <div className="flex items-center justify-between border-b border-gray-200 pb-3">
               <div>
-                <h3 className="text-lg font-black text-gray-900">
+                <h3 className="text-lg font-semibold text-gray-900">
                   {activePrintMode === "pdf" ? "Export Assessment as PDF" : "Print Assessment Exam"}
                 </h3>
-                <p className="text-[10px] text-gray-500 mt-0.5">Configure exam print layout fields</p>
+                <p className="text-2xs text-gray-500 mt-0.5">Configure exam print layout fields</p>
               </div>
               <button
                 onClick={() => setShowPrintConfigModal(false)}
                 type="button"
-                className="p-2 hover:bg-gray-100 rounded-none text-gray-400 transition-colors cursor-pointer"
+                className="p-2 hover:bg-gray-100 text-gray-500 transition-colors cursor-pointer rounded-lg"
               >
                 <X size={16} />
               </button>
@@ -1626,7 +1577,7 @@ export default function RecruiterGeneratePage() {
             
             {/* Format Choice: Questions Only vs With Answer Key */}
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">
+              <label className="text-2xs font-medium text-gray-500 block">
                 Answer Key Option
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -1638,9 +1589,9 @@ export default function RecruiterGeneratePage() {
                     key={label}
                     onClick={() => setPrintConfig({ ...printConfig, includeAnswers: value })}
                     type="button"
-                    className={`py-2.5 px-4 rounded-none border text-center font-bold transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2.5 px-4 border text-center font-medium transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer rounded-lg ${
                       printConfig.includeAnswers === value
-                        ? "bg-blue-50 border-blue-200 text-blue-600 shadow-sm"
+                        ? "bg-brand-50 border-brand-200 text-brand-600 shadow-sm"
                         : "bg-white border-gray-200 text-gray-500 hover:border-gray-300"
                     }`}
                   >
@@ -1655,50 +1606,40 @@ export default function RecruiterGeneratePage() {
             <div className="space-y-4">
               {/* Assessment Name */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">Assessment Title</label>
+                <label className="text-2xs font-medium text-gray-500 block">Assessment Title</label>
                 <input
                   type="text"
                   value={printConfig.assessmentName}
                   onChange={(e) => setPrintConfig({ ...printConfig, assessmentName: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                  className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                 />
               </div>
 
               {/* School Name select dropdown */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">Target Institution / School</label>
-                <select
-                  value={printConfig.schoolName}
-                  onChange={(e) => setPrintConfig({ ...printConfig, schoolName: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
-                >
-                  {allschoolsdata.map((school) => (
-                    <option key={school.id} value={school.name}>
-                      {school.name}
-                    </option>
-                  ))}
-                </select>
+                <label className="text-2xs font-medium text-gray-500 block">Target Institution / School</label>
+                <CampusSelect value={printConfig.schoolName} onChange={(schoolName) => setPrintConfig({ ...printConfig, schoolName })} extra={GROUP_NAME} />
               </div>
 
               {/* Position & Department */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">Position</label>
+                  <label className="text-2xs font-medium text-gray-500 block">Position</label>
                   <input
                     type="text"
                     value={printConfig.position}
                     onChange={(e) => setPrintConfig({ ...printConfig, position: e.target.value })}
-                    className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                    className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">Department</label>
+                  <label className="text-2xs font-medium text-gray-500 block">Department</label>
                   <input
                     type="text"
                     value={printConfig.department}
                     onChange={(e) => setPrintConfig({ ...printConfig, department: e.target.value })}
-                    className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                    className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                   />
                 </div>
               </div>
@@ -1708,21 +1649,21 @@ export default function RecruiterGeneratePage() {
                 {/* Left Column: Date & Day Stack */}
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">Date</label>
+                    <label className="text-2xs font-medium text-gray-500 block">Date</label>
                     <input
                       type="text"
                       value={printConfig.date}
                       onChange={(e) => setPrintConfig({ ...printConfig, date: e.target.value })}
-                      className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                      className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">Day</label>
+                    <label className="text-2xs font-medium text-gray-500 block">Day</label>
                     <input
                       type="text"
                       value={printConfig.day}
                       onChange={(e) => setPrintConfig({ ...printConfig, day: e.target.value })}
-                      className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                      className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                     />
                   </div>
                 </div>
@@ -1730,21 +1671,21 @@ export default function RecruiterGeneratePage() {
                 {/* Right Column: Classification & Duration Stack */}
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">Classification</label>
+                    <label className="text-2xs font-medium text-gray-500 block">Classification</label>
                     <input
                       type="text"
                       value={printConfig.classification}
                       onChange={(e) => setPrintConfig({ ...printConfig, classification: e.target.value })}
-                      className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                      className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">Duration</label>
+                    <label className="text-2xs font-medium text-gray-500 block">Duration</label>
                     <input
                       type="text"
                       value={printConfig.duration}
                       onChange={(e) => setPrintConfig({ ...printConfig, duration: e.target.value })}
-                      className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                      className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                     />
                   </div>
                 </div>
@@ -1752,15 +1693,15 @@ export default function RecruiterGeneratePage() {
 
               {/* Generated By */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 block flex justify-between">
+                <label className="text-2xs font-medium text-gray-500 block flex justify-between">
                   <span>Supervised / Generated By</span>
-                  <span className="text-[8px] text-gray-400 font-normal">Optional</span>
+                  <span className="text-2xs text-gray-500 font-normal">Optional</span>
                 </label>
                 <input
                   type="text"
                   value={printConfig.generatedBy}
                   onChange={(e) => setPrintConfig({ ...printConfig, generatedBy: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-blue-600 font-bold"
+                  className="w-full bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg"
                 />
               </div>
             </div>
@@ -1770,7 +1711,7 @@ export default function RecruiterGeneratePage() {
               <button
                 type="button"
                 onClick={() => setShowPrintConfigModal(false)}
-                className="flex-1 bg-gray-100 hover:bg-gray-200 py-3 rounded-none font-bold text-xs text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
+                className="flex-1 bg-gray-100 hover:bg-gray-200 py-3 font-medium text-xs text-gray-600 hover:text-gray-900 transition-colors cursor-pointer rounded-lg"
               >
                 Cancel
               </button>
@@ -1783,12 +1724,12 @@ export default function RecruiterGeneratePage() {
                   onClick={() => {
                     setTimeout(() => setShowPrintConfigModal(false), 500);
                   }}
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 shadow-sm py-3 rounded-none font-bold text-xs flex items-center justify-center gap-1.5 transition-all text-white no-underline text-center cursor-pointer"
+                  className="flex-1 bg-brand-600 hover:bg-brand-700 shadow-sm py-3 font-medium text-xs flex items-center justify-center gap-1.5 transition-all text-white no-underline text-center cursor-pointer rounded-xl"
                 >
                   {({ loading, error }) => (
                     loading ? (
                       <>
-                        <LoaderIcon size={13} className="animate-spin" />
+                        <Spinner size={13} />
                         Generating...
                       </>
                     ) : error ? (
@@ -1805,7 +1746,7 @@ export default function RecruiterGeneratePage() {
                 <button
                   onClick={handlePrint}
                   type="button"
-                  className="flex-1 py-3 rounded-none font-bold text-xs flex items-center justify-center gap-1.5 transition-all text-white bg-blue-600 hover:bg-blue-700 shadow-sm cursor-pointer"
+                  className="flex-1 py-3 font-medium text-xs flex items-center justify-center gap-1.5 transition-all text-white bg-brand-600 hover:bg-brand-700 shadow-sm cursor-pointer rounded-lg"
                 >
                   <Printer size={13} />
                   Print Exam

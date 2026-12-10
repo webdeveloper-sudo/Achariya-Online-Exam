@@ -5,10 +5,13 @@ import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft, Edit, Save, X, Printer, Globe, Lock, BookOpen, Clock,
-  Trash2, AlertCircle, Loader as LoaderIcon, CheckCircle, Plus,
+  Trash2, AlertCircle, CheckCircle, Plus,
   Play, ChevronDown, ChevronUp, Trophy, Users, Calendar, Award, GripVertical, School, Briefcase
 } from "lucide-react";
-import Loader from "@/components/Loader";
+import { ShareButton, ShareDialog, SharingBadge } from "@/components/CampusFields";
+import ExportPdfButton from "@/components/ExportPdfButton";
+import type { Sharing } from "@/lib/sharing";
+import Loader, { Spinner } from "@/components/Loader";
 import PaperAssessmentView from "@/components/paper/PaperAssessmentView";
 
 interface Question {
@@ -79,7 +82,7 @@ export default function RecruitmentAssessmentDetailPage() {
     const t = localStorage.getItem("recruiterToken");
     const u = localStorage.getItem("recruiterUser");
     if (!t || !u) {
-      router.push("/recruitment/login");
+      router.push("/admin");
       return;
     }
     setToken(t);
@@ -153,6 +156,7 @@ export default function RecruitmentAssessmentDetailPage() {
     }
   };
 
+  const [askSharing, setAskSharing] = useState(false);
   const startEdit = () => {
     if (!assessment) return;
     setEditForm({
@@ -176,8 +180,9 @@ export default function RecruitmentAssessmentDetailPage() {
     setNewQuestionError(null);
   };
 
-  const handleSave = async () => {
+  const handleSave = async (sharing: Sharing) => {
     if (!editForm) return;
+    setAskSharing(false);
     setSaving(true);
     setSaveError(null);
     try {
@@ -187,7 +192,7 @@ export default function RecruitmentAssessmentDetailPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify(editForm),
+        body: JSON.stringify({ ...editForm, ...sharing }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -322,7 +327,7 @@ export default function RecruitmentAssessmentDetailPage() {
       <Link href="/recruitment/assessments" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 transition-colors">
         <ArrowLeft size={16} /> Back to Repository
       </Link>
-      <div className="bg-red-50 border border-red-200 rounded-none p-6 text-red-600 flex items-center gap-3 shadow-sm">
+      <div className="bg-red-50 border border-red-200 p-6 text-red-600 flex items-center gap-3 shadow-sm rounded-xl">
         <AlertCircle size={20} />
         <p>{error || "Assessment not found."}</p>
       </div>
@@ -342,7 +347,7 @@ export default function RecruitmentAssessmentDetailPage() {
           onHost={handleHostAssessment}
           onDelete={handleDelete}
           sessions={conductedSessions}
-          onSaved={(p) => setAssessment({ ...(assessment as any), paper: p, title: p.title, duration: p.durationMin })}
+          onSaved={(p, updated) => setAssessment({ ...(assessment as any), ...updated, paper: p, title: p.title, duration: p.durationMin })}
         />
       </>
     );
@@ -358,31 +363,28 @@ export default function RecruitmentAssessmentDetailPage() {
         }
       `}</style>
 
+      {askSharing && <ShareDialog panel="recruitment" assessment={assessment} onClose={() => setAskSharing(false)} onConfirm={handleSave} />}
+
       <div className="p-8 space-y-6 animate-in fade-in slide-in-from-bottom duration-300 print-page text-gray-900">
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print border-b border-gray-200 pb-5">
           <div className="flex items-center gap-3">
             <Link
               href="/recruitment/assessments"
-              className="p-2.5 bg-white border border-gray-300 rounded-none hover:bg-gray-50 text-gray-650 hover:text-gray-900 transition-colors cursor-pointer"
+              className="p-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-600 hover:text-gray-900 transition-colors cursor-pointer rounded-lg"
             >
               <ArrowLeft size={16} />
             </Link>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-2xl font-black text-gray-900">{isEditMode ? editForm?.title : assessment.title}</h2>
+                <h2 className="text-2xl font-semibold text-gray-900">{isEditMode ? editForm?.title : assessment.title}</h2>
                 {(assessment as any).format === 2 && (
-                  <p className="mt-1 text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2 py-1 inline-flex items-center gap-2">
+                  <p className="mt-1 text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2 py-1 inline-flex items-center gap-2 rounded-sm">
                     Structured paper (sections, passages, audio). Edit it in the Paper Builder — changes made here are not used in tests.
-                    <button onClick={() => router.push(`/recruitment/paper-builder?id=${assessment.id}`)} className="font-bold underline cursor-pointer">Open in Paper Builder</button>
+                    <button onClick={() => router.push(`/recruitment/paper-builder?id=${assessment.id}`)} className="font-medium underline cursor-pointer">Open in Paper Builder</button>
                   </p>
                 )}
-                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-none text-[10px] font-bold ${
-                  assessment.isPublic ? "bg-blue-50 text-blue-600 border border-blue-100" : "bg-gray-100 text-gray-600 border border-gray-200"
-                }`}>
-                  {assessment.isPublic ? <Globe size={9} /> : <Lock size={9} />}
-                  {assessment.isPublic ? "Public" : "Private"}
-                </span>
+                <SharingBadge panel="recruitment" assessment={assessment} />
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
                 Generated by {assessment.generatedBy} · {new Date(assessment.createdAt).toLocaleDateString()}
@@ -396,17 +398,17 @@ export default function RecruitmentAssessmentDetailPage() {
                 <button
                   onClick={handleHostAssessment}
                   disabled={hosting}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-none bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-xs font-bold text-white shadow-sm transition-all cursor-pointer border border-blue-600"
+                  className="flex items-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-xs font-medium text-white shadow-sm transition-all cursor-pointer border border-brand-600 rounded-lg"
                 >
-                  {hosting ? <LoaderIcon size={13} className="animate-spin" /> : <Play size={13} />}
+                  {hosting ? <Spinner size={13} /> : <Play size={13} />}
                   Host Live Room
                 </button>
                 {isOwner && (
                   <>
-                    <button onClick={startEdit} className="flex items-center gap-1.5 px-4 py-2 rounded-none bg-white hover:bg-gray-50 border border-gray-300 text-xs font-bold text-gray-700 transition-all cursor-pointer">
+                    <button onClick={startEdit} className="flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-gray-50 border border-gray-300 text-xs font-medium text-gray-700 transition-all cursor-pointer rounded-lg">
                       <Edit size={13} /> Edit Template
                     </button>
-                    <button onClick={handleDelete} className="flex items-center gap-1.5 px-4 py-2 rounded-none bg-white hover:bg-red-50 border border-gray-300 hover:border-red-300 text-xs font-bold text-red-650 transition-all cursor-pointer">
+                    <button onClick={handleDelete} className="flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-red-50 border border-gray-300 hover:border-red-300 text-xs font-medium text-red-600 transition-all cursor-pointer rounded-lg">
                       <Trash2 size={13} /> Delete
                     </button>
                   </>
@@ -415,24 +417,28 @@ export default function RecruitmentAssessmentDetailPage() {
             )}
             {isEditMode && (
               <>
-                <button onClick={cancelEdit} className="flex items-center gap-1.5 px-4 py-2 rounded-none bg-white hover:bg-gray-50 border border-gray-300 text-xs font-bold text-gray-700 transition-all cursor-pointer">
+                <button onClick={cancelEdit} className="flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-gray-50 border border-gray-300 text-xs font-medium text-gray-700 transition-all cursor-pointer rounded-lg">
                   <X size={13} /> Cancel
                 </button>
-                <button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5 px-4 py-2 rounded-none bg-red-600 hover:bg-red-700 disabled:opacity-50 text-xs font-bold text-white transition-all cursor-pointer shadow-sm border border-red-655">
-                  {saving ? <LoaderIcon size={13} className="animate-spin" /> : <Save size={13} />} {saving ? "Saving..." : "Save Changes"}
+                <button onClick={() => setAskSharing(true)} disabled={saving} className="flex items-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-xs font-medium text-white transition-all cursor-pointer shadow-sm border border-red-700 rounded-lg">
+                  {saving ? <Spinner size={13} /> : <Save size={13} />} {saving ? "Saving..." : "Save Changes"}
                 </button>
               </>
             )}
             {!isEditMode && (
-              <button onClick={() => setShowPrintModal(true)} className="flex items-center gap-1.5 px-4 py-2 rounded-none bg-white hover:bg-gray-50 border border-gray-300 text-xs font-bold text-gray-750 transition-all cursor-pointer">
+              <>
+                <button onClick={() => setShowPrintModal(true)} className="flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-gray-50 border border-gray-300 text-xs font-medium text-gray-700 transition-all cursor-pointer rounded-lg">
                 <Printer size={13} /> Print Template
               </button>
+                <ExportPdfButton assessment={assessment} />
+                {isOwner && <ShareButton panel="recruitment" assessment={assessment} onSaved={(a) => setAssessment({ ...(assessment as any), isPublic: a.isPublic, campusIds: a.campusIds, recruitmentFor: a.recruitmentFor })} />}
+              </>
             )}
           </div>
         </div>
 
         {saveError && (
-          <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-none text-xs text-red-600 no-print">
+          <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 text-xs text-red-600 no-print rounded-lg">
             <AlertCircle size={14} />{saveError}
           </div>
         )}
@@ -441,69 +447,49 @@ export default function RecruitmentAssessmentDetailPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 no-print">
           {isEditMode ? (
             <>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 col-span-2 space-y-1.5 shadow-sm backdrop-blur-sm">
-                <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Assessment Title</label>
+              <div className="bg-white border border-gray-200 p-4 col-span-2 space-y-1.5 shadow-sm rounded-xl">
+                <label className="text-2xs font-medium text-gray-500">Assessment Title</label>
                 <input value={editForm?.title || ""} onChange={(e) => setEditForm({ ...editForm!, title: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm font-bold text-gray-900 outline-none focus:border-blue-600" />
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 outline-none focus:border-brand-600 rounded-lg" />
               </div>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 space-y-1.5 shadow-sm backdrop-blur-sm">
-                <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Job Role / Position</label>
+              <div className="bg-white border border-gray-200 p-4 space-y-1.5 shadow-sm rounded-xl">
+                <label className="text-2xs font-medium text-gray-500">Job Role / Position</label>
                 <input value={editForm?.position || ""} onChange={(e) => setEditForm({ ...editForm!, position: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-600 font-bold" />
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg" />
               </div>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 space-y-1.5 shadow-sm backdrop-blur-sm">
-                <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Duration (mins)</label>
+              <div className="bg-white border border-gray-200 p-4 space-y-1.5 shadow-sm rounded-xl">
+                <label className="text-2xs font-medium text-gray-500">Duration (mins)</label>
                 <input type="number" value={editForm?.duration || 30} onChange={(e) => setEditForm({ ...editForm!, duration: parseInt(e.target.value) })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-600 font-bold" />
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-600 font-medium rounded-lg" />
               </div>
 
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 space-y-1.5 shadow-sm backdrop-blur-sm">
-                <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Target Institution / School</label>
-                <input value={editForm?.recruitmentFor || ""} onChange={(e) => setEditForm({ ...editForm!, recruitmentFor: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-600" />
-              </div>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 space-y-1.5 shadow-sm backdrop-blur-sm">
-                <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Department</label>
+              <div className="bg-white border border-gray-200 p-4 space-y-1.5 shadow-sm rounded-xl">
+                <label className="text-2xs font-medium text-gray-500">Department</label>
                 <input value={editForm?.department || ""} onChange={(e) => setEditForm({ ...editForm!, department: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-600" />
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-600 rounded-lg" />
               </div>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 space-y-1.5 shadow-sm backdrop-blur-sm">
-                <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Teaching Mode</label>
+              <div className="bg-white border border-gray-200 p-4 space-y-1.5 shadow-sm rounded-xl">
+                <label className="text-2xs font-medium text-gray-500">Teaching Mode</label>
                 <select value={editForm?.teaching || "teaching"} onChange={(e) => setEditForm({ ...editForm!, teaching: e.target.value })}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-600">
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-600 rounded-lg">
                   <option value="teaching">Teaching</option>
                   <option value="non_teaching">Non-Teaching</option>
                 </select>
               </div>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 space-y-1.5 shadow-sm backdrop-blur-sm flex items-center justify-between">
-                <div>
-                  <label className="text-[9px] font-black uppercase tracking-wider text-gray-500 block">Template Privacy</label>
-                  <span className="text-[10px] text-gray-400 mt-1 block">Toggle public template pool shared across recruiters.</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setEditForm({ ...editForm!, isPublic: !editForm?.isPublic })}
-                  className={`px-3 py-2 text-xs font-bold rounded-none border transition-all cursor-pointer ${
-                    editForm?.isPublic ? "bg-blue-600 border-blue-600 text-white" : "bg-white border-gray-300 text-gray-700"
-                  }`}
-                >
-                  {editForm?.isPublic ? "Public" : "Private"}
-                </button>
-              </div>
             </>
           ) : (
             <>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 flex items-center gap-3 shadow-sm backdrop-blur-sm">
-                <Briefcase className="text-blue-600 shrink-0" size={20} />
-                <div><label className="text-[9px] uppercase tracking-wider font-bold text-gray-500">Job Role</label><p className="text-sm font-bold text-gray-900 mt-0.5">{assessment.position}</p></div>
+              <div className="bg-white border border-gray-200 p-4 flex items-center gap-3 shadow-sm rounded-xl">
+                <Briefcase className="text-brand-600 shrink-0" size={20} />
+                <div><label className="text-2xs font-medium text-gray-500">Job Role</label><p className="text-sm font-medium text-gray-900 mt-0.5">{assessment.position}</p></div>
               </div>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 flex items-center gap-3 shadow-sm backdrop-blur-sm">
-                <Clock className="text-blue-600 shrink-0" size={20} />
-                <div><label className="text-[9px] uppercase tracking-wider font-bold text-gray-500">Duration</label><p className="text-sm font-bold text-gray-900 mt-0.5">{assessment.duration} mins</p></div>
+              <div className="bg-white border border-gray-200 p-4 flex items-center gap-3 shadow-sm rounded-xl">
+                <Clock className="text-brand-600 shrink-0" size={20} />
+                <div><label className="text-2xs font-medium text-gray-500">Duration</label><p className="text-sm font-medium text-gray-900 mt-0.5">{assessment.duration} mins</p></div>
               </div>
-              <div className="bg-white/80 border border-gray-200 rounded-none p-4 col-span-2 flex items-center gap-3 shadow-sm backdrop-blur-sm">
-                <School className="text-blue-600 shrink-0" size={20} />
-                <div><label className="text-[9px] uppercase tracking-wider font-bold text-gray-500">Recruitment Target</label><p className="text-sm font-bold text-gray-900 mt-0.5">{assessment.recruitmentFor} · {assessment.department}</p></div>
+              <div className="bg-white border border-gray-200 p-4 col-span-2 flex items-center gap-3 shadow-sm rounded-xl">
+                <School className="text-brand-600 shrink-0" size={20} />
+                <div><label className="text-2xs font-medium text-gray-500">Recruitment Target</label><p className="text-sm font-medium text-gray-900 mt-0.5">{assessment.recruitmentFor} · {assessment.department}</p></div>
               </div>
             </>
           )}
@@ -511,7 +497,7 @@ export default function RecruitmentAssessmentDetailPage() {
 
         {/* Print Header (visible on print only) */}
         <div className="hidden print:block mb-6">
-          <h1 className="text-2xl font-bold">{assessment.title}</h1>
+          <h1 className="text-2xl font-semibold">{assessment.title}</h1>
           <p className="text-sm">Job Role: {assessment.position} | Recruiter Target: {assessment.recruitmentFor} | Duration: {assessment.duration} mins</p>
           <hr className="mt-3" />
         </div>
@@ -519,9 +505,9 @@ export default function RecruitmentAssessmentDetailPage() {
         {/* Questions Area */}
         <div className="space-y-4">
           <div className="flex items-center justify-between no-print border-b border-gray-200 pb-3">
-            <h3 className="text-base font-bold text-gray-900">{questions.length} Questions</h3>
+            <h3 className="text-base font-semibold text-gray-900">{questions.length} Questions</h3>
             {isEditMode && (
-              <button onClick={addEditQuestion} className="flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-white hover:bg-gray-50 text-xs font-bold text-gray-700 border border-gray-300 transition-all cursor-pointer">
+              <button onClick={addEditQuestion} className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 border border-gray-300 transition-all cursor-pointer rounded-lg">
                 <Plus size={12} /> Add Question
               </button>
             )}
@@ -529,16 +515,16 @@ export default function RecruitmentAssessmentDetailPage() {
 
           {/* New Question Draft Form */}
           {isEditMode && newQuestionForm && (
-            <div className="bg-white border border-blue-300 rounded-none p-6 space-y-4 shadow-sm">
+            <div className="bg-white border border-brand-300 p-6 space-y-4 shadow-sm rounded-xl">
               <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-                <span className="text-xs font-black uppercase tracking-widest text-blue-600">Draft New Question</span>
-                <button onClick={() => { setNewQuestionForm(null); setNewQuestionError(null); }} className="p-1 text-gray-400 hover:text-gray-900 transition-colors cursor-pointer">
+                <span className="text-xs font-medium text-brand-600">Draft New Question</span>
+                <button onClick={() => { setNewQuestionForm(null); setNewQuestionError(null); }} className="p-1 text-gray-500 hover:text-gray-900 transition-colors cursor-pointer">
                   <X size={14} />
                 </button>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Question Type</label>
+                <label className="text-2xs font-medium text-gray-500">Question Type</label>
                 <div className="flex flex-wrap gap-2">
                   {[
                     { val: "multiple_choice", label: "Multiple Choice" },
@@ -557,10 +543,10 @@ export default function RecruitmentAssessmentDetailPage() {
                         });
                         setNewQuestionError(null);
                       }}
-                      className={`px-3 py-1.5 rounded-none text-xs font-bold border transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 text-xs font-medium border transition-all cursor-pointer rounded-lg ${
                         newQuestionForm.type === t.val
-                          ? "bg-blue-600 border-blue-600 text-white"
-                          : "bg-white border-gray-300 text-gray-600 hover:text-gray-900 hover:border-gray-400"
+                          ? "bg-brand-600 border-brand-600 text-white"
+                          : "bg-white border-gray-300 text-gray-600 hover:text-gray-900 hover:border-gray-300"
                       }`}
                     >
                       {t.label}
@@ -570,23 +556,23 @@ export default function RecruitmentAssessmentDetailPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Question Text</label>
+                <label className="text-2xs font-medium text-gray-500">Question Text</label>
                 <textarea
                   value={newQuestionForm.question}
                   onChange={(e) => setNewQuestionForm({ ...newQuestionForm, question: e.target.value })}
                   placeholder="Type the question..."
                   rows={2}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm font-bold text-gray-900 outline-none focus:border-blue-600 resize-none"
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 outline-none focus:border-brand-600 resize-none rounded-lg"
                 />
               </div>
 
               {newQuestionForm.type === "multiple_choice" && (
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Options</label>
+                  <label className="text-2xs font-medium text-gray-500">Options</label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {newQuestionForm.options.map((opt: string, optIdx: number) => (
                       <div key={optIdx} className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-blue-600">{String.fromCharCode(65 + optIdx)}.</span>
+                        <span className="text-xs font-medium text-brand-600">{String.fromCharCode(65 + optIdx)}.</span>
                         <input
                           value={opt}
                           onChange={(e) => {
@@ -595,18 +581,18 @@ export default function RecruitmentAssessmentDetailPage() {
                             setNewQuestionForm({ ...newQuestionForm, options: newOpts });
                           }}
                           placeholder={`Option ${String.fromCharCode(65 + optIdx)}`}
-                          className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-gray-900 outline-none focus:border-blue-600"
+                          className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-900 outline-none focus:border-brand-600 rounded-lg"
                         />
                       </div>
                     ))}
                   </div>
 
                   <div className="space-y-1.5 mt-2">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 font-bold">Correct Answer</label>
+                    <label className="text-2xs font-medium text-gray-500">Correct Answer</label>
                     <select
                       value={newQuestionForm.correctAnswer}
                       onChange={(e) => setNewQuestionForm({ ...newQuestionForm, correctAnswer: e.target.value })}
-                      className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-gray-900 outline-none focus:border-blue-600"
+                      className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-900 outline-none focus:border-brand-600 rounded-lg"
                     >
                       <option value="">Select Correct Option</option>
                       {newQuestionForm.options.map((opt: string, optIdx: number) => {
@@ -624,7 +610,7 @@ export default function RecruitmentAssessmentDetailPage() {
 
               {newQuestionForm.type === "true_false" && (
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Correct Answer</label>
+                  <label className="text-2xs font-medium text-gray-500">Correct Answer</label>
                   <div className="flex gap-4">
                     {["True", "False"].map((val) => (
                       <label key={val} className="flex items-center gap-2 cursor-pointer text-xs text-gray-700">
@@ -634,7 +620,7 @@ export default function RecruitmentAssessmentDetailPage() {
                           value={val}
                           checked={newQuestionForm.correctAnswer === val}
                           onChange={() => setNewQuestionForm({ ...newQuestionForm, correctAnswer: val })}
-                          className="accent-blue-600"
+                          className="accent-brand-600"
                         />
                         {val}
                       </label>
@@ -645,45 +631,45 @@ export default function RecruitmentAssessmentDetailPage() {
 
               {newQuestionForm.type === "short_answer" && (
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Correct Answer Solution</label>
+                  <label className="text-2xs font-medium text-gray-500">Correct Answer Solution</label>
                   <input
                     value={newQuestionForm.correctAnswer}
                     onChange={(e) => setNewQuestionForm({ ...newQuestionForm, correctAnswer: e.target.value })}
                     placeholder="Enter the expected correct answer..."
-                    className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-gray-900 outline-none focus:border-blue-600"
+                    className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-900 outline-none focus:border-brand-600 rounded-lg"
                   />
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">Explanation / Reasoning (Optional)</label>
+                <label className="text-2xs font-medium text-gray-500">Explanation / Reasoning (Optional)</label>
                 <textarea
                   value={newQuestionForm.explanation || ""}
                   onChange={(e) => setNewQuestionForm({ ...newQuestionForm, explanation: e.target.value })}
                   placeholder="Explain why this answer is correct..."
                   rows={2}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-xs text-gray-800 outline-none resize-none italic focus:border-blue-600"
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none resize-none italic focus:border-brand-600 rounded-lg"
                 />
               </div>
 
               {newQuestionError && (
-                <div className="p-2.5 bg-red-50 border border-red-200 text-red-600 rounded-none text-xs">
+                <div className="p-2.5 bg-red-50 border border-red-200 text-red-600 text-xs rounded-lg">
                   {newQuestionError}
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-gray-250">
+              <div className="flex justify-end gap-2 pt-2 border-t border-gray-200">
                 <button
                   type="button"
                   onClick={() => { setNewQuestionForm(null); setNewQuestionError(null); }}
-                  className="px-3 py-1.5 bg-white hover:bg-gray-50 rounded-none text-xs font-bold text-gray-700 border border-gray-300 transition-all cursor-pointer"
+                  className="px-3 py-1.5 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 border border-gray-300 transition-all cursor-pointer rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={saveNewQuestion}
-                  className="px-3 py-1.5 bg-red-650 hover:bg-red-700 rounded-none text-xs font-bold text-white shadow-sm border border-red-650 cursor-pointer"
+                  className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-xs font-medium text-white shadow-sm border border-red-600 cursor-pointer rounded-lg"
                 >
                   Save Question
                 </button>
@@ -713,67 +699,67 @@ export default function RecruitmentAssessmentDetailPage() {
                 setEditForm({ ...editForm!, questions: updated });
                 setDraggedIndex(null);
               }}
-              className={`bg-white/80 border border-gray-200 rounded-none p-6 print:bg-white print:border-gray-200 print:border print:mb-4 print:rounded-none transition-all ${
-                isEditMode ? "hover:border-blue-550/30 active:opacity-50 shadow-sm" : "shadow-sm backdrop-blur-sm"
+              className={`bg-white border border-gray-200 p-6 print:bg-white print:border-gray-200 print:border print:mb-4 print:rounded-none transition-all rounded-xl ${
+                isEditMode ? "hover:border-brand-600/30 active:opacity-50 shadow-sm" : "shadow-sm"
               }`}
             >
               <div className="flex items-center gap-2 mb-3 no-print">
                 {isEditMode && (
-                  <div className="cursor-move p-1 text-gray-400 hover:text-gray-900" title="Drag to reorder">
+                  <div className="cursor-move p-1 text-gray-500 hover:text-gray-900" title="Drag to reorder">
                     <GripVertical size={14} />
                   </div>
                 )}
-                <span className="h-6 w-6 rounded-none bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center font-bold text-[10px] shrink-0">{idx + 1}</span>
-                <span className="text-[9px] font-black uppercase tracking-widest text-gray-500">{q.type.replace("_", " ")}</span>
+                <span className="h-6 w-6 bg-brand-50 border border-brand-100 text-brand-600 flex items-center justify-center font-medium text-2xs shrink-0 rounded-md">{idx + 1}</span>
+                <span className="text-2xs font-medium capitalize text-gray-500">{q.type.replace("_", " ")}</span>
                 {isEditMode && (
-                  <button onClick={() => removeEditQuestion(idx)} className="ml-auto p-1 text-gray-400 hover:text-red-650 transition-colors cursor-pointer"><Trash2 size={12} /></button>
+                  <button onClick={() => removeEditQuestion(idx)} className="ml-auto p-1 text-gray-500 hover:text-red-600 transition-colors cursor-pointer"><Trash2 size={12} /></button>
                 )}
               </div>
-              <p className="text-sm font-bold mb-1 print:hidden text-gray-900">{idx + 1}.</p>
+              <p className="text-sm font-medium mb-1 print:hidden text-gray-900">{idx + 1}.</p>
 
               {isEditMode ? (
                 <textarea value={q.question} onChange={(e) => updateEditQuestion(idx, "question", e.target.value)} rows={2}
-                  className="w-full bg-white border border-gray-300 rounded-none px-3 py-2 text-sm font-bold text-gray-900 outline-none focus:border-blue-600 resize-none mb-3" />
+                  className="w-full bg-white border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 outline-none focus:border-brand-600 resize-none mb-3 rounded-lg" />
               ) : (
-                <p className="text-sm font-bold text-gray-900 mb-4">{q.question}</p>
+                <p className="text-sm font-medium text-gray-900 mb-4">{q.question}</p>
               )}
 
               {q.type === "multiple_choice" && q.options?.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-4">
                   {q.options.map((opt: string, optIdx: number) => (
                     <div key={optIdx} className="flex items-center gap-2">
-                      <span className="text-[10px] font-black text-blue-600 shrink-0">{String.fromCharCode(65 + optIdx)}.</span>
+                      <span className="text-2xs font-medium text-brand-600 shrink-0">{String.fromCharCode(65 + optIdx)}.</span>
                       {isEditMode ? (
                         <input value={opt} onChange={(e) => updateEditOption(idx, optIdx, e.target.value)}
-                          className="w-full bg-white border border-gray-300 rounded-none px-2 py-1.5 text-xs text-gray-900 outline-none focus:border-blue-600" />
+                          className="w-full bg-white border border-gray-300 px-2 py-1.5 text-xs text-gray-900 outline-none focus:border-brand-600 rounded-lg" />
                       ) : (
-                        <span className="w-full bg-gray-50 border border-gray-200 rounded-none px-3 py-2 text-xs text-gray-700 print:border-gray-200">{opt}</span>
+                        <span className="w-full bg-gray-50 border border-gray-200 px-3 py-2 text-xs text-gray-700 print:border-gray-200 rounded-lg">{opt}</span>
                       )}
                     </div>
                   ))}
                 </div>
               )}
 
-              <div className={`mt-3 p-3 bg-emerald-50 border border-emerald-100 rounded-none ${!printIncludeAnswers ? "print:hidden" : ""}`}>
+              <div className={`mt-3 p-3 bg-emerald-50 border border-emerald-100 rounded-lg ${!printIncludeAnswers ? "print:hidden" : ""}`}>
                 {isEditMode && editForm ? (
                   <div className="space-y-1">
-                    <label className="text-[9px] font-black uppercase tracking-wider text-emerald-800">Correct Answer</label>
+                    <label className="text-2xs font-medium text-emerald-800">Correct Answer</label>
                     <input value={q.correctAnswer} onChange={(e) => updateEditQuestion(idx, "correctAnswer", e.target.value)}
-                      className="w-full bg-white border border-emerald-250 rounded-none px-3 py-1.5 text-xs text-emerald-850 outline-none" />
+                      className="w-full bg-white border border-emerald-200 px-3 py-1.5 text-xs text-emerald-800 outline-none rounded-lg" />
                   </div>
                 ) : (
-                  <p className="text-[11px] font-bold text-emerald-700">
-                    ✔ Answer: <span className="text-emerald-950 font-black">{q.correctAnswer}</span>
+                  <p className="text-2xs font-medium text-emerald-700">
+                    ✔ Answer: <span className="text-emerald-950 font-semibold">{q.correctAnswer}</span>
                   </p>
                 )}
                 {q.explanation && !isEditMode && (
-                  <p className="text-[10px] text-gray-500 italic mt-1 leading-relaxed">{q.explanation}</p>
+                  <p className="text-2xs text-gray-500 italic mt-1 leading-relaxed">{q.explanation}</p>
                 )}
                 {isEditMode && (
                   <div className="space-y-1 mt-2">
-                    <label className="text-[9px] font-black uppercase tracking-wider text-gray-500">Explanation</label>
+                    <label className="text-2xs font-medium text-gray-500">Explanation</label>
                     <textarea value={q.explanation || ""} onChange={(e) => updateEditQuestion(idx, "explanation", e.target.value)} rows={2}
-                      className="w-full bg-white border border-gray-300 rounded-none px-2 py-1.5 text-xs text-gray-700 outline-none resize-none italic focus:border-blue-600" />
+                      className="w-full bg-white border border-gray-300 px-2 py-1.5 text-xs text-gray-700 outline-none resize-none italic focus:border-brand-600 rounded-lg" />
                   </div>
                 )}
               </div>
@@ -784,20 +770,20 @@ export default function RecruitmentAssessmentDetailPage() {
         {/* Conducted Sessions Accordion */}
         <div className="mt-12 space-y-6 no-print">
           <div className="flex items-center gap-3 border-b border-gray-200 pb-4">
-            <div className="h-10 w-10 bg-blue-50 border border-blue-100 text-blue-600 rounded-none flex items-center justify-center">
+            <div className="h-10 w-10 bg-brand-50 border border-brand-100 text-brand-600 flex items-center justify-center rounded-lg">
               <Calendar size={18} />
             </div>
             <div>
-              <h3 className="text-lg font-black text-gray-900">Conducted Recruitment Rooms</h3>
+              <h3 className="text-lg font-semibold text-gray-900">Conducted Recruitment Rooms</h3>
               <p className="text-xs text-gray-500 mt-0.5">List of live evaluation rooms launched for this template</p>
             </div>
           </div>
 
           {conductedSessions.length === 0 ? (
-            <div className="bg-white/80 border border-gray-200 rounded-none p-8 text-center text-gray-500 text-xs shadow-sm backdrop-blur-sm">
-              <p className="font-bold text-gray-900">No Conducted Rooms Yet</p>
-              <p className="text-gray-550 mt-1 max-w-sm mx-auto leading-relaxed">
-                Click on <span className="text-blue-600 font-bold">"Host Live Room"</span> in the header to launch a live room and invite applicants in real-time.
+            <div className="bg-white border border-gray-200 p-8 text-center text-gray-500 text-xs shadow-sm rounded-xl">
+              <p className="font-medium text-gray-900">No Conducted Rooms Yet</p>
+              <p className="text-gray-600 mt-1 max-w-sm mx-auto leading-relaxed">
+                Click on <span className="text-brand-600 font-medium">"Host Live Room"</span> in the header to launch a live room and invite applicants in real-time.
               </p>
             </div>
           ) : (
@@ -808,72 +794,72 @@ export default function RecruitmentAssessmentDetailPage() {
                 const totalQ = Array.isArray(assessment?.questions) ? assessment?.questions.length : 0;
 
                 return (
-                  <div key={session.id} className="bg-white/80 border border-gray-200 rounded-none overflow-hidden transition-all shadow-sm backdrop-blur-sm">
+                  <div key={session.id} className="bg-white border border-gray-200 overflow-hidden transition-all shadow-sm rounded-xl">
                     {/* Header */}
                     <button
                       onClick={() => setExpandedSessionId(isExpanded ? null : session.id)}
                       className="w-full text-left p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-gray-50 transition-all cursor-pointer animate-in fade-in"
                     >
                       <div className="flex items-center gap-4">
-                        <div className={`h-8 w-8 rounded-none flex items-center justify-center text-xs font-bold shrink-0 ${
+                        <div className={`h-8 w-8 flex items-center justify-center text-xs font-medium shrink-0 rounded-lg ${
                           session.status === "COMPLETED" ? "bg-emerald-50 text-emerald-600 border border-emerald-100" :
-                          session.status === "ACTIVE" ? "bg-blue-50 text-blue-600 border border-blue-100 animate-pulse" :
+                          session.status === "ACTIVE" ? "bg-brand-50 text-brand-600 border border-brand-100" :
                           "bg-gray-100 text-gray-500 border border-gray-200"
                         }`}>
                           {session.status === "COMPLETED" ? "C" : session.status === "ACTIVE" ? "A" : "W"}
                         </div>
                         <div>
-                          <p className="text-sm font-bold text-gray-900">{formattedTime}</p>
-                          <p className="text-[10px] text-gray-500 mt-0.5">Token ID: {session.token}</p>
+                          <p className="text-sm font-medium text-gray-900">{formattedTime}</p>
+                          <p className="text-2xs text-gray-500 mt-0.5">Token ID: {session.token}</p>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-6 text-xs shrink-0">
                         <div className="text-right">
-                          <p className="text-[9px] text-gray-500 uppercase font-bold tracking-wider">Applicants</p>
-                          <p className="font-bold text-gray-800 mt-0.5">{session.stats.participantCount} Joined</p>
+                          <p className="text-2xs text-gray-500 font-medium">Applicants</p>
+                          <p className="font-medium text-gray-800 mt-0.5">{session.stats.participantCount} Joined</p>
                         </div>
 
                         {session.status === "COMPLETED" && (
                           <>
                             <div className="text-right">
-                              <p className="text-[9px] text-gray-500 uppercase font-bold tracking-wider">Top Score</p>
-                              <p className="font-bold text-blue-600 mt-0.5">{session.stats.highScore ?? "-"} / {totalQ}</p>
+                              <p className="text-2xs text-gray-500 font-medium">Top Score</p>
+                              <p className="font-medium text-brand-600 mt-0.5">{session.stats.highScore ?? "-"} / {totalQ}</p>
                             </div>
                             <div className="text-right">
-                              <p className="text-[9px] text-gray-500 uppercase font-bold tracking-wider">Average</p>
-                              <p className="font-bold text-emerald-600 mt-0.5">{session.stats.avgScore ?? "-"} / {totalQ}</p>
+                              <p className="text-2xs text-gray-500 font-medium">Average</p>
+                              <p className="font-medium text-emerald-600 mt-0.5">{session.stats.avgScore ?? "-"} / {totalQ}</p>
                             </div>
                           </>
                         )}
 
-                        <span className={`text-[9px] font-black uppercase px-2.5 py-0.5 rounded-none ${
+                        <span className={`text-2xs font-medium px-2.5 py-0.5 rounded-sm ${
                           session.status === "COMPLETED" ? "bg-emerald-50 text-emerald-800 border border-emerald-100" :
-                          session.status === "ACTIVE" ? "bg-blue-50 text-blue-800 border border-blue-200" :
+                          session.status === "ACTIVE" ? "bg-brand-50 text-brand-800 border border-brand-200" :
                           "bg-gray-100 text-gray-500 border border-gray-200"
                         }`}>
-                          {session.status}
+                          <span className="status-text">{session.status}</span>
                         </span>
 
-                        {isExpanded ? <ChevronUp size={16} className="text-gray-400" /> : <ChevronDown size={16} className="text-gray-400" />}
+                        {isExpanded ? <ChevronUp size={16} className="text-gray-500" /> : <ChevronDown size={16} className="text-gray-500" />}
                       </div>
                     </button>
 
                     {/* Accordion Body */}
                     {isExpanded && (
-                      <div className="border-t border-gray-200 bg-gray-50/50 p-6 space-y-6 animate-in slide-in-from-top duration-200">
+                      <div className="border-t border-gray-200 bg-gray-50 p-6 space-y-6 animate-in slide-in-from-top duration-200">
                         {/* Live Control Dashboard Option */}
                         {(session.status === "WAITING" || session.status === "ACTIVE") && (
-                          <div className="bg-white border border-blue-200 rounded-none p-4 flex flex-col sm:flex-row justify-between sm:items-center gap-4 shadow-sm">
+                          <div className="bg-white border border-brand-200 p-4 flex flex-col sm:flex-row justify-between sm:items-center gap-4 shadow-sm rounded-xl">
                             <div>
-                              <p className="text-xs font-bold text-blue-600">Active Live Exam Dashboard Available</p>
-                              <p className="text-[11px] text-gray-500 mt-0.5">
+                              <p className="text-xs font-medium text-brand-600">Active Live Exam Dashboard Available</p>
+                              <p className="text-2xs text-gray-500 mt-0.5">
                                 This live recruitment evaluation session is currently active. Access the dashboard to view applicant list and monitor focus violations.
                               </p>
                             </div>
                             <Link
                               href={`/live/recruitment/${session.token}/host`}
-                              className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-none text-xs font-bold text-white text-center transition-all shrink-0 cursor-pointer shadow-sm border border-blue-600"
+                              className="bg-brand-600 hover:bg-brand-700 px-4 py-2 text-xs font-medium text-white text-center transition-all shrink-0 cursor-pointer shadow-sm border border-brand-600 rounded-xl"
                             >
                               Open Live Dashboard
                             </Link>
@@ -881,27 +867,27 @@ export default function RecruitmentAssessmentDetailPage() {
                         )}
 
                         {/* Summary Details */}
-                        <div className="bg-white border border-gray-250 p-5 rounded-none shadow-sm space-y-3">
-                          <h4 className="text-xs font-black uppercase tracking-wider text-gray-500 flex items-center gap-2">
-                            <Trophy size={14} className="text-blue-600" />
+                        <div className="bg-white border border-gray-200 p-5 shadow-sm space-y-3 rounded-xl">
+                          <h4 className="text-xs font-semibold text-gray-500 flex items-center gap-2">
+                            <Trophy size={14} className="text-brand-600" />
                             Session Summary Stats
                           </h4>
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 text-xs">
-                            <div className="bg-gray-50 border border-gray-150 p-3 rounded-none">
-                              <span className="text-[9px] uppercase tracking-wider font-bold text-gray-500">Participant Count</span>
-                              <p className="font-extrabold text-gray-900 mt-1">{session.stats.participantCount}</p>
+                            <div className="bg-gray-50 border border-gray-200 p-3 rounded-lg">
+                              <span className="text-2xs font-medium text-gray-500">Participant Count</span>
+                              <p className="font-semibold text-gray-900 mt-1">{session.stats.participantCount}</p>
                             </div>
-                            <div className="bg-gray-50 border border-gray-150 p-3 rounded-none">
-                              <span className="text-[9px] uppercase tracking-wider font-bold text-gray-500">Average Performance</span>
-                              <p className="font-extrabold text-blue-600 mt-1">{session.stats.avgScore} Qs ({totalQ > 0 ? ((session.stats.avgScore / totalQ) * 100).toFixed(0) : 0}%)</p>
+                            <div className="bg-gray-50 border border-gray-200 p-3 rounded-lg">
+                              <span className="text-2xs font-medium text-gray-500">Average Performance</span>
+                              <p className="font-semibold text-brand-600 mt-1">{session.stats.avgScore} Qs ({totalQ > 0 ? ((session.stats.avgScore / totalQ) * 100).toFixed(0) : 0}%)</p>
                             </div>
-                            <div className="bg-gray-50 border border-gray-150 p-3 rounded-none">
-                              <span className="text-[9px] uppercase tracking-wider font-bold text-gray-500">Highest Score</span>
-                              <p className="font-extrabold text-emerald-600 mt-1">{session.stats.highScore} / {totalQ}</p>
+                            <div className="bg-gray-50 border border-gray-200 p-3 rounded-lg">
+                              <span className="text-2xs font-medium text-gray-500">Highest Score</span>
+                              <p className="font-semibold text-emerald-600 mt-1">{session.stats.highScore} / {totalQ}</p>
                             </div>
-                            <div className="bg-gray-50 border border-gray-150 p-3 rounded-none">
-                              <span className="text-[9px] uppercase tracking-wider font-bold text-gray-500">Lowest Score</span>
-                              <p className="font-extrabold text-[#C72323] mt-1">{session.stats.lowScore} / {totalQ}</p>
+                            <div className="bg-gray-50 border border-gray-200 p-3 rounded-lg">
+                              <span className="text-2xs font-medium text-gray-500">Lowest Score</span>
+                              <p className="font-semibold text-red-600 mt-1">{session.stats.lowScore} / {totalQ}</p>
                             </div>
                           </div>
                         </div>
@@ -917,36 +903,36 @@ export default function RecruitmentAssessmentDetailPage() {
 
       {/* Print Setup Modal */}
       {showPrintModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[250] flex items-center justify-center p-4 no-print animate-in fade-in">
-          <div className="max-w-sm w-full bg-white border border-gray-300 rounded-none p-6 space-y-6 shadow-md text-gray-900">
+        <div className="fixed inset-0 bg-gray-950/50 z-[250] flex items-center justify-center p-4 no-print animate-in fade-in">
+          <div className="max-w-sm w-full bg-white border border-gray-200 p-6 space-y-6 shadow-md text-gray-900 rounded-xl">
             <div className="text-center space-y-2">
-              <h3 className="text-lg font-black text-gray-900">Export Question Paper</h3>
+              <h3 className="text-lg font-semibold text-gray-900">Export Question Paper</h3>
               <p className="text-xs text-gray-500">Configure formatting rules for the printer stylesheet output.</p>
             </div>
 
             <div className="space-y-4">
-              <label className="flex items-center gap-3 cursor-pointer text-xs font-bold text-gray-700">
+              <label className="flex items-center gap-3 cursor-pointer text-xs font-medium text-gray-700">
                 <input
                   type="checkbox"
                   checked={printIncludeAnswers}
                   onChange={(e) => setPrintIncludeAnswers(e.target.checked)}
-                  className="accent-blue-600"
+                  className="accent-brand-600"
                 />
                 Include Correct Answer Sheets
               </label>
-              <p className="text-[10px] text-gray-400 pl-6">Disable to print a clean test paper for physical candidate distribution.</p>
+              <p className="text-2xs text-gray-500 pl-6">Disable to print a clean test paper for physical candidate distribution.</p>
             </div>
 
             <div className="flex gap-2">
               <button
                 onClick={() => setShowPrintModal(false)}
-                className="flex-1 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 py-3 rounded-none text-xs font-bold transition-all cursor-pointer shadow-sm"
+                className="flex-1 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 py-3 text-xs font-medium transition-all cursor-pointer shadow-sm rounded-lg"
               >
                 Cancel
               </button>
               <button
                 onClick={handlePrint}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-none text-xs font-bold transition-all cursor-pointer border border-blue-600 shadow-sm"
+                className="flex-1 bg-brand-600 hover:bg-brand-700 text-white py-3 text-xs font-medium transition-all cursor-pointer border border-brand-600 shadow-sm rounded-lg"
               >
                 Trigger Print Dialog
               </button>

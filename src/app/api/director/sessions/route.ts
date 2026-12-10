@@ -23,7 +23,7 @@ export async function GET(request: Request) {
 
     // Fetch director live sessions conducted
     const sessions = await prisma.directorLiveSession.findMany({
-      where: decoded.role === "Admin" ? {} : { directorId: decoded.id },
+      where: { directorId: decoded.id },
       orderBy: { createdAt: "desc" },
       include: {
         assessment: {

@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import { ArrowDown, ArrowUp, CheckCircle2 } from "lucide-react";
 import type { Question } from "@/lib/paper/schema";
-import { countWords } from "@/lib/paper/utils";
+import { countWords, shuffled } from "@/lib/paper/utils";
 import AudioRecorder from "./AudioRecorder";
 import { ZoomImage } from "./StimulusView";
 import { cx, Select, TextArea } from "./ui";
@@ -38,11 +38,11 @@ export default function QuestionView({ q, value = "", onChange, showKey, disable
   return (
     <div className="space-y-3">
       <div className="flex gap-3">
-        <span className="font-serif font-bold text-[#1f2a5a] text-base min-w-8">{q.displayNo}</span>
+        <span className="font-medium text-brand-800 text-base min-w-8">{q.displayNo}</span>
         <div className="flex-1">
-          <p className="text-[15px] text-gray-900 leading-relaxed whitespace-pre-line">
+          <p className="text-base text-gray-900 leading-relaxed whitespace-pre-line">
             {prompt}
-            <span className="ml-2 text-[10px] font-bold text-gray-400 align-middle whitespace-nowrap">
+            <span className="ml-2 text-2xs font-medium text-gray-500 align-middle whitespace-nowrap">
               [{q.marks} mark{q.marks === 1 ? "" : "s"}
               {q.suggestedMinutes ? ` · about ${q.suggestedMinutes} min` : ""}]
             </span>
@@ -85,7 +85,7 @@ function AnswerInput({
       const key = new Set(q.answer.split(",").map((s) => s.trim()));
       return (
         <div className="space-y-1.5">
-          {multi && <p className="text-[11px] text-gray-500">Choose all that apply.</p>}
+          {multi && <p className="text-2xs text-gray-500">Choose all that apply.</p>}
           {(q.options || []).map((o) => {
             const on = chosen.has(o.id);
             const right = showKey && key.has(o.id);
@@ -102,11 +102,11 @@ function AnswerInput({
                 }}
                 className={cx(
                   "w-full text-left flex gap-3 items-start px-3 py-2 border text-sm transition-colors cursor-pointer disabled:cursor-default",
-                  on ? "border-[#20407D] bg-blue-50" : "border-gray-200 bg-white hover:border-gray-400",
+                  on ? "border-brand-600 bg-brand-50" : "border-gray-200 bg-white hover:border-gray-300",
                   right && "ring-2 ring-emerald-500",
                 )}
               >
-                <span className={cx("font-bold min-w-6", on ? "text-[#20407D]" : "text-[#1f2a5a]")}>({o.id})</span>
+                <span className={cx("font-medium min-w-6", on ? "text-brand-600" : "text-brand-800")}>({o.id})</span>
                 <span className="flex-1">
                   {o.text}
                   {o.imageUrl && <ZoomImage src={o.imageUrl} alt={o.text || o.id} className="mt-1 max-h-40" />}
@@ -133,18 +133,18 @@ function AnswerInput({
                 onClick={() => set(o.id)}
                 className={cx(
                   "relative border-2 bg-white p-2 text-left cursor-pointer disabled:cursor-default",
-                  on ? "border-[#20407D]" : "border-[#e8dcc0] hover:border-gray-400",
+                  on ? "border-brand-600" : "border-gray-200 hover:border-gray-300",
                   right && "ring-2 ring-emerald-500",
                 )}
               >
-                <span className={cx("absolute top-2 left-2 z-10 h-6 w-6 rounded-full flex items-center justify-center text-[11px] font-black", on ? "bg-[#C72323] text-white" : "bg-[#1f2a5a] text-white")}>
+                <span className={cx("absolute top-2 left-2 z-10 h-6 w-6 rounded-full flex items-center justify-center text-2xs font-medium", on ? "bg-brand-600 text-white" : "bg-white text-brand-800 border border-gray-300")}>
                   {o.id.toUpperCase()}
                 </span>
                 {o.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={o.imageUrl} alt={o.text || o.id} className="w-full h-32 object-contain" />
                 ) : (
-                  <div className="h-32 flex items-center justify-center text-[10px] text-gray-400 bg-gray-50">{o.aiPrompt || "No picture"}</div>
+                  <div className="h-32 flex items-center justify-center text-2xs text-gray-500 bg-gray-50">{o.aiPrompt || "No picture"}</div>
                 )}
                 {o.text && <p className="text-center text-xs italic text-gray-600 mt-1">{o.text}</p>}
               </button>
@@ -163,8 +163,8 @@ function AnswerInput({
               disabled={disabled}
               onClick={() => set(v)}
               className={cx(
-                "px-5 py-2 border text-sm font-bold cursor-pointer",
-                value === v ? "border-[#20407D] bg-blue-50 text-[#20407D]" : "border-gray-200 bg-white",
+                "px-5 py-2 border text-sm font-medium cursor-pointer",
+                value === v ? "border-brand-600 bg-brand-50 text-brand-600" : "border-gray-200 bg-white",
                 showKey && q.answer === v && "ring-2 ring-emerald-500",
               )}
             >
@@ -183,7 +183,7 @@ function AnswerInput({
           onChange={(e) => set(e.target.value)}
           inputMode={q.type === "numeric" ? "decimal" : "text"}
           placeholder={q.type === "numeric" ? "Type a number" : `Type the missing word${q.gapRef ? ` for gap (${q.gapRef})` : ""}`}
-          className="w-full max-w-sm border-b-2 border-gray-300 focus:border-[#20407D] bg-transparent px-1 py-1.5 text-base outline-none"
+          className="w-full max-w-sm border-b-2 border-gray-300 focus:border-brand-600 bg-transparent px-1 py-1.5 text-base outline-none"
           {...noPaste(blockPaste)}
         />
       );
@@ -201,11 +201,11 @@ function AnswerInput({
             onChange={(e) => set(e.target.value)}
             rows={q.type === "long_writing" ? 8 : 3}
             placeholder="Type your answer here."
-            className="text-sm font-serif !text-[15px]"
+            className="text-sm !text-base"
             {...noPaste(blockPaste)}
           />
           {q.type === "long_writing" && (
-            <p className={cx("text-[11px] mt-1 font-bold", outside ? "text-amber-700" : "text-gray-500")}>
+            <p className={cx("text-2xs mt-1 font-medium", outside ? "text-amber-700" : "text-gray-500")}>
               {words} word{words === 1 ? "" : "s"}
               {min || max ? ` · aim for ${min ?? 0}–${max ?? "∞"} words` : ""}
             </p>
@@ -241,7 +241,7 @@ function AnswerInput({
           <div className="space-y-2">
             {(q.matchLeft || []).map((l) => (
               <div key={l.id} className="flex items-center gap-2 text-sm">
-                <span className="font-bold w-5">{l.id}.</span>
+                <span className="font-medium w-5">{l.id}.</span>
                 <span className="flex-1">{l.text}</span>
                 <Select value={pairs[l.id] || ""} disabled={disabled} onChange={(e) => update(l.id, e.target.value)} className="!w-20">
                   <option value="">—</option>
@@ -254,7 +254,7 @@ function AnswerInput({
               </div>
             ))}
           </div>
-          <div className="space-y-2 text-sm bg-gray-50 p-3 border border-gray-200">
+          <div className="space-y-2 text-sm bg-gray-50 p-3 border border-gray-200 rounded-lg">
             {(q.options || []).map((o) => (
               <p key={o.id}>
                 <b>({o.id})</b> {o.text}
@@ -266,7 +266,8 @@ function AnswerInput({
     }
 
     case "ordering":
-      return <OrderingInput q={q} value={value} set={set} disabled={disabled} />;
+      // Stored in the correct order: mix them up in a preview without the answer key.
+      return <OrderingInput q={disabled && !showKey && !value ? { ...q, orderItems: shuffled(q.orderItems || [], q.id) } : q} value={value} set={set} disabled={disabled} />;
 
     default:
       return null;
@@ -291,8 +292,8 @@ function OrderingInput({ q, value, set, disabled }: { q: Question; value: string
       {order.map((id, i) => {
         const it = items.find((x) => x.id === id)!;
         return (
-          <li key={id} className="flex items-center gap-2 border border-gray-200 bg-white px-3 py-2 text-sm">
-            <span className="font-bold text-[#20407D] w-5">{i + 1}.</span>
+          <li key={id} className="flex items-center gap-2 border border-gray-200 bg-white px-3 py-2 text-sm rounded-lg">
+            <span className="font-medium text-brand-600 w-5">{i + 1}.</span>
             <span className="flex-1">{it.text}</span>
             <button type="button" disabled={disabled || i === 0} onClick={() => move(i, -1)} className="p-1 disabled:opacity-30 cursor-pointer" aria-label="Move up">
               <ArrowUp size={14} />
@@ -316,8 +317,8 @@ function AnswerKey({ q }: { q: Question }) {
   if (q.explanation) lines.push(`Why: ${q.explanation}`);
   if (!lines.length && !q.aiSuggested) return null;
   return (
-    <div className="mt-2 text-xs bg-emerald-50/60 border-l-2 border-emerald-500 px-3 py-2 text-gray-700 space-y-0.5">
-      {q.aiSuggested && <p className="font-bold text-amber-700">AI-suggested answer — confirm in the editor.</p>}
+    <div className="mt-2 text-xs bg-emerald-50/60 rounded-lg px-3 py-2 text-gray-700 space-y-0.5">
+      {q.aiSuggested && <p className="font-medium text-amber-700">AI-suggested answer — confirm in the editor.</p>}
       {lines.map((l, i) => (
         <p key={i}>{l}</p>
       ))}

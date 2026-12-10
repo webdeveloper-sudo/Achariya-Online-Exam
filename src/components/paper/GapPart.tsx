@@ -44,18 +44,18 @@ export default function GapPart({
             return q ? (
               <GapInput q={q} value={answers[q.id] || ""} onChange={(v) => setAnswer?.(q.id, v)} showKey={showKey} disabled={disabled} blockPaste={blockPaste} />
             ) : (
-              <span className="font-bold text-[#a07a1f]">({ref}) ______</span>
+              <span className="font-medium text-brand-600">({ref}) ______</span>
             );
           }}
         />
       )}
-      <p className="text-[11px] text-gray-500 flex flex-wrap gap-x-4">
+      <p className="text-2xs text-gray-500 flex flex-wrap gap-x-4">
         <span>
           {part.questions.length} gap{part.questions.length === 1 ? "" : "s"}
           {marks.length === 1 ? ` · ${marks[0]} mark${marks[0] === 1 ? "" : "s"} each` : ""}
         </span>
         {!showKey && setAnswer && (
-          <span className={answered === part.questions.length ? "text-emerald-700 font-bold" : ""}>
+          <span className={answered === part.questions.length ? "text-emerald-700 font-medium" : ""}>
             {answered} of {part.questions.length} filled
           </span>
         )}
@@ -80,14 +80,14 @@ function GapInput({
   blockPaste?: boolean;
 }) {
   const label = `Gap ${q.gapRef}`;
-  const badge = <span className="font-bold text-[#a07a1f] text-[13px] mr-1 font-sans">({q.displayNo.replace(/^Q|[()]/gi, "").trim() || q.gapRef})</span>;
+  const badge = <span className="font-medium text-brand-600 text-xs mr-1">({q.displayNo.replace(/^Q|[()]/gi, "").trim() || q.gapRef})</span>;
 
   if (showKey) {
     const key = q.type === "gap_fill_choice" ? q.options?.find((o) => o.id === q.answer)?.text : [q.answer, ...(q.acceptedAnswers || [])].filter(Boolean).join(" / ");
     return (
       <span className="whitespace-nowrap">
         {badge}
-        <span className={cx("px-1.5 border-b-2 font-sans text-sm", key ? "border-emerald-500 text-emerald-800 bg-emerald-50" : "border-red-300 text-red-500 bg-red-50")}>
+        <span className={cx("px-1.5 border-b-2 text-sm", key ? "border-emerald-500 text-emerald-800 bg-emerald-50" : "border-red-300 text-red-600 bg-red-50")}>
           {key || "no answer"}
         </span>
       </span>
@@ -104,8 +104,8 @@ function GapInput({
           disabled={disabled}
           onChange={(e) => onChange(e.target.value)}
           className={cx(
-            "font-sans text-sm border-b-2 bg-white px-1 py-0.5 outline-none cursor-pointer disabled:cursor-default",
-            value ? "border-[#20407D] text-[#20407D] font-bold" : "border-gray-400 text-gray-500",
+            "text-sm border-b-2 bg-white px-1 py-0.5 outline-none cursor-pointer disabled:cursor-default",
+            value ? "border-brand-600 text-brand-600 font-medium" : "border-gray-300 text-gray-500",
           )}
         >
           <option value="">— choose —</option>
@@ -138,8 +138,8 @@ function GapInput({
         spellCheck={false}
         size={Math.max(10, value.length + 2)}
         className={cx(
-          "font-sans text-sm border-b-2 bg-white/70 px-1 py-0.5 outline-none focus:border-[#20407D] focus:bg-white",
-          value ? "border-[#20407D] text-[#20407D] font-bold" : "border-gray-400",
+          "text-sm border-b-2 bg-white px-1 py-0.5 outline-none focus:border-brand-600 focus:bg-white",
+          value ? "border-brand-600 text-brand-600 font-medium" : "border-gray-300",
         )}
         {...block}
       />

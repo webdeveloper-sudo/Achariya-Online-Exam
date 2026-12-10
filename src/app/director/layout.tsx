@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Logo from "@/components/Logo";
 import { useRouter, usePathname } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
+import { STAFF_LOGIN, clearSession } from "@/lib/staff-client";
 import { Menu } from "lucide-react";
 
 export default function DirectorLayout({ children }: { children: React.ReactNode }) {
@@ -15,16 +17,15 @@ export default function DirectorLayout({ children }: { children: React.ReactNode
     const savedToken = localStorage.getItem("directorToken");
     const savedUser = localStorage.getItem("directorUser");
     if (!savedToken || !savedUser) {
-      router.push("/director/login");
+      router.push("/admin");
       return;
     }
     setDirector(JSON.parse(savedUser));
   }, [pathname, router]);
 
   const handleLogout = () => {
-    localStorage.removeItem("directorToken");
-    localStorage.removeItem("directorUser");
-    router.push("/");
+    clearSession();
+    router.push(STAFF_LOGIN);
   };
 
   // Derive active tab for director sidebar
@@ -33,8 +34,14 @@ export default function DirectorLayout({ children }: { children: React.ReactNode
     activeTab = "paper_builder";
   } else if (pathname.includes("/director/generate")) {
     activeTab = "generator";
-  } else if (pathname.includes("/director/teachers")) {
-    activeTab = "teachers";
+  } else if (pathname.includes("/director/admins/new")) {
+    activeTab = "add_admin";
+  } else if (pathname.includes("/director/admins") || pathname.includes("/director/teachers")) {
+    activeTab = "admins";
+  } else if (pathname.includes("/director/campuses")) {
+    activeTab = "campuses";
+  } else if (pathname.includes("/director/settings")) {
+    activeTab = "settings";
   } else if (pathname.includes("/director/sessions")) {
     activeTab = "sessions";
   } else if (pathname.includes("/director/assessments")) {
@@ -48,8 +55,14 @@ export default function DirectorLayout({ children }: { children: React.ReactNode
       router.push("/director/paper-builder");
     } else if (tab === "generator") {
       router.push("/director/generate");
-    } else if (tab === "teachers") {
-      router.push("/director/teachers");
+    } else if (tab === "admins") {
+      router.push("/director/admins");
+    } else if (tab === "add_admin") {
+      router.push("/director/admins/new");
+    } else if (tab === "campuses") {
+      router.push("/director/campuses");
+    } else if (tab === "settings") {
+      router.push("/director/settings");
     } else if (tab === "sessions") {
       router.push("/director/sessions");
     } else if (tab === "assessments") {
@@ -57,28 +70,18 @@ export default function DirectorLayout({ children }: { children: React.ReactNode
     }
   };
 
-  // Don't show sidebar on login page
-  if (pathname === "/director/login") {
-    return <>{children}</>;
-  }
-
   return (
-    <div className="min-h-screen  font-sans flex flex-col md:flex-row relative overflow-hidden bg-transparent text-gray-900" data-portal-layout="true">
-      {/* Soft Ambient Glows (matching recruitment theme but optimized for director blue/red) */}
-      <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-[#C72323]/5 blur-[120px] rounded-full z-0 pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-[#20407D]/5 blur-[120px] rounded-full z-0 pointer-events-none" />
+    <div className="min-h-screen flex flex-col md:flex-row relative overflow-hidden text-gray-900" data-portal-layout="true">
 
       {/* Mobile Top Header */}
-      <div className="flex md:hidden items-center justify-between px-6 py-4 bg-white border-b border-gray-300 relative z-20 w-full shrink-0 shadow-sm">
+      <div className="flex md:hidden items-center justify-between px-5 py-3 bg-brand-900 relative z-20 w-full shrink-0">
         <div className="flex items-center gap-3">
-          <div className="h-8 w-8 bg-[#C72323] flex items-center justify-center font-bold text-base text-white shadow-sm">
-            A
-          </div>
-          <span className="text-sm font-black text-gray-900 tracking-wider">ACHARIYA</span>
+          <Logo size={44} />
+          <span className="text-base font-semibold text-white">Achariya</span>
         </div>
         <button 
           onClick={() => setIsSidebarOpen(true)}
-          className="p-2 text-gray-700 hover:bg-gray-100 border border-gray-200 cursor-pointer"
+          className="p-2 text-white hover:bg-white/10"
         >
           <Menu size={20} />
         </button>
@@ -100,7 +103,7 @@ export default function DirectorLayout({ children }: { children: React.ReactNode
       />
 
       {/* Page content */}
-      <div className="flex-1 h-screen py-8 overflow-y-auto relative z-10">
+      <div className="flex-1 min-w-0 h-screen py-8 overflow-y-auto relative z-10">
         {children}
       </div>
     </div>

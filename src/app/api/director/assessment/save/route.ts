@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
+import { sharingData, SharingError } from "@/lib/campuses";
 
 export async function POST(request: Request) {
   try {
@@ -21,13 +22,13 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { 
       title, duration, teaching, department, date, day, 
-      generatedBy, position, recruitmentFor, questions, audience 
+      generatedBy, position, questions, audience 
     } = body;
 
     // Validation
-    if (!title || !position || !recruitmentFor || !questions || !Array.isArray(questions)) {
+    if (!title || !position || !body.campuses || !questions || !Array.isArray(questions)) {
       return NextResponse.json(
-        { message: "Missing required fields: title, position, recruitmentFor, and questions array." },
+        { message: "Missing required fields: title, position, campuses, and questions array." },
         { status: 400 }
       );
     }
@@ -52,8 +53,8 @@ export async function POST(request: Request) {
         day: day || new Date().toLocaleDateString("en-IN", { weekday: 'long' }),
         generatedBy: generatedBy || director.name,
         position: position.trim(),
-        recruitmentFor: recruitmentFor.trim(),
-        isPublic: false, // Director assessments are not pooled/shared
+        recruitmentFor: "",
+        ...(await sharingData("director", body)),
         questions: questions,
         audience: audience === "students" ? "students" : "teachers",
         createdById: director.id
@@ -66,6 +67,7 @@ export async function POST(request: Request) {
       assessment
     });
   } catch (error: any) {
+    if (error instanceof SharingError) return NextResponse.json({ message: error.message }, { status: 400 });
     console.error("Error saving director assessment:", error);
     return NextResponse.json(
       { message: "Internal server error: " + error.message },

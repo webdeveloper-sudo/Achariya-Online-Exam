@@ -11,6 +11,7 @@ export async function GET(
     // Verify that the live session room exists
     const session = await prisma.directorLiveSession.findUnique({
       where: { token },
+      include: { assessment: { select: { campusIds: true } } },
     });
 
     if (!session) {
@@ -28,6 +29,31 @@ export async function GET(
     }
 
     const normalizedQuery = query.toLowerCase().trim();
+
+    // Student sessions: look in the student registry of the campuses the paper is for
+    if (session.audience === "students") {
+      const campusIds = session.assessment.campusIds;
+      const found = await prisma.student.findMany({
+        where: {
+          status: "Active",
+          studentId: { equals: query.trim(), mode: "insensitive" },
+          ...(campusIds.length ? { campusId: { in: campusIds } } : {}),
+        },
+        include: { campus: true },
+        take: 2,
+      });
+      if (found.length !== 1) {
+        return NextResponse.json({
+          success: false,
+          message: found.length ? "More than one campus uses this number. Please fill in your details." : "No student found with this number. Please fill in your details.",
+        });
+      }
+      const s = found[0];
+      return NextResponse.json({
+        success: true,
+        teacher: { userId: s.studentId, userName: s.name, branch: s.campus.name, designation: `${s.grade} - ${s.section}` },
+      });
+    }
 
     // Look up in the Teacher table
     const match = await prisma.teacher.findFirst({
